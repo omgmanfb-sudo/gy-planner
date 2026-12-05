@@ -285,12 +285,36 @@ async function write(sec){
 // gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123 (by clipboard, or as ?health=1&... in the URL).
 // Queued until sync has confirmed, so a stale device copy never overwrites newer synced data.
 const HQ='gyplanner:healthq';
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+// One date-time as Shortcuts may print it: ISO 8601 (2026-12-05T01:20:00+08:00), "5 Dec 2026 at 1:20 AM", "Dec 5, 2026 at 01:20", "05/12/2026, 1:20 am"
+function parseDT(t){t=String(t).trim();if(!t)return null;let y,mo,d;let m=t.match(/(\d{4})-(\d{2})-(\d{2})/);
+ if(m){y=+m[1];mo=+m[2];d=+m[3]}else if(m=t.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/)){d=+m[1];mo=MON[m[2].toLowerCase()];y=+m[3]}
+ else if(m=t.match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/)){mo=MON[m[1].toLowerCase()];d=+m[2];y=+m[3]}
+ else if(m=t.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/)){d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000;if(mo>12){[d,mo]=[mo,d]}}
+ const tm=t.replace(/^\d{4}-\d{2}-\d{2}T?/,' ').match(/(\d{1,2})[:.](\d{2})(?::(\d{2}))?\s*([ap])?\.?\s*m?/i);if(!tm)return null;let h=+tm[1];const ap=(tm[4]||'').toLowerCase();if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;
+ if(!y){const n=new Date();y=n.getFullYear();mo=n.getMonth()+1;d=n.getDate()}if(!mo)return null;
+ return new Date(y,mo-1,d,h,+tm[2],+(tm[3]||0))}
+const hmOf=dt=>pad(dt.getHours())+':'+pad(dt.getMinutes());
+const ymdOf=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
 function parseHealth(txt){txt=String(txt||'').trim();const i=txt.search(/gyhealth:|[?&]health=/i);if(i<0)return null;let q=txt.slice(i).replace(/^gyhealth:/i,'').replace(/^[?&]/,'');
- const P=new URLSearchParams(q.replace(/\s+/g,''));const hm=v=>{v=String(v||'').trim();const m=v.match(/^(\d{1,2})[:.](\d{2})/);return m?pad(+m[1])+':'+m[2]:''};
- const date=(P.get('date')||'').slice(0,10),r={date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:today()};const bed=hm(P.get('bed')),wake=hm(P.get('wake'));if(bed)r.bed=bed;if(wake)r.wake=wake;
- let a=parseFloat(String(P.get('asleep')||'').replace(',','.'));if(a>0){r.asleep=Math.round(a>1440?a/60:a<=24?a*60:a)}
- const st=parseInt(String(P.get('steps')||'').replace(/[^\d]/g,''));if(st>=0&&!isNaN(st))r.steps=st;
- const hr=parseInt(P.get('rhr'));if(hr>20&&hr<200)r.rhr=hr;
+ // Split into key=value parts; a value may run over several lines (a list from Shortcuts)
+ const F={};const re=/(?:^|[&\n\r]|\s)(date|bed|wake|asleep|steps|rhr|start|end|health)\s*=/gi;let mm,last=null,pos=0;const parts=[];
+ while((mm=re.exec(q))){if(last)parts.push([last,q.slice(pos,mm.index)]);last=mm[1].toLowerCase();pos=re.lastIndex}if(last)parts.push([last,q.slice(pos)]);
+ for(const[k,v]of parts)F[k]=(F[k]?F[k]+'\n':'')+decodeURIComponent(v.replace(/\+/g,' ')).trim();
+ const r={};const hm=v=>{const m=String(v||'').match(/(\d{1,2})[:.](\d{2})\s*([ap])?/i);if(!m)return'';let h=+m[1];const ap=(m[3]||'').toLowerCase();if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;return pad(h)+':'+m[2]};
+ // Raw sleep samples: start/end lists. Merge overlaps (Watch + iPhone both record) and sum.
+ if(F.start&&F.end){const S0=F.start.split(/\n|,(?=\s*\d{4}-)/).map(parseDT),E0=F.end.split(/\n|,(?=\s*\d{4}-)/).map(parseDT);const iv=[];
+  for(let j=0;j<Math.min(S0.length,E0.length);j++)if(S0[j]&&E0[j]&&E0[j]>S0[j])iv.push([+S0[j],+E0[j]]);
+  if(iv.length){iv.sort((x,y)=>x[0]-y[0]);// keep the main night: the last block of samples with gaps under 3 h
+   let blocks=[[iv[0]]];for(const x of iv.slice(1)){const bl=blocks[blocks.length-1];const endMax=Math.max(...bl.map(z=>z[1]));if(x[0]-endMax>3*3600e3)blocks.push([x]);else bl.push(x)}
+   const night=blocks.reduce((best,bl)=>{const len=Math.max(...bl.map(z=>z[1]))-bl[0][0];return!best||len>best.len?{bl,len}:best},null).bl;
+   let tot=0,cs=null,ce=null;for(const[a0,b0]of night){if(cs==null){cs=a0;ce=b0}else if(a0<=ce)ce=Math.max(ce,b0);else{tot+=ce-cs;cs=a0;ce=b0}}tot+=ce-cs;
+   const st=new Date(night[0][0]),en=new Date(Math.max(...night.map(z=>z[1])));r.bed=hmOf(st);r.wake=hmOf(en);r.asleep=Math.round(tot/60000);r.date=ymdOf(en)}}
+ const date=(F.date||'').match(/\d{4}-\d{2}-\d{2}/);if(!r.date)r.date=date?date[0]:(F.date&&parseDT(F.date+' 00:00')?ymdOf(parseDT(F.date+' 00:00')):today());
+ if(!r.bed&&hm(F.bed))r.bed=hm(F.bed);if(!r.wake&&hm(F.wake))r.wake=hm(F.wake);
+ if(r.asleep==null&&F.asleep){const a=parseFloat(String(F.asleep).replace(',','.'));if(a>0)r.asleep=Math.round(a>1440?a/60:a<=24?a*60:a)}
+ if(F.steps!=null){const st=parseInt(String(F.steps).split('\n')[0].replace(/[^\d]/g,''));if(!isNaN(st))r.steps=st}
+ const hr=parseInt(F.rhr);if(hr>20&&hr<200)r.rhr=hr;
  return(r.bed||r.wake||r.asleep||r.steps!=null)?r:null}
 function queueHealth(r){const q=lsGet('healthq')||[];q.push(r);lsSet('healthq',q)}
 function applyHealth(){const q=lsGet('healthq');if(!q||!q.length)return 0;for(const r of q){let x=S.logs.sleep.find(s=>s.date===r.date);if(!x){x={date:r.date};S.logs.sleep.push(x)}for(const k of['bed','wake','asleep','steps','rhr'])if(r[k]!=null&&r[k]!=='')x[k]=r[k];x.src='health'}
@@ -731,7 +755,7 @@ VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div 
  ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
-MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 6 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 7 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
  const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
  if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
  else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
@@ -838,22 +862,23 @@ ACT.subjDelAsk=ds=>{const sub=subj(ds.s);openModal(`<h2>Remove ${esc(sub.name)}?
 ACT.subjDel=ds=>{const sub=subj(ds.s);chRenum(sub,[]);S.study.subjects=S.study.subjects.filter(x=>x.id!==ds.s);save('study');closeModal();toast('Subject removed')};
 ACT.chFilt=ds=>{chFilter=ds.v;localStorage.setItem('gyplanner:chf',ds.v);render()};
 ACT.healthPaste=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
- const r=parseHealth(t);if(r){queueHealth(r);if(!sync.db||sync.confirmed)applyHealth();else toast('Saved. It will be added once sync has loaded');render();return}
+ const r=parseHealth(t);if(r){healthPreview(r);return}
  openModal(`<h2>Paste from Apple Health</h2><p class="small">Paste the line your Health shortcut copied (it starts with <b>gyhealth:</b>).</p><form data-form="healthText" class="grid" style="gap:8px"><textarea name="t" rows="3" placeholder="gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123"></textarea><button class="btn pri">Add</button></form>`)};
-FORM.healthText=o=>{const r=parseHealth(o.t);if(!r){toast('That doesn’t look like a Health line. It should start with gyhealth:');return}queueHealth(r);closeModal();if(!sync.db||sync.confirmed)applyHealth();else toast('Saved. It will be added once sync has loaded')};
-ACT.healthHelp=()=>openModal(`<h2>Connect Apple Health</h2><p class="small">Web apps can’t read Apple Health directly, so a free Shortcut on your iPhone reads last night’s sleep and today’s steps and hands them to the planner. Set it up once (about 5 minutes):</p>
-<ol class="small" style="padding-left:18px;line-height:1.6">
-<li>Open the <b>Shortcuts</b> app → <b>+</b> → name it <b>Planner Health</b>.</li>
-<li>Add <b>Find Health Samples</b>: Type <i>Sleep Analysis</i>, Start Date <i>is in the last 18 hours</i>, Sort by <i>Start Date</i>, Oldest first. (Allow Health access when asked.)</li>
-<li>Add <b>Get Item from List</b> → <i>First Item</i>, then <b>Get Details of Health Sample</b> → <i>Start Date</i>, then <b>Format Date</b> → Custom <code>HH:mm</code>. Rename the result <b>Bed</b>.</li>
-<li>Again from the samples: <b>Get Item from List</b> → <i>Last Item</i> → <i>End Date</i> → <b>Format Date</b> <code>HH:mm</code>. Rename it <b>Wake</b>.</li>
-<li>Optional: <b>Find Health Samples</b> Sleep Analysis (last 18 hours) where <i>Value is not In Bed</i> and not <i>Awake</i> → <b>Get Details</b> <i>Duration</i> → <b>Calculate Statistics</b> <i>Sum</i>. Rename it <b>Asleep</b>.</li>
-<li>Optional: <b>Find Health Samples</b> Type <i>Steps</i>, Start Date <i>is today</i> → <b>Calculate Statistics</b> <i>Sum</i>. Rename it <b>Steps</b>. (Better to run this one in the evening.)</li>
-<li>Add <b>Format Date</b> on <i>Current Date</i> → Custom <code>yyyy-MM-dd</code>, then a <b>Text</b> action:<br><code>gyhealth:date=[Formatted Date]&amp;bed=[Bed]&amp;wake=[Wake]&amp;asleep=[Asleep]&amp;steps=[Steps]</code><br>(tap to insert each variable; leave out any you skipped).</li>
-<li>Add <b>Copy to Clipboard</b>.</li>
+FORM.healthText=o=>{const r=parseHealth(o.t);if(!r){toast(/\[[A-Za-z ]+\]/.test(o.t)?'The shortcut copied [names] instead of values. Insert them as variable tokens (see Set up)':'That doesn’t look like a Health line. It should start with gyhealth:',6000);return}healthPreview(r)};
+let healthPending=null;
+function healthPreview(r){healthPending=r;openModal(`<h2>From Apple Health</h2><table class="stack"><tbody><tr><td>Morning of</td><td class="b">${fD(r.date)}</td></tr>${r.bed?`<tr><td>Fell asleep</td><td class="b">${fT(r.bed)}</td></tr>`:''}${r.wake?`<tr><td>Woke up</td><td class="b">${fT(r.wake)}</td></tr>`:''}${r.asleep?`<tr><td>Time asleep</td><td class="b">${fM(r.asleep)}</td></tr>`:''}${r.steps!=null?`<tr><td>Steps</td><td class="b">${Number(r.steps).toLocaleString()}</td></tr>`:''}</tbody></table><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="healthSave">Save</button></div>`)}
+ACT.healthSave=()=>{const r=healthPending;if(!r)return;healthPending=null;queueHealth(r);closeModal();if(!sync.db||sync.confirmed)applyHealth();else toast('Saved. It will be added once sync has loaded');render()};
+ACT.healthHelp=()=>openModal(`<h2>Connect Apple Health</h2><p class="small">Web apps can’t read Apple Health directly, so a short Shortcut on your iPhone copies last night’s sleep and today’s steps, and the planner does the maths. It needs just 5 actions:</p>
+<ol class="small" style="padding-left:18px;line-height:1.65">
+<li><b>Find Health Samples</b> where Type is <i>Sleep</i>, Start Date <i>is in the last 1 day</i>, plus filters Value <i>is not In Bed</i> and Value <i>is not Awake</i>. Sort by <i>Start Date</i>, Oldest First.</li>
+<li><b>Find Health Samples</b> where Type is <i>Steps</i>, Start Date <i>is today</i>.</li>
+<li><b>Calculate Statistics</b> → <i>Sum</i> of the Steps samples.</li>
+<li><b>Text</b>. Type the words below, but each <span class="pill">blue part</span> must be a <b>variable token</b>, not typed text: put the cursor there, tap <b>Health Samples</b> (from step 1) in the bar above the keyboard, then tap the inserted token and pick <i>Start Date</i> (or <i>End Date</i>) and Date Format <i>ISO 8601</i>.
+<div style="margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px;line-height:1.8">gyhealth:<br>start=<span class="pill">Health Samples · Start Date</span><br>end=<span class="pill">Health Samples · End Date</span><br>steps=<span class="pill">Statistics Result</span></div></li>
+<li><b>Copy to Clipboard</b> → Text.</li>
 </ol>
-<p class="small">Each morning: run the shortcut, open the planner → Sleep &amp; wake → <b>Paste from Apple Health</b>. To make it automatic, in Shortcuts → <b>Automation</b> → <b>+</b> → <i>Alarm is stopped</i> (or a time of day) → Run Immediately → Planner Health. Then you only press Paste.</p>
-<p class="small mute">On a Mac or in Safari you can instead end the shortcut with <b>Open URLs</b>: <code>https://omgmanfb-sudo.github.io/gy-planner/?health=1&amp;date=…&amp;bed=…</code>. On iPhone that opens Safari, not the home-screen app, so it only helps if you’re signed in to sync in Safari too.</p>
+<p class="small">Test it: run the shortcut, then tap <b>Paste from Apple Health</b>. The planner shows you what it read before saving. If you see words like “[Bed]” or “Health Samples” in the pasted text, that part was typed instead of inserted as a variable.</p>
+<p class="small">Make it automatic: Shortcuts → <b>Automation</b> → <b>+</b> → <i>Alarm is stopped</i> (or a time like 8:00am) → <i>Run Immediately</i> → your shortcut. Steps “today” are small in the morning, so add a second automation at 11pm if you want full-day steps (it updates the same day).</p>
 <p class="small mute">Health data goes only into your planner and your own Supabase project.</p>`);
 ACT.closeModal=()=>closeModal();
 ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};

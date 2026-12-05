@@ -53,4 +53,4 @@ You can also add your own Claude or OpenAI API key there. API use is billed sepa
 - If sync is off, export a backup every week (the Today page reminds you).
 
 ## Apple Health (optional)
-Web apps can't read Apple Health directly. In the app, open **Sleep & wake → Set up** for a 5-minute iPhone Shortcut that copies last night's sleep and today's steps as a line like `gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123`. Then press **Paste from Apple Health**. The app also accepts the same values as `?health=1&date=…` in its URL.
+Web apps can't read Apple Health directly. In the app, open **Sleep & wake → Set up** for a 5-action iPhone Shortcut (Find sleep samples, Find steps, Sum, Text with `gyhealth:` + start/end dates as ISO 8601 variable tokens, Copy to Clipboard). Then press **Paste from Apple Health**; the app works out bedtime, wake time and time asleep (merging overlapping Watch/iPhone samples) and shows a preview before saving.
