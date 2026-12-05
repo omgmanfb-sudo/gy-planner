@@ -33,7 +33,11 @@ nav.side a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 0 var(--l
 nav.side a:hover{color:var(--ink)}
 nav.side .grp{font-size:12px;color:var(--mute);padding:14px 10px 4px;font-weight:600}
 .ico{width:18px;height:18px;flex:none}
-main{padding:clamp(16px,3vw,36px) clamp(14px,3vw,40px) 110px;max-width:1240px;width:100%}
+main{padding:clamp(16px,3vw,36px) clamp(14px,3vw,40px) 110px;width:100%}
+@media(min-width:1700px){.g2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fab{position:fixed;right:22px;bottom:22px;z-index:45;width:58px;height:58px;border-radius:50%;background:var(--hi);color:var(--hiink);border:0;font-size:32px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+@media(max-width:760px){.fab{bottom:calc(72px + env(safe-area-inset-bottom));right:16px;width:52px;height:52px}}
+.heat{display:grid;grid-template-rows:repeat(7,16px);grid-auto-columns:16px;grid-auto-flow:column;gap:4px;overflow-x:auto;padding-bottom:4px}.heat i{display:block;width:16px;height:16px;border-radius:3px;background:var(--bg2);border:1px solid var(--line)}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 18px;margin-bottom:18px}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:20px;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
@@ -137,6 +141,7 @@ nav.bottom{display:none}
 <nav class="bottom" id="bottom"></nav>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
+<button class="fab" id="fab" data-act="quickAdd" aria-label="Quick add">+</button>
 <script>
 // Optional cloud sync through the user's own Supabase project. No AI involved.
 // Settings → Sync stores the project URL + anon key on this device; the rows are protected by row-level security.
@@ -144,8 +149,8 @@ nav.bottom{display:none}
 const LS='gyplanner:supabase';
 const cfg=()=>{try{return JSON.parse(localStorage.getItem(LS))||null}catch(e){return null}};
 let client=null;
-function load(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the sync library (offline?)'));document.head.appendChild(s)})}
-async function getClient(){const c=cfg();if(!c||!c.url||!c.key)return null;try{new URL(c.url)}catch(e){localStorage.removeItem(LS);return null}if(!client){await load();client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'gyplanner-auth'}})}return client}
+function load(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the sync library (offline?)'));document.head.appendChild(s)})}
+async function getClient(){const c=cfg();if(!c||!c.url||!c.key)return null;try{new URL(c.url)}catch(e){const u=window.PlannerSB.normUrl(c.url);if(!u){localStorage.removeItem(LS);return null}c.url=u;localStorage.setItem(LS,JSON.stringify(c))}if(!client){await load();client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'gyplanner-auth'}})}return client}
 window.PlannerSB={
  cfg,
  normUrl(u){u=String(u||'').trim().replace(/\s+/g,'');let m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]{10,})/i);if(m)return 'https://'+m[1].toLowerCase()+'.supabase.co';
@@ -595,10 +600,13 @@ VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7
  const R=S.logs.reviews[ws]||{};
  return top('Weekly review',`${fD(ws,{day:'numeric',month:'short'})} – ${fD(days[6],{day:'numeric',month:'short',year:'numeric'})}`,`<button class="btn sm" data-act="wk" data-n="-7" aria-label="Previous week">‹</button><button class="btn sm" data-act="wk" data-n="0">This week</button><button class="btn sm" data-act="wk" data-n="7" aria-label="Next week">›</button>`)+
  `<div class="grid g4" style="margin-bottom:16px"><div class="card"><div class="small mute">Studied vs plan</div><div class="kpi">${fM(ta)}</div><div class="small mute">of ${fM(tp)} · ${tp?Math.round(ta/tp*100):0}%</div></div><div class="card"><div class="small mute">Average sleep</div><div class="kpi">${avgS?fM(avgS):'—'}</div><div class="small mute">${sl.length} nights logged</div></div><div class="card"><div class="small mute">GP reading</div><div class="kpi">${fM(gp)}</div><div class="small mute">target ${fM(S.settings.gpTargetMins*7)}</div></div><div class="card"><div class="small mute">Trading</div><div class="kpi">${nj}</div><div class="small mute">journal nights · ${ntr} trades</div></div></div>
+ <div class="card" style="margin-bottom:16px"><div class="row"><h2 style="margin:0">Last 16 weeks</h2><span class="sp"></span><span class="small mute">Darker = more hours studied · ${studyStreak()} day streak of hitting 80% of plan</span></div><div class="heat" style="margin-top:10px">${heatCells()}</div></div>
  <div class="grid g2"><div class="card"><h2>Hours studied each day</h2><p class="small mute" style="margin-top:0">Bar = studied (logged sittings, plus ticked study blocks with no sitting). Red line = planned.</p>${hbars(days.map((d,i)=>({l:fD(d),v:A[i],t:P[i],c:A[i]>=P[i]?'var(--ok)':'var(--ink)'})),max,fM)}</div>
  <div class="grid" style="align-content:start"><div class="card"><h2>By subject</h2>${Object.keys(bySub).length?hbars(Object.entries(bySub).map(([k,v])=>({l:subj(k)?.name||k,v,c:scol(k)})),Math.max(...Object.values(bySub)),fM):'<p class="mute">No sittings logged this week. Use the focus timer or "Log a sitting" to fill this in.</p>'}</div>
  <div class="card"><h2>Reflection</h2><div class="grid" style="gap:8px">${[['wins','What went well'],['hard','What got in the way'],['next','One change for next week']].map(([k,l])=>`<label class="f"><span>${l}</span><textarea data-ch="review" data-w="${ws}" data-f="${k}">${esc(R[k]||'')}</textarea></label>`).join('')}</div></div></div></div>`};
 
+function heatCells(){const t=today();const start=addDays(weekStart(t),-15*7);let o='';for(let i=0;i<16*7;i++){const d=addDays(start,i);if(d>t){o+='<i style="opacity:.25"></i>';continue}const a=actualStudy(d);const lv=a<=0?0:a<120?.25:a<300?.5:a<480?.75:1;o+=`<i title="${fD(d)}: ${fM(a)}" style="${lv?`background:color-mix(in srgb,var(--ok) ${lv*100}%,var(--bg2))`:''}"></i>`}return o}
+function studyStreak(){let n=0,d=addDays(today(),-1);if(actualStudy(today())>=plannedStudy(today())*.8)n++;for(let i=0;i<400;i++,d=addDays(d,-1)){const p=plannedStudy(d);if(p&&actualStudy(d)>=p*.8)n++;else break}return n}
 // ---------- To-dos ----------
 VIEWS.todo=()=>{const t=today();const open=S.misc.todos.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),dn=S.misc.todos.filter(x=>x.done);
  return top('To-dos','Homework, errands and anything not in a study block')+`<div class="grid g2"><div class="card"><form class="grid" data-form="todoAdd" style="gap:8px;margin-bottom:10px"><input name="text" placeholder="What needs doing?" required><div class="row"><input type="date" name="due" style="flex:1">${sel('subj',subjOpts([['','No subject']]),'','style="flex:1"')}<button class="btn sm pri">Add</button></div></form>
@@ -799,6 +807,13 @@ ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};
 ACT.notifPerm=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications were not allowed');render()}catch(e){toast('Not supported in this browser')}};
 ACT.importClick=()=>{const i=document.getElementById('impFile');if(i)i.click()};
 ACT.startBlank=()=>{S.study.subjects.push({id:'s'+uid(),name:'New subject',code:'',color:'#2f6bff',low:false,chapters:[]});save('study');location.hash='settings'};
+ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
+ <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
+ <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><label class="f"><span>Study leftover</span><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required></label><button class="btn sm">Add leftover</button></form>
+ <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="event"><label class="f"><span>Event</span><input name="text" placeholder="e.g. Tuition, outing, appointment" required></label><div class="row"><input type="date" name="due" value="${today()}" style="flex:1"><input type="time" name="time" style="flex:1" required><button class="btn sm">Add event</button></div></form>
+ <div class="row"><a class="btn sm" href="#gp" data-act="modalClose">Log GP article</a><a class="btn sm" href="#study" data-act="qaErr">Log a mistake</a><button class="btn sm" data-act="logNew">Log a study sitting</button><button class="btn sm" data-act="tradeNew">Log a trade</button></div></div>`);
+ACT.qaErr=()=>{tabs.study='errors';closeModal();if(route()==='study')render()};
+FORM.qa=o=>{if(o.t==='todo')S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',done:false}),save('misc');else if(o.t==='left')S.misc.leftovers.push({id:'l'+uid(),text:o.text,date:today(),done:false}),save('misc');else S.sched.events.push({id:'e'+uid(),date:o.due||today(),start:o.time,end:o.time,title:o.text,kind:'other'}),save('sched');closeModal();toast('Added')};
 ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
 ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
 ACT.deskInstall=async()=>{try{const d=await window.claude.use('desktop');const s=await d.install.state();await(s==='installed'?d.install.open():d.install.request())}catch(e){toast('Install not available here')}};
@@ -932,7 +947,7 @@ CHG.aiReply=el=>{aiState.reply=el.value;render()};
 CHG.aiCfg=el=>{const c=aiCfg();c[el.dataset.f]=el.value;aiSet(c);if(el.dataset.f==='provider')render()};
 // ---------- start ----------
 render();startSync();
-if(STANDALONE&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(STANDALONE&&'serviceWorker'in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}
 if(STANDALONE&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 setInterval(checkAlerts,20000);
 setInterval(()=>{if(route()==='today'&&!$('#modal').classList.contains('on'))softRender()},60000);
