@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>gy's Planner</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffe14a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Planner"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>Cadence</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffe14a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cadence"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -407,7 +407,27 @@ function modeFor(d){const st=S.settings;if(st.mode&&st.mode!=='auto')return st.m
 function tplBlocks(d){const t=S.sched.templates[modeFor(d)]||S.sched.templates.holiday;return t[pYmd(d).getDay()]||t[0]||[]}
 const dayRec=d=>S.sched.days[d]||(S.sched.days[d]={assign:{},ticks:{},note:''});
 const peekDay=d=>S.sched.days[d]||{assign:{},ticks:{}};
-function dayBlocks(d){const r=S.sched.days[d];return((r&&r.blocks)||tplBlocks(d)).slice().sort((a,b)=>tmin(a.start)-tmin(b.start))}
+function baseBlocks(d){const r=S.sched.days[d];return((r&&r.blocks)||tplBlocks(d)).slice().sort((a,b)=>tmin(a.start)-tmin(b.start))}
+const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+// Events can change the day: "block" frees the clashing time (blocks trimmed or skipped), "push" moves later blocks back by the event's length.
+const EFFECTS={none:'Doesn’t change my blocks',block:'Takes over that time (clashing blocks skipped)',push:'Pushes later blocks back'};
+function dayBlocks(d){let bl=baseBlocks(d).map(b=>({...b}));
+ const evs=S.sched.events.filter(e=>e.date===d&&e.start&&e.end&&e.effect&&e.effect!=='none').sort((a,b)=>tmin(a.start)-tmin(b.start));
+ for(const e of evs){const es=tmin(e.start),ee=es+Math.max(1,dur(e.start,e.end));const out=[];
+  for(const b of bl){const bs=tmin(b.start),be=bs+dur(b.start,b.end);
+   if(e.effect==='block'){if(be<=es||bs>=ee){out.push(b);continue}
+    if(bs<es)out.push({...b,end:hhmm(es),moved:e.title});
+    if(be>ee)out.push({...b,id:bs<es?b.id+'~2':b.id,start:hhmm(ee),moved:e.title})}
+   else{ // push
+    if(be<=es){out.push(b);continue}
+    const D=ee-es;if(bs<es){out.push({...b,end:hhmm(es),moved:e.title});out.push({...b,id:b.id+'~2',start:hhmm(ee),end:hhmm(ee+be-es),moved:e.title})}
+    else out.push({...b,start:hhmm(bs+D),end:hhmm(be+D),moved:e.title})}}
+  out.push({id:'ev'+e.id,start:e.start,end:e.end,title:e.title,kind:'other',ev:e.id});bl=out}
+ return bl.sort((a,b)=>tmin(a.start)-tmin(b.start))}
+// Where a queue item is placed in the schedule, from today on
+function slotsFor(key){const out=[];const t=today();for(const d of Object.keys(S.sched.days).filter(x=>x>=t).sort()){const r=S.sched.days[d];if(!r.assign)continue;let bl=null;
+ for(const id in r.assign){const a=r.assign[id];if(a.key!==key||(r.ticks||{})[id])continue;bl=bl||dayBlocks(d);const b=bl.find(x=>x.id===id);if(!b)continue;out.push({d,id,start:b.start,end:b.end,cont:/\(continue\)/.test(a.label||'')})}}
+ return out.sort((a,b)=>a.d.localeCompare(b.d)||tmin(a.start)-tmin(b.start))}
 function dayEvents(d){return S.sched.events.filter(e=>e.date===d).concat(S.study.papers.filter(p=>p.date===d).map(p=>({id:'pp'+p.id,date:d,start:'',end:'',title:'Promo paper: '+sname(p.subj)+' — '+p.title,kind:'study',paper:p.id})))}
 function plannedStudy(d){return dayBlocks(d).filter(b=>b.kind==='study').reduce((a,b)=>a+dur(b.start,b.end),0)}
 function actualStudy(d){
@@ -426,7 +446,7 @@ function planDay(d,force){
   if(r.assign[b.id]&&!force)continue;
   if(d===today()&&tmin(b.start)+dur(b.start,b.end)<=nowMin())continue;
   const len=dur(b.start,b.end);
-  if(!cur||left<=15){cur=q[qi++];left=cur?cur.est:0}
+  if(!cur||left<=30){cur=q[qi++];left=cur?cur.est:0}
   if(!cur)break;
   r.assign[b.id]={key:cur.key,label:cur.label+(left<cur.est?' (continue)':''),subj:cur.subj};left-=len;n++;
  }
@@ -450,7 +470,7 @@ const alerted=new Set();let desk=null;
 async function notify(msg){toast(msg,8000);chime();if(STANDALONE&&'Notification'in window&&Notification.permission==='granted'){try{const r=await navigator.serviceWorker?.getRegistration();if(r)r.showNotification('Planner',{body:msg,icon:'icon-192.png'});else new Notification('Planner',{body:msg})}catch(e){}}try{if(desk?.notification&&await desk.permissions.state('notifications')==='granted')await desk.notification.show({body:msg})}catch(e){}}
 function checkAlerts(){
  const d=today(),nm=nowMin(),a=+S.settings.alertMins||10;
- for(const b of dayBlocks(d).concat(dayEvents(d).filter(e=>e.start))){
+ for(const b of dayBlocks(d).concat(dayEvents(d).filter(e=>e.start&&!(e.effect&&e.effect!=='none')))){
   const s=tmin(b.start);if(s==null)continue;const k=d+b.id+b.start;
   if(s-nm<=a&&s-nm>a-1.5&&!alerted.has(k)){alerted.add(k);const as=peekDay(d).assign?.[b.id];notify(`In ${a} min (${fT(b.start)}): ${b.title}${as?' — '+as.label:''}`)}
  }
@@ -466,7 +486,7 @@ const IC={appearance:'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
 const NAV=[['today','Today','Plan'],['schedule','Schedule','Plan'],['study','Revision','Plan'],['focus','Focus timer','Plan'],['review','Weekly review','Plan'],['todo','To-dos','Plan'],['ai','AI helper (optional)','Plan'],['gp','GP & news','Logs'],['sleep','Sleep & wake','Logs'],['habits','Habits','Logs'],['trading','Trading journal','Money'],['capital','Capital to $10k','Money'],['driving','Driving test','Life'],['settings','Settings & backup','Life'],['appearance','Appearance','Life']];
 const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
-function navHtml(){let g='',o=`<div class="brand"><span>${esc(S.settings.name||'My')}</span>'s planner</div>`;const r=route();
+function navHtml(){let g='',o=`<div class="brand"><span>Cadence</span></div>${S.settings.name?`<div class="small mute" style="margin:-6px 0 10px 2px">${esc(S.settings.name)}’s study rhythm</div>`:''}`;const r=route();
  for(const[k,l,gr]of navShown()){if(gr!==g){g=gr;o+=`<div class="grp">${gr}</div>`}o+=`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${l}</a>`}return o}
 function bottomHtml(){const r=route();const ok=new Set(navShown().map(n=>n[0]));const main=[...new Set(ui().tabs)].filter(k=>ok.has(k)&&VIEWS[k]).slice(0,4);return main.map(k=>`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${(NAV.find(n=>n[0]===k)||[,k])[1].split(' ')[0]}</a>`).join('')+`<a href="#more" class="${main.includes(r)?'':'on'}">${ico('more')}More</a>`}
 let tabs={study:'chapters',trading:'trades'};let viewDate=null;let reviewWeek=null;let editTpl=false;
@@ -535,23 +555,25 @@ VIEWS.today=()=>{
 function streak(h){let n=0,d=today();if(!(S.logs.habits[d]||{})[h])d=addDays(d,-1);while((S.logs.habits[d]||{})[h]){n++;d=addDays(d,-1)}return n}
 
 // ---------- Schedule ----------
+function evNote(b,adj){const parts=adj.filter(x=>x.id===b.id||x.id===b.id+'~2');if(!parts.length){const e=S.sched.events.find(e=>e.date===(viewDate||today())&&e.effect==='block'&&tmin(e.start)<=tmin(b.start)&&tmin(e.start)+dur(e.start,e.end)>=tmin(b.start)+dur(b.start,b.end));return`<div class="small warnc">Skipped today${e?': '+esc(e.title)+' takes this time':''}</div>`}
+ const m=parts.find(x=>x.moved);if(!m)return'';return`<div class="small warnc">Because of ${esc(m.moved)}: ${parts.map(x=>fT(x.start)+'–'+fT(x.end)).join(' and ')}</div>`}
 VIEWS.schedule=()=>{
- const d=viewDate||today();const r=peekDay(d);const bl=dayBlocks(d);const mode=modeFor(d);
+ const d=viewDate||today();const r=peekDay(d);const bl=baseBlocks(d);const adj=dayBlocks(d);const mode=modeFor(d);
  const days=[...Array(7)].map((_,i)=>addDays(weekStart(d),i));
  const strip=`<div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px">${days.map(x=>{const p=plannedStudy(x),a=actualStudy(x);return`<a href="#" data-act="goDate" data-d="${x}" class="card" style="padding:8px;text-decoration:none;${x===d?'outline:3px solid var(--hi)':''}"><div class="small mute">${fD(x,{weekday:'short'})}</div><div class="b">${pYmd(x).getDate()}</div><div class="small num">${x<=today()?fM(a)+'/':''}${fM(p)}</div></a>`}).join('')}</div>`;
  if(editTpl)return top('Edit templates','The default day used when a date has no changes of its own')+tplEditor();
  return top('Schedule',esc(fD(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+' · '+(mode==='holiday'?'Holiday template':'Term template')+(r.blocks?' · changed for this day':''),
- `<button class="btn sm" data-act="shiftDate" data-n="-1" aria-label="Previous day">‹</button><input type="date" value="${d}" data-ch="pickDate" style="width:auto"><button class="btn sm" data-act="shiftDate" data-n="1" aria-label="Next day">›</button><button class="btn sm" data-act="goDate" data-d="${today()}">Today</button>`)+strip+
+ `<button class="btn sm" data-act="shiftDate" data-n="-7" aria-label="Previous week" title="Previous week">‹ Week</button><input type="date" value="${d}" data-ch="pickDate" style="width:auto"><button class="btn sm" data-act="shiftDate" data-n="7" aria-label="Next week" title="Next week">Week ›</button><button class="btn sm" data-act="goDate" data-d="${today()}">Today</button>`)+strip+
  `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Blocks</h2><span class="sp"></span><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill study blocks</button><button class="btn sm" data-act="replan" data-d="${d}">Re-plan all</button></div>
  <div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl.map(b=>`<tr>
  <td style="width:110px"><input type="time" value="${b.start}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="start"></td>
  <td style="width:110px"><input type="time" value="${b.end}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="end"></td>
- <td class="w"><input value="${esc(b.title)}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="title">${b.kind==='study'?assignSel(d,b):''}</td>
+ <td class="w"><input value="${esc(b.title)}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="title">${b.kind==='study'?assignSel(d,b):''}${evNote(b,adj)}</td>
  <td style="width:130px">${sel('kind',Object.keys(KIND).map(k=>[k,KIND[k][0]]),b.kind,`data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="kind"`)}</td>
  <td><button class="btn sm ghost danger" data-act="blkDel" data-d="${d}" data-b="${b.id}" aria-label="Delete block">✕</button></td></tr>`).join('')}</tbody></table></div>
  <div class="row" style="margin-top:10px"><button class="btn sm" data-act="blkAdd" data-d="${d}">+ Add block</button>${r.blocks?`<button class="btn sm" data-act="blkReset" data-d="${d}">Reset to template</button>`:''}<span class="sp"></span><button class="btn sm ghost" data-act="editTpl">Edit templates</button></div></div>
- <div class="grid" style="align-content:start"><div class="card"><h2>Events this day</h2><div class="list">${dayEvents(d).map(e=>`<div class="row"><span class="num b">${e.start?fT(e.start):'—'}</span><span style="flex:1">${esc(e.title)}</span>${e.paper?'':`<button class="btn sm ghost danger" data-act="evDel" data-id="${e.id}" aria-label="Delete event">✕</button>`}</div>`).join('')||'<div class="mute">No events.</div>'}</div>
- <form data-form="evAdd" class="grid" style="margin-top:10px;gap:8px"><input type="hidden" name="date" value="${d}"><input name="title" placeholder="Event, e.g. tuition, outing" required><div class="row"><input type="time" name="start" style="flex:1" required><input type="time" name="end" style="flex:1"></div><button class="btn sm">Add event</button></form></div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Events this day</h2><div class="list">${dayEvents(d).map(e=>`<div><div class="row"><span class="num b">${e.start?fT(e.start)+(e.end&&e.end!==e.start?'–'+fT(e.end):''):'—'}</span><span style="flex:1">${esc(e.title)}</span>${e.paper?'':`<button class="btn sm ghost danger" data-act="evDel" data-id="${e.id}" aria-label="Delete event">✕</button>`}</div>${e.paper?'':(e.end&&e.end!==e.start?sel('eff',Object.entries(EFFECTS),e.effect||'none',`data-ch="evEffect" data-id="${e.id}" style="min-height:34px;padding:4px 8px;font-size:14px;margin-top:4px"`):'<div class="small mute">Add an end time to let this event change your blocks.</div>')}</div>`).join('')||'<div class="mute">No events.</div>'}</div>
+ <form data-form="evAdd" class="grid" style="margin-top:10px;gap:8px"><input type="hidden" name="date" value="${d}"><input name="title" placeholder="Event, e.g. tuition, outing" required><div class="row"><input type="time" name="start" style="flex:1" required><input type="time" name="end" style="flex:1"></div>${sel('effect',Object.entries(EFFECTS),'none')}<button class="btn sm">Add event</button></form></div>
  <div class="card"><h2>Notes for this day</h2><textarea data-ch="dayNote" data-d="${d}" placeholder="Anything to remember">${esc(r.note||'')}</textarea></div>
  <div class="card flat small mute">Study blocks are filled from your leftovers in this order: partly done items first, then lectures, then worksheets, then TYS. Chapters go in order, subjects take turns, and Economics comes last.</div></div></div>`;
 };
@@ -584,14 +606,18 @@ STUDY.chapters=()=>`<div class="grid"><div class="row"><span class="small mute">
  <td>${stSel(s,c,'lec')}</td><td>${stSel(s,c,'ws')}${c.ws.t?`<div class="small mute">${c.ws.d||0}/${c.ws.t} questions</div>`:''}</td><td>${stSel(s,c,'tys')}</td>
  <td>${sel('conf',[['0','—'],['1','1 lost'],['2','2'],['3','3 shaky'],['4','4'],['5','5 could teach']],c.conf,`data-ch="chConf" data-s="${s.id}" data-n="${c.n}" style="min-height:36px;padding:5px 8px;font-size:14px"`)}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')}
  <div class="card flat small">"Done? Please confirm" marks chapters your old planner assumed were finished but you haven't confirmed. Confirm them in Leftovers so free slots go to TYS instead.</div></div>`;
+function slotLine(i){const sl=slotsFor(i.key);if(!sl.length)return'<div class="small mute">Not scheduled yet</div>';
+ const starts=sl.filter(x=>!x.cont).length;const rep=starts>1;const mins=sl.reduce((a,x)=>a+dur(x.start,x.end),0);
+ const txt=sl.map(x=>`${fD(x.d,{weekday:'short',day:'numeric',month:'short'})} ${fT(x.start)}–${fT(x.end)}${x.cont?' (cont.)':''}`).join(' · ');
+ return `<div class="small"><span class="okc b">Scheduled</span> ${esc(txt)}${rep?` <span class="warnc b">· Repeated ${starts}×</span> <button class="btn sm ghost" style="min-height:26px;padding:1px 8px" data-act="dedupe" data-key="${i.key}">Keep first only</button>`:''}${!rep&&mins>i.est+60?` <span class="mute">· ${fM(mins)} booked for about ${fM(i.est)}</span>`:''}</div>`}
 STUDY.left=()=>{
  const ck=checks(),q=queue(),ms=missed(),man=S.misc.leftovers.filter(x=>!x.done);
  return `<div class="grid g2"><div class="grid" style="align-content:start">
  ${ck.length?`<div class="card" style="border-color:var(--warn)"><h2>Confirm these (${ck.length})</h2><p class="small mute" style="margin-top:0">Your old planner thought these were done. Tap one answer each.</p><div class="list">${ck.map(x=>`<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(itemLabel(x.subj,x.c,x.kind))}</span><button class="btn sm" data-act="confirm" data-s="${x.subj}" data-n="${x.c.n}" data-k="${x.kind}" data-v="done">Done</button><button class="btn sm" data-act="confirm" data-s="${x.subj}" data-n="${x.c.n}" data-k="${x.kind}" data-v="todo">Not yet</button></div>`).join('')}</div>
  <div class="row" style="margin-top:8px"><button class="btn sm" data-act="confirmAll" data-k="ws">All worksheets: done</button><button class="btn sm" data-act="confirmAll" data-k="all">All: done</button></div></div>`:''}
- <div class="card"><div class="row"><h2 style="margin:0">Study queue</h2><span class="sp"></span><span class="pill">${q.length} items · ${fM(q.reduce((a,i)=>a+i.est,0))}</span></div>
+ <div class="card"><div class="row"><h2 style="margin:0">Study queue</h2><span class="sp"></span><span class="pill">${q.length} items · ${fM(q.reduce((a,i)=>a+i.est,0))}</span><span class="pill">${q.filter(i=>slotsFor(i.key).length).length} scheduled</span></div>
  <p class="small mute">Order follows your rules: partly done first, lectures before worksheets, chapters in order, Economics last.</p>
- <div class="list">${q.map((i,k)=>`<div class="row"><span class="num mute" style="width:22px">${k+1}</span><span class="dot" style="background:${scol(i.subj)}"></span><div style="flex:1"><div class="b">${esc(i.label)}</div><div class="small mute">${i.part?'<span class="warnc b">Partly done</span> · ':''}about ${fM(i.est)}</div></div><button class="btn sm" data-act="schedule1" data-key="${i.key}">Schedule</button><button class="btn sm ghost" data-act="logFor" data-key="${i.key}">Log</button></div>`).join('')||'<div class="empty">Queue empty — everything is done or confirmed.</div>'}</div></div></div>
+ <div class="list">${q.map((i,k)=>`<div class="row"><span class="num mute" style="width:22px">${k+1}</span><span class="dot" style="background:${scol(i.subj)}"></span><div style="flex:1"><div class="b">${esc(i.label)}</div><div class="small mute">${i.part?'<span class="warnc b">Partly done</span> · ':''}about ${fM(i.est)}</div>${slotLine(i)}</div><button class="btn sm" data-act="schedule1" data-key="${i.key}">Schedule</button><button class="btn sm ghost" data-act="logFor" data-key="${i.key}">Log</button></div>`).join('')||'<div class="empty">Queue empty — everything is done or confirmed.</div>'}</div></div></div>
  <div class="grid" style="align-content:start">
  <div class="card"><h2>Missed study blocks</h2>${ms.length?`<div class="list">${ms.map(m=>`<div><div class="b">${esc(m.a.label)}</div><div class="row small mute"><span>${fD(m.d)}${m.carry>1?` · carried ${m.carry}×`:''}</span><span class="sp"></span><button class="btn sm" data-act="dismiss" data-d="${m.d}" data-b="${m.id}">Dismiss</button></div></div>`).join('')}</div><p class="small mute">The task stays in your queue until its chapter is marked done.</p>`:'<p class="mute">None in the last two weeks.</p>'}</div>
  <div class="card"><h2>Other leftovers</h2><form class="grid" data-form="leftAdd" style="gap:8px"><input name="text" placeholder="e.g. Redo Physics Ch 9 Q4" required><div class="row">${sel('subj',subjOpts([['','No subject']]),'','style="flex:1"')}<button class="btn sm">Add</button></div></form>
@@ -777,7 +803,7 @@ VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div 
  ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
-MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 11 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 12 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
  const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
  if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
  else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
@@ -810,6 +836,8 @@ function openCheckin(){const d=today();const r=peekDay(d);const open=dayBlocks(d
 // ---------- actions ----------
 const ACT={},CHG={},FORM={};
 const dayOv=d=>{const r=dayRec(d);if(!r.blocks)r.blocks=clone(tplBlocks(d));return r};
+ACT.dedupe=ds=>{const sl=slotsFor(ds.key);let kept=false,inFirst=false,n=0;for(const x of sl){if(!x.cont){if(!kept){kept=true;inFirst=true;continue}inFirst=false}if(inFirst)continue;const r=dayRec(x.d);delete r.assign[x.id];n++}save('sched');toast(n?`Removed ${n} repeated slot${n>1?'s':''}`:'Nothing to remove')};
+CHG.evEffect=el=>{const e=S.sched.events.find(x=>x.id===el.dataset.id);if(e){e.effect=el.value;save('sched')}};
 const tplArr=()=>{const m=tabs.tpl||'holiday',w=+(tabs.tplDay??1);const t=S.sched.templates[m];t[w]=clone(t[w]||[]);return t[w]};
 ACT.tab=(ds,el)=>{tabs[ds.g]=ds.g==='tplDay'?+ds.k:ds.k;if(!el.getAttribute('href')||location.hash==='#'+route()&&el.getAttribute('href')==='#'+route())render()};
 ACT.tick=(ds,el)=>{const r=dayRec(ds.d);r.ticks=r.ticks||{};r.ticks[ds.b]=el.checked;save('sched');const a=(r.assign||{})[ds.b];const b=dayBlocks(ds.d).find(x=>x.id===ds.b);
@@ -961,7 +989,7 @@ FORM.sbCfg=o=>{try{const u=PlannerSB.setCfg(o.url,o.key);toast('Project saved ('
 FORM.sbAuth=async o=>{try{if(o._btn==='up'){const live=await PlannerSB.signUp(o.email,o.password);if(!live){toast('Account made. Check your email to confirm, then sign in.',8000);return}}else await PlannerSB.signIn(o.email,o.password);toast('Signed in. Syncing…');setTimeout(()=>location.reload(),600)}catch(e){toast('Sync: '+(e.message||e),8000)}};
 ACT.sbOut=async()=>{await PlannerSB.signOut();toast('Signed out. Data stays on this device.');setTimeout(()=>location.reload(),600)};
 FORM.todoAdd=o=>{if(!o.text)return;S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',subj:o.subj||'',done:false});save('misc')};
-FORM.evAdd=o=>{S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end:o.end||o.start,title:o.title,kind:'other'});save('sched')};
+FORM.evAdd=o=>{S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end:o.end||o.start,title:o.title,kind:'other',effect:o.end&&o.end!==o.start?(o.effect||'none'):'none'});save('sched');if(o.effect!=='none'&&(!o.end||o.end===o.start))toast('Add an end time for an event to change your blocks')};
 FORM.leftAdd=o=>{S.misc.leftovers.push({id:'l'+uid(),text:o.text,subj:o.subj,date:today(),done:false});save('misc')};
 FORM.paperAdd=o=>{S.study.papers.push({id:'p'+uid(),subj:o.subj,title:o.title,date:o.date,links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),score:null,status:'todo',note:''});save('study')};
 FORM.errAdd=o=>{S.study.errors.push({id:'x'+uid(),date:today(),subj:o.subj,ch:o.ch,topic:o.topic,mistake:o.mistake,fix:o.fix,stage:0,next:addDays(today(),1),done:false});save('study');toast('Saved. First re-test tomorrow')};

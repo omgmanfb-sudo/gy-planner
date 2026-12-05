@@ -1,4 +1,4 @@
-# gy's Planner — setup
+# Cadence — setup
 
 The app runs in any modern browser and installs like an app. It needs no AI and no Claude.
 
