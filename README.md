@@ -51,3 +51,6 @@ You can also add your own Claude or OpenAI API key there. API use is billed sepa
 ## Good to know
 - Alerts 10 minutes before each block need the app open (it can be in the background). Turn on notifications in Settings.
 - If sync is off, export a backup every week (the Today page reminds you).
+
+## Apple Health (optional)
+Web apps can't read Apple Health directly. In the app, open **Sleep & wake → Set up** for a 5-minute iPhone Shortcut that copies last night's sleep and today's steps as a line like `gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123`. Then press **Paste from Apple Health**. The app also accepts the same values as `?health=1&date=…` in its URL.
