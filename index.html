@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>gy's Planner</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffe14a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Planner"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, quick student planner; facts first, no fluff.
+   IDEA: a school planner diary with a highlighter: the day is a ruled timetable you tick down.
+   PICTURE: Today's timetable itself, with the current block highlighted like a marker stroke.
+   COLOUR+TYPE: white paper / ink, one highlighter yellow; subject colours as tabs. Figtree.
+   LAYOUT: sidebar on wide screens, bottom tab bar on phones; content max 1180px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121316);--bg2:light-dark(#f4f4f1,#1b1c20);--card:light-dark(#ffffff,#18191d);
+--ink:light-dark(#16171b,#ecebe6);--mute:light-dark(#62646b,#a2a39f);--line:light-dark(#e3e2dc,#2c2d33);
+--hi:light-dark(#ffe14a,#e9c419);--hiink:#1b1a12;--ok:light-dark(#11865b,#3ccf91);--bad:light-dark(#c8352f,#ff6b63);--warn:light-dark(#b86b00,#ffb547);
+--chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--trade:#0891b2;--other:#7b7d85}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+nav.side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:18px 12px;background:var(--bg2)}
+.brand{font-weight:800;font-size:20px;padding:4px 10px 14px;letter-spacing:-.01em}
+.brand span{background:var(--hi);color:var(--hiink);padding:0 4px;border-radius:4px}
+nav.side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;text-decoration:none;color:var(--mute);font-weight:600;font-size:15px}
+nav.side a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+nav.side a:hover{color:var(--ink)}
+nav.side .grp{font-size:12px;color:var(--mute);padding:14px 10px 4px;font-weight:600}
+.ico{width:18px;height:18px;flex:none}
+main{padding:clamp(16px,3vw,36px) clamp(14px,3vw,40px) 110px;max-width:1240px;width:100%}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 18px;margin-bottom:18px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:20px;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 6px;font-weight:700}
+.sub{color:var(--mute);font-size:15px}
+.sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+.sync.ok i{background:var(--ok)}.sync.busy i{background:var(--warn)}.sync.err i{background:var(--bad)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card.flat{background:var(--bg2);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:15px}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.hi{background:var(--hi);color:var(--hiink);border-color:var(--hi)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 10px;min-height:44px;font-size:16px;width:100%}
+textarea{min-height:80px;resize:vertical}
+input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--ink);cursor:pointer;flex:none}
+input[type=time],input[type=date]{min-width:0}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+label.f>span{padding-left:2px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px;scrollbar-width:none}
+.tabs a{flex:none;padding:10px 14px;text-decoration:none;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+.tabs a.on{color:var(--ink);border-color:var(--hi)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg2);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.mute{color:var(--mute)}.small{font-size:13px}.b{font-weight:700}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.okc{color:var(--ok)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
+.bar{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ink);border-radius:99px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+td.w{min-width:220px}
+.scroll{overflow-x:auto}
+/* timetable */
+.tt{display:grid;gap:0}
+.blk{display:grid;grid-template-columns:76px 6px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 4px;border-bottom:1px dashed var(--line);position:relative}
+.blk .t{font-weight:800;font-size:17px;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.blk .t small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.blk .k{align-self:stretch;border-radius:4px;background:var(--other)}
+.blk .ttl{font-weight:700;font-size:16px;line-height:1.3}
+.blk .as{font-size:14px;color:var(--mute);margin-top:2px}
+.blk.now{background:linear-gradient(90deg,color-mix(in srgb,var(--hi) 55%,transparent),transparent 85%);border-radius:10px}
+.blk.done .ttl{text-decoration:line-through;color:var(--mute)}
+.blk.past:not(.done) .t{color:var(--mute)}
+.hero{border-radius:18px;padding:20px;background:var(--hi);color:var(--hiink);display:grid;gap:10px}
+.hero .big{font-size:clamp(26px,4.4vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.hero .bar{background:rgba(0,0,0,.12)}.hero .bar>i{background:var(--hiink)}
+.hero .btn{background:rgba(255,255,255,.55);border-color:transparent;color:var(--hiink)}
+.hero .btn.pri{background:var(--hiink);color:#fff}
+.kpi{font-size:clamp(24px,3.4vw,34px);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.list>div{padding:9px 0;border-bottom:1px solid var(--line)}
+.list>div:last-child{border-bottom:0}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{padding:22px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+/* timer */
+.clock{font-size:clamp(64px,15vw,128px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}
+/* modal + toast */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+#modal.on{display:flex}
+#modal .box{background:var(--card);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#modal{align-items:center;padding:20px}#modal .box{border-radius:18px}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:60;display:grid;gap:8px;width:min(480px,92vw)}
+#toast div{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+nav.bottom{display:none}
+.more{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.more a{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--line);border-radius:14px;text-decoration:none;font-weight:700}
+.plain{border:0;background:transparent;padding:2px 0;min-height:0;font-weight:600;width:auto;max-width:100%;field-sizing:content}
+.subj{border-left:5px solid var(--c,var(--other));padding-left:10px}
+@media(max-width:980px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}nav.side{display:none}
+ nav.bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--line);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+ nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;font-size:12px;font-weight:600;text-decoration:none;color:var(--mute);min-height:56px}
+ nav.bottom a.on{color:var(--ink)}
+ main{padding-top:max(16px,env(safe-area-inset-top))}
+ .blk{grid-template-columns:62px 5px minmax(0,1fr) auto;gap:9px}.blk .t{font-size:15px}
+}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.hero .bar>i,.bar>i{transition:width .6s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<nav class="side" id="side"></nav>
+<main id="main"><p class="sub">Loading your planner…</p></main>
+</div>
+<nav class="bottom" id="bottom"></nav>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<script>
+// Optional cloud sync through the user's own Supabase project. No AI involved.
+// Settings → Sync stores the project URL + anon key on this device; the rows are protected by row-level security.
+(function(){
+const LS='gyplanner:supabase';
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(LS))||null}catch(e){return null}};
+let client=null;
+function load(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the sync library (offline?)'));document.head.appendChild(s)})}
+async function getClient(){const c=cfg();if(!c||!c.url||!c.key)return null;if(!client){await load();client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'gyplanner-auth'}})}return client}
+window.PlannerSB={
+ cfg,
+ setCfg(url,key){localStorage.setItem(LS,JSON.stringify({url:String(url).trim().replace(/\/+$/,''),key:String(key).trim()}));client=null},
+ clearCfg(){localStorage.removeItem(LS);client=null},
+ async user(){try{const sb=await getClient();if(!sb)return null;const{data}=await sb.auth.getSession();return data.session?data.session.user:null}catch(e){return null}},
+ async signIn(email,password){const sb=await getClient();if(!sb)throw new Error('Add your project URL and key first');const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error},
+ async signUp(email,password){const sb=await getClient();if(!sb)throw new Error('Add your project URL and key first');const{data,error}=await sb.auth.signUp({email,password});if(error)throw error;return !!data.session},
+ async signOut(){const sb=await getClient();if(sb)await sb.auth.signOut()}
+};
+// Same shape the app already uses for the Claude store: doc(path).set() and collection().onSnapshot()
+window.PLANNER_DB=async()=>{
+ const sb=await getClient();if(!sb)return null;
+ const{data}=await sb.auth.getSession();const s=data.session;if(!s)return null;const me=s.user.id;
+ return{
+  doc(path){const sec=path.split('/')[1];return{async set(v){const{error}=await sb.from('planner').upsert({user_id:me,section:sec,json:v.json,u:v.u});if(error)throw{code:/row-level|permission/i.test(error.message)?'invalid_argument':'unavailable',message:error.message}}}},
+  collection(){return{onSnapshot(next){
+   let busy=false;
+   const pull=async()=>{if(busy)return;busy=true;try{const{data,error}=await sb.from('planner').select('section,json,u');if(!error)next({docs:data.map(r=>({id:r.section,data:()=>({json:r.json,u:+r.u}),metadata:{hasPendingWrites:false}})),metadata:{fromCache:false}})}catch(e){}busy=false};
+   pull();
+   const ch=sb.channel('planner-'+me).on('postgres_changes',{event:'*',schema:'public',table:'planner',filter:'user_id=eq.'+me},()=>pull()).subscribe();
+   const iv=setInterval(pull,60000);
+   const vis=()=>{if(document.visibilityState==='visible')pull()};
+   document.addEventListener('visibilitychange',vis);window.addEventListener('online',pull);
+   return()=>{clearInterval(iv);sb.removeChannel(ch);document.removeEventListener('visibilitychange',vis);window.removeEventListener('online',pull)};
+  }}}
+ };
+};
+})();
+</script><script>
+// Neutral starting data. Personal data is loaded from a backup file (Settings → Import) or from sync.
+const CH=(arr,f)=>arr.map((t,i)=>Object.assign({n:i+1,title:t,lec:{s:'todo',d:0,t:0},ws:{s:'todo',d:0,t:0},tys:{s:'todo'},conf:0,note:''},f?f(i+1):{}));
+const st=(lec,ws,tys)=>({lec:Object.assign({s:'todo',d:0,t:0},lec),ws:Object.assign({s:'todo',d:0,t:0},ws),tys:{s:tys||'todo'}});
+const HOLIDAY=[
+ ['h1','07:30','08:10','Wake up, shower & get ready','routine'],
+ ['h2','08:10','08:30','Breakfast','meal'],
+ ['h3','08:30','10:30','Study block 1','study'],
+ ['h4','10:30','11:00','Early lunch & rest','meal'],
+ ['h5','11:00','11:45','GP — news & articles','gp'],
+ ['h6','11:45','13:45','Study block 2','study'],
+ ['h7','13:45','14:00','Break & walk','break'],
+ ['h8','14:00','15:30','Trading learning — Warrior / Feroldi','trade'],
+ ['h9','15:30','17:00','Exercise & free time','exercise'],
+ ['h10','17:00','18:00','Dinner & family time','meal'],
+ ['h11','18:00','19:30','Study block 3','study'],
+ ['h12','19:30','20:30','Trading journal & review','journal'],
+ ['h13','20:30','22:30','Night study 1','study'],
+ ['h14','22:30','00:30','Night study 2','study'],
+ ['h15','00:30','00:40','Wind down','break'],
+ ['h16','00:40','00:50','Evening check-in','review'],
+ ['h17','00:50','01:00','Leftover update','review'],
+ ['h18','01:00','01:30','Free time','break'],
+ ['h19','01:30','07:30','Sleep','sleep']
+].map(([id,start,end,title,kind])=>({id,start,end,title,kind}));
+const TERMDAY=[
+ ['t1','06:30','07:10','Wake up & get ready','routine'],
+ ['t2','07:10','07:30','Breakfast & travel','meal'],
+ ['t3','07:30','15:30','School (edit with your timetable)','school'],
+ ['t4','15:30','16:00','Travel & rest','break'],
+ ['t5','16:00','18:00','Study block','study'],
+ ['t6','18:00','19:00','Dinner & family time','meal'],
+ ['t7','19:00','19:45','GP — news & articles','gp'],
+ ['t8','19:45','20:30','Trading journal & review','journal'],
+ ['t9','20:30','22:30','Night study','study'],
+ ['t10','22:30','23:00','Evening check-in & wind down','review'],
+ ['t11','23:00','06:30','Sleep','sleep']
+].map(([id,start,end,title,kind])=>({id,start,end,title,kind}));
+const wk=b=>({0:b,1:b,2:b,3:b,4:b,5:b,6:b});
+const L=(label,url)=>({label,url});
+const DEFAULTS={
+settings:{name:'',wakeTarget:'07:30',bedTarget:'23:30',alertMins:10,sound:true,mode:'auto',holidayStart:'2026-11-29',holidayEnd:'2027-01-10',termStart:'2027-01-11',gpTargetMins:45,links:[L('SLS','https://vle.learning.moe.edu.sg/'),L('CNA','https://www.channelnewsasia.com/'),L('Reuters','https://www.reuters.com/'),L('BBC News','https://www.bbc.com/news')],sync:{google:{calendar:false,tasks:false}}},
+study:{subjects:[],sessions:[],papers:[],errors:[]},
+sched:{templates:{holiday:wk(HOLIDAY),term:{0:HOLIDAY,1:TERMDAY,2:TERMDAY,3:TERMDAY,4:TERMDAY,5:TERMDAY,6:HOLIDAY}},days:{},events:[]},
+logs:{sleep:[],gp:[],habits:{},timer:null,reviews:{},checkins:{}},
+trading:{trades:[],nightly:[],courses:[],rules:''},
+capital:{target:10000,startMonth:'2026-11',endMonth:'2027-11',months:[{m:'2026-11',cash:0,inv:0,dep:0,note:''}]},
+misc:{countdowns:[],habits:[],todos:[],leftovers:[],driving:{date:'',passMark:45,outOf:50,mocks:[],checklist:[]}}
+};
+{
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pYmd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(s,n)=>{const d=pYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((pYmd(b)-pYmd(a))/864e5);
+const DS=240; // the planner day starts at 4am, so 00:40 and 01:30 belong to the evening before
+const tmin=t=>{if(!t)return null;const[h,m]=String(t).split(':').map(Number);const v=h*60+(m||0);return v<DS?v+1440:v};
+const nowMin=()=>{const d=new Date();const v=d.getHours()*60+d.getMinutes()+d.getSeconds()/60;return v<DS?v+1440:v};
+const today=()=>ymd(new Date(Date.now()-DS*60000));
+const dur=(a,b)=>{const x=tmin(a),y=tmin(b);if(x==null||y==null)return 0;let r=y-x;if(r<0)r+=1440;return r};
+const fT=t=>{if(!t)return'';const[h,m]=String(t).split(':').map(Number);const ap=h>=12?'pm':'am';return(h%12||12)+(m?':'+pad(m):'')+ap};
+const fM=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?(h+'h'+(r?' '+r+'m':'')):r+'m'};
+const fD=(s,o)=>s?pYmd(s).toLocaleDateString('en-SG',o||{weekday:'short',day:'numeric',month:'short'}):'';
+const money=v=>'$'+(Number(v)||0).toLocaleString('en-SG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const clockNow=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const weekStart=s=>{const d=pYmd(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)};
+const STANDALONE=!window.claude;
+const SECS=['settings','study','sched','logs','trading','capital','misc'];
+const STAT={todo:'Not started',prog:'In progress',done:'Done',check:'Done? Please confirm'};
+const KIND={study:['Study','var(--ink)'],gp:['GP reading','#e5484d'],trade:['Trading','#0891b2'],journal:['Journal','#0e7490'],meal:['Meal','#c9a227'],routine:['Routine','#9a9ca3'],break:['Break','#b8bac0'],exercise:['Exercise','#16a34a'],sleep:['Sleep','#4b4f8a'],review:['Check-in','#d97706'],school:['School','#0f766e'],other:['Other','#7b7d85']};
+const KL={lec:'lectures',ws:'tutorial worksheet',tys:'TYS',paper:'promo paper',recap:'recap'};
+const UNIT={lec:'pages',ws:'questions',tys:'questions'};
+
+// ---------- state & storage ----------
+const S={};
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem('gyplanner:'+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem('gyplanner:'+k,JSON.stringify(v))}catch(e){}};
+for(const k of SECS){S[k]=lsGet(k)||Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])),{_u:0})}
+const sync={db:null,state:'local',writing:{},again:{},timers:{},ro:false,confirmed:false};
+function setSync(st,msg){sync.state=st;sync.msg=msg||'';document.querySelectorAll('.sync').forEach(el=>el.outerHTML=syncHtml())}
+function syncHtml(){const m={ok:['ok','Synced to your account'],busy:['busy','Saving…'],err:['err',sync.msg||'Could not save — will retry'],local:['',STANDALONE?'Saved on this device':'Saved on this device only'],wait:['busy','Connecting…']}[sync.state]||['','']; return `<span class="sync ${m[0]}"><i></i>${esc(m[1])}</span>`}
+function save(sec,norender){S[sec]._u=Date.now();lsSet(sec,S[sec]);if(!norender)render();push(sec)}
+function push(sec){if(!sync.db||sync.ro)return;clearTimeout(sync.timers[sec]);sync.timers[sec]=setTimeout(()=>write(sec),600)}
+async function write(sec){
+ if(sync.writing[sec]){sync.again[sec]=true;return}
+ sync.writing[sec]=true;setSync('busy');
+ try{await sync.db.doc('gy/'+sec).set({json:JSON.stringify(S[sec]),u:S[sec]._u||Date.now()});setSync('ok')}
+ catch(e){if(e&&e.code==='invalid_argument'){sync.ro=true;setSync('err','Read-only here — changes stay on this device')}else if(e&&e.code==='quota_exceeded'){setSync('err','Storage full — export a backup and clear old logs')}else{setSync('err');setTimeout(()=>push(sec),4000)}}
+ sync.writing[sec]=false;if(sync.again[sec]){sync.again[sec]=false;write(sec)}
+}
+async function startSync(){
+ setSync('wait');
+ let db=null;try{db=window.PLANNER_DB?await window.PLANNER_DB():await window.claude?.use?.('db')}catch(e){console.warn(e)}
+ if(!db){setSync('local');return}
+ sync.db=db;window.PLANNER_DB_ON=true;
+ const timer=setTimeout(()=>{if(!sync.confirmed)setSync('err','Can’t reach your synced data yet — showing this device’s copy')},10000);
+ db.collection('gy').onSnapshot(snap=>{
+  let changed=false;const seen=new Set();
+  for(const d of snap.docs){
+   if(!SECS.includes(d.id))continue;seen.add(d.id);
+   if(d.metadata.hasPendingWrites)continue;
+   const v=d.data()||{};const u=v.u||0;
+   if(u>(S[d.id]._u||0)){try{S[d.id]=migrate(d.id,JSON.parse(v.json));S[d.id]._u=u;lsSet(d.id,S[d.id]);changed=true}catch(e){}}
+   else if(u<(S[d.id]._u||0)&&!snap.metadata.fromCache)push(d.id);
+  }
+  if(!snap.metadata.fromCache){
+   if(!sync.confirmed){sync.confirmed=true;clearTimeout(timer);for(const k of SECS)if(!seen.has(k)){if(!S[k]._u)S[k]._u=1;push(k)}}
+   if(sync.state==='wait'||sync.state==='err')setSync('ok');
+  }
+  if(changed)softRender();
+ },e=>{clearTimeout(timer);setSync('err',e&&e.code==='revoked'?'Sync stopped — changes stay on this device':'Sync unavailable — changes stay on this device')});
+}
+function migrate(sec,v){const d=DEFAULTS[sec];if(d&&typeof d==='object')for(const k in d)if(!(k in v))v[k]=JSON.parse(JSON.stringify(d[k]));return v}
+let deferred=false;
+function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest('#main,#mbox')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){deferred=true;return}render()}
+document.addEventListener('focusout',()=>{if(deferred)setTimeout(()=>{const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){deferred=false;render()}},50)});
+
+// ---------- study model ----------
+const subj=id=>S.study.subjects.find(s=>s.id===id);
+const chap=(sid,n)=>subj(sid)?.chapters.find(c=>c.n==n);
+const scol=id=>subj(id)?.color||'var(--other)';
+const sname=id=>(subj(id)?.name||id||'').replace(/^H[12] /,'');
+function pace(sid,kind){
+ const f=x=>x.kind===kind&&x.to>=x.from&&x.from!=null;let m=0,u=0;
+ for(const x of S.study.sessions.filter(x=>f(x)&&x.subj===sid)){m+=dur(x.start,x.end);u+=x.to-x.from+1}
+ if(u>0)return{v:m/u,n:true};m=0;u=0;
+ for(const x of S.study.sessions.filter(f)){m+=dur(x.start,x.end);u+=x.to-x.from+1}
+ return u>0?{v:m/u,n:false}:{v:kind==='lec'?7:8,n:false};
+}
+function estimate(sid,c,kind){
+ if(kind==='tys')return 120;const p=c[kind];
+ if(p&&p.t>0){return Math.max(15,Math.round((p.t-(p.d||0))*pace(sid,kind).v))}
+ return kind==='lec'?120:90;
+}
+const itemLabel=(sid,c,kind)=>`${sname(sid)} Ch ${c.n} ${c.title} — ${KL[kind]}`;
+function queue(){
+ const out=[];const subs=S.study.subjects;
+ subs.forEach((s,si)=>{const low=s.low?1:0;let rank={};
+  for(const c of s.chapters){
+   const add=(kind,stage)=>{rank[stage]=(rank[stage]||0)+1;out.push({key:`${s.id}:${c.n}:${kind}`,subj:s.id,ch:c.n,kind,stage,rank:rank[stage],si,label:itemLabel(s.id,c,kind),part:c[kind]?.s==='prog',est:estimate(s.id,c,kind),c})};
+   const L=c.lec.s,W=c.ws.s,T=c.tys.s;
+   if(L==='prog')add('lec',low?3:0);
+   else if(L==='todo')add('lec',low?4:1);
+   else{
+    if(W==='prog')add('ws',low?3:0);
+    else if(W==='todo')add('ws',low?5:2);
+    else if(T==='prog')add('tys',low?3:0);
+    else if(T==='todo')add('tys',low?7:6);
+   }
+  }});
+ // partly done first, then lectures, then worksheets; chapters in order; subjects take turns; Economics last
+ return out.sort((a,b)=>a.stage-b.stage||a.rank-b.rank||a.si-b.si);
+}
+const checks=()=>{const r=[];for(const s of S.study.subjects)for(const c of s.chapters)for(const k of['lec','ws','tys'])if(c[k].s==='check')r.push({subj:s.id,c,kind:k});return r};
+
+// ---------- schedule model ----------
+function modeFor(d){const st=S.settings;if(st.mode&&st.mode!=='auto')return st.mode;return d<st.termStart?'holiday':'term'}
+function tplBlocks(d){const t=S.sched.templates[modeFor(d)]||S.sched.templates.holiday;return t[pYmd(d).getDay()]||t[0]||[]}
+const dayRec=d=>S.sched.days[d]||(S.sched.days[d]={assign:{},ticks:{},note:''});
+const peekDay=d=>S.sched.days[d]||{assign:{},ticks:{}};
+function dayBlocks(d){const r=S.sched.days[d];return((r&&r.blocks)||tplBlocks(d)).slice().sort((a,b)=>tmin(a.start)-tmin(b.start))}
+function dayEvents(d){return S.sched.events.filter(e=>e.date===d).concat(S.study.papers.filter(p=>p.date===d).map(p=>({id:'pp'+p.id,date:d,start:'',end:'',title:'Promo paper: '+sname(p.subj)+' — '+p.title,kind:'study',paper:p.id})))}
+function plannedStudy(d){return dayBlocks(d).filter(b=>b.kind==='study').reduce((a,b)=>a+dur(b.start,b.end),0)}
+function actualStudy(d){
+ const ss=S.study.sessions.filter(x=>x.date===d);let m=ss.reduce((a,x)=>a+dur(x.start,x.end),0);
+ const r=peekDay(d);
+ for(const b of dayBlocks(d))if(b.kind==='study'&&r.ticks&&r.ticks[b.id]){const bs=tmin(b.start),be=bs+dur(b.start,b.end);const over=ss.some(x=>{const xs=tmin(x.start),xe=xs+dur(x.start,x.end);return xs<be&&xe>bs});if(!over)m+=dur(b.start,b.end)}
+ return m;
+}
+function planDay(d,force){
+ const r=dayRec(d);r.assign=r.assign||{};
+ const taken=new Set();
+ for(let i=0,x=today();x<d&&i<60;i++,x=addDays(x,1)){const o=peekDay(x);for(const id in(o.assign||{}))if(!(o.ticks||{})[id]&&o.assign[id].key)taken.add(o.assign[id].key)}
+ for(const id in r.assign)if(r.assign[id].key)taken.add(r.assign[id].key);
+ const q=queue().filter(i=>!taken.has(i.key));let qi=0,left=0,cur=null,n=0;
+ for(const b of dayBlocks(d).filter(b=>b.kind==='study')){
+  if(r.assign[b.id]&&!force)continue;
+  if(d===today()&&tmin(b.start)+dur(b.start,b.end)<=nowMin())continue;
+  const len=dur(b.start,b.end);
+  if(!cur||left<=15){cur=q[qi++];left=cur?cur.est:0}
+  if(!cur)break;
+  r.assign[b.id]={key:cur.key,label:cur.label+(left<cur.est?' (continue)':''),subj:cur.subj};left-=len;n++;
+ }
+ return n;
+}
+function missed(){
+ const out=[];const t=today();const seen={};
+ for(let i=14;i>=1;i--){const d=addDays(t,-i),r=S.sched.days[d];if(!r||!r.assign)continue;
+  for(const id in r.assign){const a=r.assign[id];if((r.ticks||{})[id]||a.dismissed)continue;
+   const done=a.key&&(()=>{const[s,n,k]=a.key.split(':');const c=chap(s,n);return c&&(c[k].s==='done'||c[k].s==='check')})();if(done)continue;
+   seen[a.key||a.label]=(seen[a.key||a.label]||0)+1;out.push({d,id,a,carry:0})}}
+ for(const o of out)o.carry=seen[o.a.key||o.a.label];
+ return out;
+}
+
+// ---------- alerts ----------
+let actx=null;
+function chime(){if(!S.settings.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[660,880].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+i*.22);g.gain.exponentialRampToValueAtTime(.25,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.5);o.start(t+i*.22);o.stop(t+i*.22+.55)})}catch(e){}}
+function toast(msg,ms){const d=document.createElement('div');d.textContent=msg;$('#toast').appendChild(d);setTimeout(()=>d.remove(),ms||3500)}
+const alerted=new Set();let desk=null;
+async function notify(msg){toast(msg,8000);chime();if(STANDALONE&&'Notification'in window&&Notification.permission==='granted'){try{const r=await navigator.serviceWorker?.getRegistration();if(r)r.showNotification('Planner',{body:msg,icon:'icon-192.png'});else new Notification('Planner',{body:msg})}catch(e){}}try{if(desk?.notification&&await desk.permissions.state('notifications')==='granted')await desk.notification.show({body:msg})}catch(e){}}
+function checkAlerts(){
+ const d=today(),nm=nowMin(),a=+S.settings.alertMins||10;
+ for(const b of dayBlocks(d).concat(dayEvents(d).filter(e=>e.start))){
+  const s=tmin(b.start);if(s==null)continue;const k=d+b.id+b.start;
+  if(s-nm<=a&&s-nm>a-1.5&&!alerted.has(k)){alerted.add(k);const as=peekDay(d).assign?.[b.id];notify(`In ${a} min (${fT(b.start)}): ${b.title}${as?' — '+as.label:''}`)}
+ }
+ tray();
+}
+async function tray(){try{if(!desk?.tray||await desk.permissions.state('menu-bar')!=='granted')return;const n=nextBlock();await desk.tray.set({title:n?(fT(n.start)+' '+n.title).slice(0,30):'Planner',toolTip:n?('Next: '+n.title).slice(0,100):'',click:()=>desk.window.show()})}catch(e){}}
+function curBlock(){const d=today(),nm=nowMin();return dayBlocks(d).find(b=>{const s=tmin(b.start);return nm>=s&&nm<s+dur(b.start,b.end)})}
+function nextBlock(){const d=today(),nm=nowMin();return dayBlocks(d).find(b=>tmin(b.start)>nm)}
+
+const VIEWS={},MOUNT={};
+// ---------- navigation ----------
+const IC={today:'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 8a4 4 0 100 8 4 4 0 000-8z',schedule:'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',study:'M4 5l8-3 8 3-8 3zM6 7v6c0 2 3 4 6 4s6-2 6-4V7',focus:'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',review:'M4 20V10M10 20V4M16 20v-7M22 20H2',gp:'M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM8 8h8M8 12h8',sleep:'M20 14A8 8 0 1110 4a7 7 0 0010 10z',habits:'M5 12l4 4L19 6',todo:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',trading:'M3 17l6-6 4 4 8-8M15 7h6v6',capital:'M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',driving:'M5 16l1.5-6h11L19 16M5 16h14v3H5zM7.5 19v1.5M16.5 19v1.5',settings:'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 3.4-.2-.1a1.6 1.6 0 00-1.8.1 7 7 0 01-1.4.8 1.6 1.6 0 00-1 1.5V23h-4v-.3a1.6 1.6 0 00-1-1.5 7 7 0 01-1.4-.8 1.6 1.6 0 00-1.8-.1l-.2.1-2-3.4.1-.1A1.6 1.6 0 004.6 15a7 7 0 010-1.7 1.6 1.6 0 00-.8-1.5L3.6 12l2-3.4.2.1a1.6 1.6 0 001.8-.1 7 7 0 011.4-.8A1.6 1.6 0 0010 6.3V6h4v.3a1.6 1.6 0 001 1.5 7 7 0 011.4.8 1.6 1.6 0 001.8.1l.2-.1 2 3.4-.2.1a1.6 1.6 0 00-.8 1.5 7 7 0 010 1.7z',more:'M5 12h.01M12 12h.01M19 12h.01',ai:'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'};
+const ico=k=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+const NAV=[['today','Today','Plan'],['schedule','Schedule','Plan'],['study','Revision','Plan'],['focus','Focus timer','Plan'],['review','Weekly review','Plan'],['todo','To-dos','Plan'],['ai','AI helper (optional)','Plan'],['gp','GP & news','Logs'],['sleep','Sleep & wake','Logs'],['habits','Habits','Logs'],['trading','Trading journal','Money'],['capital','Capital to $10k','Money'],['driving','Driving test','Life'],['settings','Settings & backup','Life']];
+const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
+function navHtml(){let g='',o=`<div class="brand"><span>${esc(S.settings.name||'My')}</span>'s planner</div>`;const r=route();
+ for(const[k,l,gr]of NAV){if(gr!==g){g=gr;o+=`<div class="grp">${gr}</div>`}o+=`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${l}</a>`}return o}
+function bottomHtml(){const r=route();const main=['today','schedule','study','focus'];return main.map(k=>`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${NAV.find(n=>n[0]===k)[1].split(' ')[0]}</a>`).join('')+`<a href="#more" class="${main.includes(r)?'':'on'}">${ico('more')}More</a>`}
+let tabs={study:'chapters',trading:'trades'};let viewDate=null;let reviewWeek=null;let editTpl=false;
+function render(){
+ ROS.forEach(r=>r.disconnect());ROS.length=0;
+ $('#side').innerHTML=navHtml();$('#bottom').innerHTML=bottomHtml();
+ const y=window.scrollY;$('#main').innerHTML=VIEWS[route()]();window.scrollTo(0,y);
+ (MOUNT[route()]||(()=>{}))();
+}
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+const top=(title,sub,right)=>`<div class="top"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="row">${right||''}${syncHtml()}</div></div>`;
+const sel=(name,opts,val,attrs)=>`<select ${attrs||''} name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}" ${String(v)===String(val??'')?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
+const subjOpts=(extra)=>(extra||[]).concat(S.study.subjects.map(s=>[s.id,s.name]));
+const tab=(group,k,l)=>`<a class="${tabs[group]===k?'on':''}" data-act="tab" data-g="${group}" data-k="${k}">${l}</a>`;
+const bar=(p,c)=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p||0)).toFixed(1)}%;${c?'background:'+c:''}"></i></div>`;
+
+// ---------- Today ----------
+function blockRow(d,b,opts){
+ const r=peekDay(d),done=!!(r.ticks||{})[b.id],as=(r.assign||{})[b.id];const nm=nowMin(),s=tmin(b.start),e=s+dur(b.start,b.end);const isT=d===today();
+ const cls=['blk',done?'done':'',isT&&nm>=s&&nm<e?'now':'',isT&&nm>=e?'past':''].join(' ');
+ const col=b.kind==='study'&&as?.subj?scol(as.subj):(KIND[b.kind]||KIND.other)[1];
+ return `<div class="${cls}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start,b.end))}</small></div><div class="k" style="background:${col}"></div>
+ <div><div class="ttl">${esc(b.title)}</div>${as?`<div class="as" style="color:${scol(as.subj)}"><b>${esc(as.label)}</b></div>`:(b.kind==='study'&&opts?.plan?`<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>`:'')}
+ ${b.kind==='study'&&isT&&!done?`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="focusBlock" data-b="${b.id}">${ico('focus')} Focus</button></div>`:''}</div>
+ <input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done?'checked':''}></div>`;
+}
+function evRow(e){return `<div class="blk"><div class="t">${e.start?fT(e.start):'Today'}</div><div class="k" style="background:${e.paper?scol(S.study.papers.find(p=>p.id===e.paper)?.subj):'var(--gp)'}"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper?'<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>':'Event'}</div></div><span></span></div>`}
+VIEWS.today=()=>{
+ if(!S.study.subjects.length)return top('Welcome','')+`<div class="card" style="max-width:620px"><h2>Load your data</h2><p>This app keeps everything on your device. Import the backup file you were given (or one you exported) to load your subjects, schedule and progress.</p><div class="row"><button class="btn hi" data-act="importClick">Import backup file</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn" data-act="startBlank">Start blank</button></div></div>`;
+ const d=today(),bl=dayBlocks(d),r=peekDay(d),cur=curBlock(),nx=nextBlock(),nm=nowMin();
+ const st=S.settings;const hd=diffDays(st.holidayStart,d)+1,ht=diffDays(st.holidayStart,st.holidayEnd)+1;
+ const mode=modeFor(d);const sub=fD(d,{weekday:'long',day:'numeric',month:'long'})+' · '+(mode==='holiday'&&hd>0&&hd<=ht?`Holiday day ${hd} of ${ht}`:mode==='holiday'?'Holiday':'Term time');
+ let hero;
+ if(cur){const s=tmin(cur.start),L=dur(cur.start,cur.end),p=(nm-s)/L*100,as=(r.assign||{})[cur.id];
+  hero=`<div class="hero"><div class="small b">Now · ${fT(cur.start)}–${fT(cur.end)} · ${fM(s+L-nm)} left</div><div class="big">${esc(as?as.label:cur.title)}</div>${as?`<div class="b">${esc(cur.title)}</div>`:''}${bar(p)}
+  <div class="row">${cur.kind==='study'?`<button class="btn pri" data-act="focusBlock" data-b="${cur.id}">${ico('focus')} Start focus</button>`:''}<button class="btn" data-act="tickNow" data-b="${cur.id}">Mark done</button>${nx?`<span class="small b" style="margin-left:auto">Next: ${fT(nx.start)} ${esc(nx.title)}</span>`:''}</div></div>`}
+ else hero=`<div class="hero"><div class="small b">${nx?'Up next at '+fT(nx.start):'Nothing left today'}</div><div class="big">${nx?esc(nx.title):'Rest well'}</div></div>`;
+ const ps=plannedStudy(d),as2=actualStudy(d);
+ const done=bl.filter(b=>(r.ticks||{})[b.id]).length;
+ const q=queue().slice(0,4),ck=checks().length,ms=missed().length;
+ const ev=dayEvents(d);
+ const sl=S.logs.sleep.find(x=>x.date===d);
+ const hb=S.logs.habits[d]||{};
+ const cds=S.misc.countdowns.slice().sort((a,b)=>(a.date||'9')>(b.date||'9')?1:-1).filter(c=>!c.date||c.date>=d).slice(0,4);
+ const unassigned=bl.some(b=>b.kind==='study'&&!(r.assign||{})[b.id]);
+ const lb=lsGet('lastBackup');const bkWarn=STANDALONE&&!window.PLANNER_DB_ON&&(!lb||Date.now()-lb>7*864e5);
+ return top('Today',esc(sub))+(bkWarn?`<div class="card" style="border-color:var(--warn);margin-bottom:16px"><div class="row"><span class="b" style="flex:1">${lb?'It\u2019s been over a week since your last backup.':'You haven\u2019t made a backup yet.'} Sync is off, so this device holds your only copy.</span><button class="btn sm" data-act="export">Back up now</button></div></div>`:'')+`<div class="grid g2"><div class="grid" style="align-content:start">${hero}
+ <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Timetable</h2><span class="sp"></span><span class="pill">${done}/${bl.length} done</span><span class="pill">Study ${fM(as2)} of ${fM(ps)}</span></div>
+ ${unassigned?`<div class="row" style="margin-bottom:8px"><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill empty study blocks from leftovers</button></div>`:''}
+ <div class="tt">${ev.filter(e=>!e.start).map(evRow).join('')}${bl.map(b=>blockRow(d,b,{plan:1})).join('')}${ev.filter(e=>e.start).map(evRow).join('')}</div>
+ <div class="row" style="margin-top:10px"><a class="btn sm" href="#schedule">Edit today's timetable</a><button class="btn sm" data-act="checkin">Evening check-in</button></div></div></div>
+ <div class="grid" style="align-content:start">
+ <div class="card"><h2>Countdowns</h2><div class="list">${cds.map(c=>`<div class="row"><span class="b">${esc(c.title)}</span><span class="sp"></span>${c.date?`<span class="num b">${diffDays(d,c.date)===0?'Today':diffDays(d,c.date)+' days'}</span>`:'<a class="small" href="#settings">Set date</a>'}</div>`).join('')}</div></div>
+ <div class="card"><div class="row"><h2 style="margin:0">Next in your leftovers</h2><span class="sp"></span><a class="small" href="#study" data-act="tab" data-g="study" data-k="left">All</a></div>
+ ${ck?`<p class="small warnc b" style="margin:6px 0">${ck} item${ck>1?'s':''} marked "done?" need a quick confirm. <a href="#study" data-act="tab" data-g="study" data-k="left">Confirm</a></p>`:''}${ms?`<p class="small badc b" style="margin:6px 0">${ms} study block${ms>1?'s':''} from earlier days weren't ticked.</p>`:''}
+ <div class="list">${q.map(i=>`<div><div class="row"><span class="dot" style="background:${scol(i.subj)}"></span><span class="b" style="flex:1">${esc(i.label)}</span></div><div class="small mute">${i.part?'Partly done · ':''}about ${fM(i.est)}</div></div>`).join('')||'<div class="mute">All caught up.</div>'}</div></div>
+ <div class="card"><h2>Sleep</h2>${sl?`<div class="row"><span>Bed ${fT(sl.bed)||'—'} · woke ${fT(sl.wake)||'—'}</span><span class="sp"></span><span class="b num">${sl.bed&&sl.wake?fM(dur(sl.bed,sl.wake)):''}</span></div>`:'<p class="mute small" style="margin:0 0 8px">Log when you wake to track your 7:30am goal.</p>'}
+ <div class="row"><button class="btn sm" data-act="wakeNow">I'm awake</button><button class="btn sm" data-act="bedNow">Going to bed</button><a class="btn sm ghost" href="#sleep">Log</a></div></div>
+ <div class="card"><div class="row"><h2 style="margin:0">Habits</h2><span class="sp"></span><a class="small" href="#habits">History</a></div><div class="list">${S.misc.habits.map(h=>`<div class="row"><input type="checkbox" data-act="habit" data-d="${d}" data-h="${h.id}" ${hb[h.id]?'checked':''} id="hb-${h.id}"><label for="hb-${h.id}" style="flex:1">${esc(h.name)}</label><span class="small mute">${streak(h.id)} day streak</span></div>`).join('')}</div></div>
+ <div class="card"><div class="row"><h2 style="margin:0">To-dos</h2><span class="sp"></span><a class="small" href="#todo">All</a></div>
+ <form class="row" data-form="todoAdd" style="margin:8px 0"><input name="text" placeholder="Quick add…" style="flex:1"><button class="btn sm">Add</button></form>
+ <div class="list">${S.misc.todos.filter(t=>!t.done).slice(0,5).map(t=>`<div class="row"><input type="checkbox" data-act="todoDone" data-id="${t.id}"><span style="flex:1">${esc(t.text)}</span>${t.due?`<span class="small ${t.due<d?'badc':'mute'}">${fD(t.due)}</span>`:''}</div>`).join('')}</div></div>
+ </div></div>`;
+};
+function streak(h){let n=0,d=today();if(!(S.logs.habits[d]||{})[h])d=addDays(d,-1);while((S.logs.habits[d]||{})[h]){n++;d=addDays(d,-1)}return n}
+
+// ---------- Schedule ----------
+VIEWS.schedule=()=>{
+ const d=viewDate||today();const r=peekDay(d);const bl=dayBlocks(d);const mode=modeFor(d);
+ const days=[...Array(7)].map((_,i)=>addDays(weekStart(d),i));
+ const strip=`<div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px">${days.map(x=>{const p=plannedStudy(x),a=actualStudy(x);return`<a href="#" data-act="goDate" data-d="${x}" class="card" style="padding:8px;text-decoration:none;${x===d?'outline:3px solid var(--hi)':''}"><div class="small mute">${fD(x,{weekday:'short'})}</div><div class="b">${pYmd(x).getDate()}</div><div class="small num">${x<=today()?fM(a)+'/':''}${fM(p)}</div></a>`}).join('')}</div>`;
+ if(editTpl)return top('Edit templates','The default day used when a date has no changes of its own')+tplEditor();
+ return top('Schedule',esc(fD(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+' · '+(mode==='holiday'?'Holiday template':'Term template')+(r.blocks?' · changed for this day':''),
+ `<button class="btn sm" data-act="shiftDate" data-n="-1" aria-label="Previous day">‹</button><input type="date" value="${d}" data-ch="pickDate" style="width:auto"><button class="btn sm" data-act="shiftDate" data-n="1" aria-label="Next day">›</button><button class="btn sm" data-act="goDate" data-d="${today()}">Today</button>`)+strip+
+ `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Blocks</h2><span class="sp"></span><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill study blocks</button><button class="btn sm" data-act="replan" data-d="${d}">Re-plan all</button></div>
+ <div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl.map(b=>`<tr>
+ <td style="width:110px"><input type="time" value="${b.start}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="start"></td>
+ <td style="width:110px"><input type="time" value="${b.end}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="end"></td>
+ <td class="w"><input value="${esc(b.title)}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="title">${b.kind==='study'?assignSel(d,b):''}</td>
+ <td style="width:130px">${sel('kind',Object.keys(KIND).map(k=>[k,KIND[k][0]]),b.kind,`data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="kind"`)}</td>
+ <td><button class="btn sm ghost danger" data-act="blkDel" data-d="${d}" data-b="${b.id}" aria-label="Delete block">✕</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-act="blkAdd" data-d="${d}">+ Add block</button>${r.blocks?`<button class="btn sm" data-act="blkReset" data-d="${d}">Reset to template</button>`:''}<span class="sp"></span><button class="btn sm ghost" data-act="editTpl">Edit templates</button></div></div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Events this day</h2><div class="list">${dayEvents(d).map(e=>`<div class="row"><span class="num b">${e.start?fT(e.start):'—'}</span><span style="flex:1">${esc(e.title)}</span>${e.paper?'':`<button class="btn sm ghost danger" data-act="evDel" data-id="${e.id}" aria-label="Delete event">✕</button>`}</div>`).join('')||'<div class="mute">No events.</div>'}</div>
+ <form data-form="evAdd" class="grid" style="margin-top:10px;gap:8px"><input type="hidden" name="date" value="${d}"><input name="title" placeholder="Event, e.g. tuition, outing" required><div class="row"><input type="time" name="start" style="flex:1" required><input type="time" name="end" style="flex:1"></div><button class="btn sm">Add event</button></form></div>
+ <div class="card"><h2>Notes for this day</h2><textarea data-ch="dayNote" data-d="${d}" placeholder="Anything to remember">${esc(r.note||'')}</textarea></div>
+ <div class="card flat small mute">Study blocks are filled from your leftovers in this order: partly done items first, then lectures, then worksheets, then TYS. Chapters go in order, subjects take turns, and Economics comes last.</div></div></div>`;
+};
+function assignSel(d,b){const a=(peekDay(d).assign||{})[b.id];const q=queue();const opts=[['','— assign a task —']].concat(q.map(i=>[i.key,i.label+' · ~'+fM(i.est)]));if(a&&!q.some(i=>i.key===a.key))opts.splice(1,0,[a.key||'__c',a.label]);opts.push(['__custom','Custom text…']);return `<div style="margin-top:6px">${sel('as',opts,a?(a.key||'__c'):'',`data-ch="assign" data-d="${d}" data-b="${b.id}"`)}</div>`}
+function tplEditor(){
+ const t=S.sched.templates;const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];const m=tabs.tpl||'holiday',w=+(tabs.tplDay??1);
+ const bl=(t[m][w]||[]).slice().sort((a,b)=>tmin(a.start)-tmin(b.start));
+ return `<div class="tabs"><a class="${m==='holiday'?'on':''}" data-act="tab" data-g="tpl" data-k="holiday">Holiday</a><a class="${m==='term'?'on':''}" data-act="tab" data-g="tpl" data-k="term">Term time</a></div>
+ <div class="row" style="margin-bottom:12px">${names.map((n,i)=>`<button class="btn sm ${i===w?'pri':''}" data-act="tab" data-g="tplDay" data-k="${i}">${n}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-act="tplCopy">Copy ${names[w]} to all days</button><button class="btn sm pri" data-act="editTpl">Done</button></div>
+ <div class="card"><div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl.map(b=>`<tr><td style="width:110px"><input type="time" value="${b.start}" data-ch="tpl" data-b="${b.id}" data-f="start"></td><td style="width:110px"><input type="time" value="${b.end}" data-ch="tpl" data-b="${b.id}" data-f="end"></td><td class="w"><input value="${esc(b.title)}" data-ch="tpl" data-b="${b.id}" data-f="title"></td><td style="width:130px">${sel('k',Object.keys(KIND).map(k=>[k,KIND[k][0]]),b.kind,`data-ch="tpl" data-b="${b.id}" data-f="kind"`)}</td><td><button class="btn sm ghost danger" data-act="tplDel" data-b="${b.id}" aria-label="Delete">✕</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-act="tplAdd">+ Add block</button><span class="small mute">Term time switches on automatically from ${fD(S.settings.termStart)}. Put your school timetable in the weekday templates.</span></div></div>`;
+}
+
+// ---------- Revision ----------
+const stSel=(s,c,k)=>sel('s',Object.keys(STAT).map(x=>[x,STAT[x]]),c[k].s,`data-ch="chStat" data-s="${s.id}" data-n="${c.n}" data-k="${k}" style="min-height:36px;padding:5px 8px;font-size:14px;${c[k].s==='done'?'color:var(--ok)':c[k].s==='prog'?'color:var(--warn)':c[k].s==='check'?'color:var(--bad)':''}"`);
+VIEWS.study=()=>{
+ const t=tabs.study;
+ const head=top('Revision','Lectures, worksheets, TYS, timings, promo papers and mistakes')+`<div class="tabs">${tab('study','chapters','Chapters')}${tab('study','left','Leftovers')}${tab('study','time','Timings')}${tab('study','papers','Promo papers')}${tab('study','errors','Mistakes')}</div>`;
+ return head+(STUDY[t]||STUDY.chapters)();
+};
+const STUDY={};
+STUDY.chapters=()=>`<div class="grid">${S.study.subjects.map(s=>{
+ const n=s.chapters.length,ld=s.chapters.filter(c=>c.lec.s==='done'||c.lec.s==='check').length,wd=s.chapters.filter(c=>c.ws.s==='done'||c.ws.s==='check').length,td=s.chapters.filter(c=>c.tys.s==='done'||c.tys.s==='check').length;
+ return `<div class="card subj" style="--c:${s.color}"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">${esc(s.name)} <span class="mute small">${esc(s.code)}</span></h2><span class="sp"></span>${s.low?'<span class="pill">Lowest priority</span>':''}</div>
+ <div class="grid g3" style="margin-bottom:10px"><div><div class="small mute">Lectures ${ld}/${n}</div>${bar(ld/n*100,s.color)}</div><div><div class="small mute">Worksheets ${wd}/${n}</div>${bar(wd/n*100,s.color)}</div><div><div class="small mute">TYS ${td}/${n}</div>${bar(td/n*100,s.color)}</div></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Chapter</th><th>Lectures</th><th>Worksheet</th><th>TYS</th><th>Confidence</th></tr></thead><tbody>${s.chapters.map(c=>`<tr>
+ <td><b>Ch ${c.n}</b> <input class="plain" value="${esc(c.title)}" data-ch="chTitle" data-s="${s.id}" data-n="${c.n}" aria-label="Chapter title">${c.lec.s==='prog'&&c.lec.t?`<div class="small mute">p. ${c.lec.d||0}/${c.lec.t}</div>`:''}</td>
+ <td>${stSel(s,c,'lec')}</td><td>${stSel(s,c,'ws')}${c.ws.t?`<div class="small mute">${c.ws.d||0}/${c.ws.t} questions</div>`:''}</td><td>${stSel(s,c,'tys')}</td>
+ <td>${sel('conf',[['0','—'],['1','1 lost'],['2','2'],['3','3 shaky'],['4','4'],['5','5 could teach']],c.conf,`data-ch="chConf" data-s="${s.id}" data-n="${c.n}" style="min-height:36px;padding:5px 8px;font-size:14px"`)}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')}
+ <div class="card flat small">"Done? Please confirm" marks chapters your old planner assumed were finished but you haven't confirmed. Confirm them in Leftovers so free slots go to TYS instead.</div></div>`;
+STUDY.left=()=>{
+ const ck=checks(),q=queue(),ms=missed(),man=S.misc.leftovers.filter(x=>!x.done);
+ return `<div class="grid g2"><div class="grid" style="align-content:start">
+ ${ck.length?`<div class="card" style="border-color:var(--warn)"><h2>Confirm these (${ck.length})</h2><p class="small mute" style="margin-top:0">Your old planner thought these were done. Tap one answer each.</p><div class="list">${ck.map(x=>`<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(itemLabel(x.subj,x.c,x.kind))}</span><button class="btn sm" data-act="confirm" data-s="${x.subj}" data-n="${x.c.n}" data-k="${x.kind}" data-v="done">Done</button><button class="btn sm" data-act="confirm" data-s="${x.subj}" data-n="${x.c.n}" data-k="${x.kind}" data-v="todo">Not yet</button></div>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><button class="btn sm" data-act="confirmAll" data-k="ws">All worksheets: done</button><button class="btn sm" data-act="confirmAll" data-k="all">All: done</button></div></div>`:''}
+ <div class="card"><div class="row"><h2 style="margin:0">Study queue</h2><span class="sp"></span><span class="pill">${q.length} items · ${fM(q.reduce((a,i)=>a+i.est,0))}</span></div>
+ <p class="small mute">Order follows your rules: partly done first, lectures before worksheets, chapters in order, Economics last.</p>
+ <div class="list">${q.map((i,k)=>`<div class="row"><span class="num mute" style="width:22px">${k+1}</span><span class="dot" style="background:${scol(i.subj)}"></span><div style="flex:1"><div class="b">${esc(i.label)}</div><div class="small mute">${i.part?'<span class="warnc b">Partly done</span> · ':''}about ${fM(i.est)}</div></div><button class="btn sm" data-act="schedule1" data-key="${i.key}">Schedule</button><button class="btn sm ghost" data-act="logFor" data-key="${i.key}">Log</button></div>`).join('')||'<div class="empty">Queue empty — everything is done or confirmed.</div>'}</div></div></div>
+ <div class="grid" style="align-content:start">
+ <div class="card"><h2>Missed study blocks</h2>${ms.length?`<div class="list">${ms.map(m=>`<div><div class="b">${esc(m.a.label)}</div><div class="row small mute"><span>${fD(m.d)}${m.carry>1?` · carried ${m.carry}×`:''}</span><span class="sp"></span><button class="btn sm" data-act="dismiss" data-d="${m.d}" data-b="${m.id}">Dismiss</button></div></div>`).join('')}</div><p class="small mute">The task stays in your queue until its chapter is marked done.</p>`:'<p class="mute">None in the last two weeks.</p>'}</div>
+ <div class="card"><h2>Other leftovers</h2><form class="grid" data-form="leftAdd" style="gap:8px"><input name="text" placeholder="e.g. Redo Physics Ch 9 Q4" required><div class="row">${sel('subj',subjOpts([['','No subject']]),'','style="flex:1"')}<button class="btn sm">Add</button></div></form>
+ <div class="list" style="margin-top:8px">${man.map(x=>`<div class="row"><input type="checkbox" data-act="leftDone" data-id="${x.id}"><span style="flex:1">${esc(x.text)}${x.subj?` <span class="small mute">· ${esc(sname(x.subj))}</span>`:''}</span><span class="small mute">carried ${Math.max(0,diffDays(x.date,today()))} day${diffDays(x.date,today())===1?'':'s'}</span></div>`).join('')}</div></div></div></div>`;
+};
+STUDY.time=()=>{
+ const ss=S.study.sessions.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+ const rows=[];for(const s of S.study.subjects)for(const k of['lec','ws']){const xs=S.study.sessions.filter(x=>x.subj===s.id&&x.kind===k);if(!xs.length)continue;const p=pace(s.id,k);rows.push(`<tr><td><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</td><td>${KL[k]}</td><td class="r num">${xs.length}</td><td class="r num">${fM(xs.reduce((a,x)=>a+dur(x.start,x.end),0))}</td><td class="r num b">${p.v.toFixed(1)} min/${k==='lec'?'page':'question'}</td></tr>`)}
+ return `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><div class="row"><h2 style="margin:0">Your pace</h2><span class="sp"></span><button class="btn sm hi" data-act="logNew">+ Log a sitting</button></div>
+ <div class="scroll"><table><thead><tr><th>Subject</th><th>Type</th><th class="r">Sittings</th><th class="r">Time</th><th class="r">Pace</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="5" class="mute">No sittings yet.</td></tr>'}</tbody></table></div>
+ <p class="small mute">Estimates in your queue use these paces, per subject. Subjects with no sittings use your overall pace.</p></div>
+ <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x=>`<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sname(x.subj))} Ch ${x.ch} ${KL[x.kind]||x.kind}${x.note?`<div class="small mute">${esc(x.note)}</div>`:''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${fM(dur(x.start,x.end))}</td><td class="num">${x.from!=null&&x.to!=null?(x.kind==='lec'?'p. ':'Q')+x.from+'–'+x.to:''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
+ <div class="card" style="align-self:start"><h2>Will it fit?</h2><p class="small mute" style="margin-top:0">Pick a task and a block length.</p>
+ <div class="grid" style="gap:8px">${sel('fitKey',queue().map(i=>[i.key,i.label]),tabs.fitKey,'data-ch="fit" data-f="fitKey"')}<label class="f"><span>Block length (minutes)</span><input type="number" value="${tabs.fitLen||120}" data-ch="fit" data-f="fitLen" inputmode="numeric"></label></div>
+ ${(()=>{const i=queue().find(x=>x.key===tabs.fitKey)||queue()[0];if(!i)return'';const L=+(tabs.fitLen||120);return`<div class="kpi" style="margin-top:12px">${i.est<=L?'<span class="okc">Fits</span>':'<span class="badc">Needs '+fM(i.est-L)+' more</span>'}</div><div class="small mute">Estimated ${fM(i.est)} for ${esc(i.label)}</div>`})()}</div></div>`;
+};
+STUDY.papers=()=>{const ps=S.study.papers.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ return `<div class="grid">${ps.map(p=>`<div class="card subj" style="--c:${scol(p.subj)}"><div class="row"><span class="pill">${esc(sname(p.subj))}</span><span class="b">${fD(p.date)}</span><span class="sp"></span>${sel('st',[['todo','Not attempted'],['done','Done'],['marked','Marked']],p.status,`data-ch="paper" data-id="${p.id}" data-f="status" style="width:auto;min-height:36px"`)}</div>
+ <h3 style="margin-top:8px">${esc(p.title)}</h3><div class="row">${(p.links||[]).map(l=>safeUrl(l.url)?`<a class="btn sm" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`:'').join('')}</div>
+ <div class="row" style="margin-top:8px"><label class="f" style="width:110px"><span>Score</span><input type="number" value="${p.score??''}" data-ch="paper" data-id="${p.id}" data-f="score" inputmode="decimal"></label><label class="f" style="width:110px"><span>Out of</span><input type="number" value="${p.marks??''}" data-ch="paper" data-id="${p.id}" data-f="marks" inputmode="decimal"></label>${p.score!=null&&p.marks?`<div class="kpi" style="margin-left:8px">${Math.round(p.score/p.marks*100)}%</div>`:''}</div>
+ <label class="f" style="margin-top:8px"><span>Notes</span><textarea data-ch="paper" data-id="${p.id}" data-f="note">${esc(p.note)}</textarea></label></div>`).join('')}
+ <form class="card grid" data-form="paperAdd" style="gap:8px"><h2>Add a paper</h2><div class="fg">${sel('subj',subjOpts(),'chem')}<input type="date" name="date" required><input name="title" placeholder="School, year, paper" required><input name="url" placeholder="https:// link" type="url"><input name="marks" placeholder="Total marks" type="number"></div><button class="btn sm pri">Add paper</button></form></div>`};
+const INTV=[1,3,7,14,30];
+STUDY.errors=()=>{const t=today();const es=S.study.errors.slice().sort((a,b)=>(a.next||'').localeCompare(b.next||''));const due=es.filter(e=>!e.done&&e.next<=t);
+ return `<div class="grid g2"><div class="card" style="align-self:start"><h2>Re-test today (${due.length})</h2><p class="small mute" style="margin-top:0">Spaced re-tests at 1, 3, 7, 14 and 30 days. Get it right five times and it retires.</p>
+ <div class="list">${due.map(e=>`<div><div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><b style="flex:1">${esc(sname(e.subj))}${e.ch?' Ch '+esc(e.ch):''}: ${esc(e.topic)}</b></div><div class="small">${esc(e.mistake)}</div>${e.fix?`<div class="small mute">Fix: ${esc(e.fix)}</div>`:''}<div class="row" style="margin-top:6px"><button class="btn sm" data-act="errRes" data-id="${e.id}" data-v="1">Got it</button><button class="btn sm" data-act="errRes" data-id="${e.id}" data-v="0">Missed it</button></div></div>`).join('')||'<div class="mute">Nothing due.</div>'}</div></div>
+ <div class="grid" style="align-content:start"><form class="card grid" data-form="errAdd" style="gap:8px"><h2>Log a mistake</h2><div class="fg">${sel('subj',subjOpts(),'chem')}<input name="ch" placeholder="Chapter no." inputmode="numeric"></div><input name="topic" placeholder="Topic or question, e.g. 2019 P2 Q3" required><textarea name="mistake" placeholder="What went wrong" required></textarea><input name="fix" placeholder="The right method, in one line"><button class="btn sm pri">Save</button></form>
+ <div class="card"><h2>All mistakes (${es.length})</h2><div class="list">${es.map(e=>`<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(e.topic)} <span class="small mute">· ${e.done?'retired':'next '+fD(e.next)}</span></span><button class="btn sm ghost danger" data-act="errDel" data-id="${e.id}" aria-label="Delete">✕</button></div>`).join('')||'<div class="mute">None yet. Add them as you mark TYS and papers.</div>'}</div></div></div></div>`};
+
+// ---------- Focus timer ----------
+const PRESETS=[['p25','Pomodoro 25 / 5',25,5],['p50','Deep 50 / 10',50,10],['p90','Long 90',90,15],['sw','Stopwatch',0,0]];
+VIEWS.focus=()=>{const T=S.logs.timer;const d=today();const ss=S.study.sessions.filter(x=>x.date===d);
+ const q=queue();const key=T?.key||tabs.focusKey||(q[0]&&q[0].key)||'';const mode=T?.mode||tabs.focusMode||'p50';const pr=PRESETS.find(p=>p[0]===mode)||PRESETS[1];
+ return top('Focus timer','Runs on every device: start on your Mac, check it on your phone')+`<div class="grid g2"><div class="card" style="text-align:center;padding:28px 16px">
+ <div class="small b mute" id="tphase">${T?(T.phase==='break'?'Break':'Focus')+(T.paused?' · paused':''):'Ready'}</div><div class="clock" id="tclock">${T?'':pr[2]?pr[2]+':00':'0:00'}</div>
+ <div class="b" style="margin:8px 0 14px">${esc(T?T.label:(q.find(i=>i.key===key)?.label||'Free study'))}</div>
+ ${T?`<div class="row" style="justify-content:center">${T.paused?'<button class="btn pri" data-act="tResume">Resume</button>':'<button class="btn" data-act="tPause">Pause</button>'}<button class="btn hi" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
+ :`<div class="grid" style="gap:10px;max-width:460px;margin:0 auto;text-align:left">${sel('k',[['','Free study (no chapter)']].concat(q.map(i=>[i.key,i.label])),key,'data-ch="fset" data-f="focusKey"')}<div class="row">${PRESETS.map(p=>`<button class="btn sm ${p[0]===mode?'pri':''}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn hi" data-act="tStart" style="justify-content:center">Start</button></div>`}</div>
+ <div class="card" style="align-self:start"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
+ <div class="list" style="margin-top:10px">${ss.map(x=>`<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sname(x.subj))} Ch ${x.ch} ${KL[x.kind]||''}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start,x.end))}</span></div>`).join('')||'<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`};
+let tickH=null;
+MOUNT.focus=()=>{clearInterval(tickH);const f=()=>{const T=S.logs.timer,el=document.getElementById('tclock');if(!el){clearInterval(tickH);return}if(!T)return;
+ const el2=elapsed(T);const tgt=(T.phase==='break'?T.brk:T.len)*60;let s=tgt?tgt-el2:el2;
+ if(tgt&&s<=0&&!T.paused){if(T.phase==='focus'&&T.mode==='block'){notify('Block finished — log what you got through');const p=fromTimer(T);S.logs.timer=null;save('logs');openLog(p,true);return}if(T.phase==='focus'){notify('Focus block done — log it and take a break');openLog(fromTimer(T),true);T.phase='break';T.at=Date.now();T.acc=0;T.fStart=null;save('logs')}else{notify('Break over — back to it');T.phase='focus';T.at=Date.now();T.acc=0;T.fStart=clockNow();save('logs')}return}
+ s=Math.max(0,Math.round(s));el.textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)};f();tickH=setInterval(f,1000)};
+const elapsed=T=>(T.acc||0)+(T.paused?0:(Date.now()-T.at)/1000);
+function fromTimer(T){const[s,n,k]=(T.key||'::').split(':');const c=chap(s,n);const mins=Math.max(1,Math.round(((T.phase==='focus'?elapsed(T):0))/60));const end=clockNow();const st=T.fStart||(()=>{const d=new Date(Date.now()-mins*60000);return pad(d.getHours())+':'+pad(d.getMinutes())})();
+ return{subj:s||S.study.subjects[0].id,ch:n||1,kind:k||'recap',start:st,end,from:c&&k&&c[k]?.d?c[k].d+1:'',to:''}}
+
+// ---------- charts ----------
+const ROS=[];
+function lineChart(el,series,o){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const pl=W<520?40:56,pr=12,pt=12,pb=26;
+ const xs=series.flatMap(s=>s.pts.map(p=>p[0])),ys=series.flatMap(s=>s.pts.map(p=>p[1])).concat(o.ymin!=null?[o.ymin]:[]);if(!xs.length){el.innerHTML='';return}
+ const x0=Math.min(...xs),x1=Math.max(...xs)||1,y0=Math.min(...ys),y1=Math.max(...ys);const ry=(y1-y0)||1;const X=v=>pl+(v-x0)/((x1-x0)||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/ry)*(H-pt-pb);
+ let g='';for(let i=0;i<=3;i++){const v=y0+ry*i/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${esc(o.fy?o.fy(v):Math.round(v))}</text>`}
+ (o.xl||[]).forEach(([v,l],i,a)=>{g+=`<text x="${X(v)}" y="${H-6}" text-anchor="${i===0?'start':i===a.length-1?'end':'middle'}" font-size="11" fill="currentColor" opacity=".6">${esc(l)}</text>`});
+ for(const s of series){const d=s.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||2.5}" ${s.dash?'stroke-dasharray="5 5"':''}/>`;if(!s.dash)g+=s.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${s.c}"/>`).join('')}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="color:var(--ink)">${g}</svg>`};draw();const ro=new ResizeObserver(draw);ro.observe(el);ROS.push(ro)}
+const hbars=(rows,max,fmt)=>`<div class="grid" style="gap:8px">${rows.map(r=>`<div><div class="row small"><span>${esc(r.l)}</span><span class="sp"></span><span class="num b">${fmt(r.v)}${r.t!=null?' / '+fmt(r.t):''}</span></div><div class="bar" style="height:12px;position:relative"><i style="width:${Math.min(100,r.v/(max||1)*100)}%;background:${r.c||'var(--ink)'}"></i>${r.t!=null?`<b style="position:absolute;top:0;bottom:0;left:${Math.min(100,r.t/(max||1)*100)}%;width:2px;background:var(--bad)"></b>`:''}</div></div>`).join('')}</div>`;
+
+// ---------- Weekly review ----------
+VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7)].map((_,i)=>addDays(ws,i));const t=today();
+ const P=days.map(plannedStudy),A=days.map(d=>d<=t?actualStudy(d):0);const tp=P.reduce((a,b)=>a+b,0),ta=A.reduce((a,b)=>a+b,0);const max=Math.max(...P,...A,60);
+ const bySub={};for(const x of S.study.sessions)if(x.date>=ws&&x.date<=days[6])bySub[x.subj]=(bySub[x.subj]||0)+dur(x.start,x.end);
+ const sl=S.logs.sleep.filter(x=>x.date>=ws&&x.date<=days[6]&&x.bed&&x.wake);const avgS=sl.length?sl.reduce((a,x)=>a+dur(x.bed,x.wake),0)/sl.length:0;
+ const gp=S.logs.gp.filter(x=>x.date>=ws&&x.date<=days[6]&&x.status==='read').reduce((a,x)=>a+(+x.mins||0),0);
+ const nj=S.trading.nightly.filter(x=>x.date>=ws&&x.date<=days[6]).length;const ntr=S.trading.trades.filter(x=>x.date>=ws&&x.date<=days[6]).length;
+ const R=S.logs.reviews[ws]||{};
+ return top('Weekly review',`${fD(ws,{day:'numeric',month:'short'})} – ${fD(days[6],{day:'numeric',month:'short',year:'numeric'})}`,`<button class="btn sm" data-act="wk" data-n="-7" aria-label="Previous week">‹</button><button class="btn sm" data-act="wk" data-n="0">This week</button><button class="btn sm" data-act="wk" data-n="7" aria-label="Next week">›</button>`)+
+ `<div class="grid g4" style="margin-bottom:16px"><div class="card"><div class="small mute">Studied vs plan</div><div class="kpi">${fM(ta)}</div><div class="small mute">of ${fM(tp)} · ${tp?Math.round(ta/tp*100):0}%</div></div><div class="card"><div class="small mute">Average sleep</div><div class="kpi">${avgS?fM(avgS):'—'}</div><div class="small mute">${sl.length} nights logged</div></div><div class="card"><div class="small mute">GP reading</div><div class="kpi">${fM(gp)}</div><div class="small mute">target ${fM(S.settings.gpTargetMins*7)}</div></div><div class="card"><div class="small mute">Trading</div><div class="kpi">${nj}</div><div class="small mute">journal nights · ${ntr} trades</div></div></div>
+ <div class="grid g2"><div class="card"><h2>Hours studied each day</h2><p class="small mute" style="margin-top:0">Bar = studied (logged sittings, plus ticked study blocks with no sitting). Red line = planned.</p>${hbars(days.map((d,i)=>({l:fD(d),v:A[i],t:P[i],c:A[i]>=P[i]?'var(--ok)':'var(--ink)'})),max,fM)}</div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>By subject</h2>${Object.keys(bySub).length?hbars(Object.entries(bySub).map(([k,v])=>({l:subj(k)?.name||k,v,c:scol(k)})),Math.max(...Object.values(bySub)),fM):'<p class="mute">No sittings logged this week. Use the focus timer or "Log a sitting" to fill this in.</p>'}</div>
+ <div class="card"><h2>Reflection</h2><div class="grid" style="gap:8px">${[['wins','What went well'],['hard','What got in the way'],['next','One change for next week']].map(([k,l])=>`<label class="f"><span>${l}</span><textarea data-ch="review" data-w="${ws}" data-f="${k}">${esc(R[k]||'')}</textarea></label>`).join('')}</div></div></div></div>`};
+
+// ---------- To-dos ----------
+VIEWS.todo=()=>{const t=today();const open=S.misc.todos.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),dn=S.misc.todos.filter(x=>x.done);
+ return top('To-dos','Homework, errands and anything not in a study block')+`<div class="grid g2"><div class="card"><form class="grid" data-form="todoAdd" style="gap:8px;margin-bottom:10px"><input name="text" placeholder="What needs doing?" required><div class="row"><input type="date" name="due" style="flex:1">${sel('subj',subjOpts([['','No subject']]),'','style="flex:1"')}<button class="btn sm pri">Add</button></div></form>
+ <div class="list">${open.map(x=>`<div class="row"><input type="checkbox" data-act="todoDone" data-id="${x.id}"><span style="flex:1">${esc(x.text)}${x.subj?` <span class="small mute">· ${esc(sname(x.subj))}</span>`:''}</span>${x.due?`<span class="small num ${x.due<t?'badc b':'mute'}">${fD(x.due)}</span>`:''}<button class="btn sm ghost danger" data-act="todoDel" data-id="${x.id}" aria-label="Delete">✕</button></div>`).join('')||'<div class="mute">Nothing open.</div>'}</div></div>
+ <div class="card" style="align-self:start"><h2>Done (${dn.length})</h2><div class="list">${dn.slice(-15).reverse().map(x=>`<div class="row"><input type="checkbox" checked data-act="todoDone" data-id="${x.id}"><span class="mute" style="flex:1;text-decoration:line-through">${esc(x.text)}</span></div>`).join('')}</div></div></div>`};
+
+// ---------- GP ----------
+const THEMES=['Politics & governance','International relations','Economy & work','Science & technology','Environment','Health','Law & society','Education','Media & culture','Ethics','Singapore issues','Sports & arts'];
+VIEWS.gp=()=>{const t=today(),ws=weekStart(t);const read=S.logs.gp.filter(x=>x.status==='read');const wk=read.filter(x=>x.date>=ws).reduce((a,x)=>a+(+x.mins||0),0);
+ const cov=THEMES.map(th=>({l:th,v:read.filter(x=>x.theme===th).length}));const mx=Math.max(1,...cov.map(c=>c.v));
+ const list=S.logs.gp.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ return top('GP & news','Reading log, essay points and theme coverage')+`<div class="grid g2"><div class="grid" style="align-content:start">
+ <form class="card grid" data-form="gpAdd" style="gap:8px"><h2>Log an article</h2><input name="title" placeholder="Headline" required><div class="fg"><input name="source" placeholder="Source, e.g. ST, NYT, Reuters"><input type="date" name="date" value="${t}"><input name="mins" type="number" placeholder="Minutes" inputmode="numeric">${sel('theme',THEMES,THEMES[0])}</div><input name="url" type="url" placeholder="https:// link (optional)"><textarea name="points" placeholder="Essay points, examples, stats worth remembering"></textarea><div class="row">${sel('status',[['read','Read'],['toread','To read']],'read','style="width:auto"')}<button class="btn sm pri">Save</button></div></form>
+ <div class="card"><h2>Log (${list.length})</h2><div class="list">${list.map(x=>`<div><div class="row"><input type="checkbox" data-act="gpRead" data-id="${x.id}" ${x.status==='read'?'checked':''} aria-label="Read"><b style="flex:1">${safeUrl(x.url)?`<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.title)} ↗</a>`:esc(x.title)}</b><button class="btn sm ghost danger" data-act="gpDel" data-id="${x.id}" aria-label="Delete">✕</button></div><div class="small mute">${fD(x.date)} · ${esc(x.source||'')} · ${esc(x.theme||'')}${x.mins?' · '+x.mins+' min':''}</div>${x.points?`<div class="small" style="margin-top:4px">${esc(x.points)}</div>`:''}</div>`).join('')}</div></div></div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>This week</h2><div class="kpi">${fM(wk)}</div><div class="small mute">of ${fM(S.settings.gpTargetMins*7)} target (${S.settings.gpTargetMins} min a day)</div>${bar(wk/(S.settings.gpTargetMins*7)*100,'var(--gp)')}</div>
+ <div class="card"><h2>Themes covered</h2><p class="small mute" style="margin-top:0">Read across themes so you have examples for any essay question.</p>${hbars(cov,mx,v=>v)}</div>
+ <div class="card"><h2>Sources</h2><div class="row">${S.settings.links.filter(l=>/Times|NYT|CNA|Reuters|BBC/.test(l.label)).map(l=>`<a class="btn sm" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div></div></div></div>`};
+
+// ---------- Sleep ----------
+VIEWS.sleep=()=>{const t=today();const L=S.logs.sleep.slice().sort((a,b)=>b.date.localeCompare(a.date));const last=L.filter(x=>x.bed&&x.wake).slice(0,14).reverse();
+ const tw=tmin(S.settings.wakeTarget);const hit=last.filter(x=>tmin(x.wake)<=tw+10).length;const avg=last.length?last.reduce((a,x)=>a+dur(x.bed,x.wake),0)/last.length:0;
+ return top('Sleep & wake',`Target: wake ${fT(S.settings.wakeTarget)}, bed ${fT(S.settings.bedTarget)}`)+`<div class="grid g3" style="margin-bottom:16px"><div class="card"><div class="small mute">Average sleep (14 nights)</div><div class="kpi">${avg?fM(avg):'—'}</div></div><div class="card"><div class="small mute">Woke on target</div><div class="kpi">${last.length?Math.round(hit/last.length*100)+'%':'—'}</div><div class="small mute">within 10 min of ${fT(S.settings.wakeTarget)}</div></div><div class="card"><div class="small mute">Nights logged</div><div class="kpi">${L.length}</div></div></div>
+ <div class="grid g2"><div class="card"><h2>Hours of sleep</h2>${last.length?hbars(last.map(x=>({l:fD(x.date),v:dur(x.bed,x.wake),t:dur(S.settings.bedTarget,S.settings.wakeTarget),c:tmin(x.wake)<=tw+10?'var(--ok)':'#4b4f8a'})),Math.max(600,...last.map(x=>dur(x.bed,x.wake))),fM):'<div class="empty">Log a night to see your pattern.</div>'}</div>
+ <div class="grid" style="align-content:start"><form class="card grid" data-form="sleepAdd" style="gap:8px"><h2>Log a night</h2><label class="f"><span>Morning of</span><input type="date" name="date" value="${t}"></label><div class="row"><label class="f" style="flex:1"><span>Went to bed</span><input type="time" name="bed"></label><label class="f" style="flex:1"><span>Woke up</span><input type="time" name="wake"></label></div><div class="row"><label class="f" style="flex:1"><span>Sleep quality</span>${sel('q',[['','—'],1,2,3,4,5],'')}</label><label class="f" style="flex:1"><span>Energy today</span>${sel('e',[['','—'],1,2,3,4,5],'')}</label></div><input name="note" placeholder="Note (caffeine, late phone, nap…)"><button class="btn sm pri">Save</button></form>
+ <div class="card"><h2>History</h2><table class="stack"><thead><tr><th>Date</th><th>Bed</th><th>Wake</th><th>Sleep</th><th></th></tr></thead><tbody>${L.slice(0,30).map(x=>`<tr><td>${fD(x.date)}</td><td class="num">${fT(x.bed)}</td><td class="num">${fT(x.wake)}</td><td class="num b">${x.bed&&x.wake?fM(dur(x.bed,x.wake)):''}${x.q?` · Q${x.q}`:''}</td><td><button class="btn sm ghost danger" data-act="sleepDel" data-d="${x.date}" aria-label="Delete">✕</button></td></tr>`).join('')}</tbody></table></div></div></div>`};
+
+// ---------- Habits ----------
+VIEWS.habits=()=>{const t=today();const days=[...Array(14)].map((_,i)=>addDays(t,i-13));
+ return top('Habits','Tick daily; streaks build on Today')+`<div class="card"><div class="scroll"><table><thead><tr><th>Habit</th>${days.map(d=>`<th class="r" style="padding:4px">${pYmd(d).getDate()}</th>`).join('')}<th class="r">Streak</th></tr></thead><tbody>${S.misc.habits.map(h=>`<tr><td><input value="${esc(h.name)}" data-ch="habitName" data-h="${h.id}" style="min-width:150px"></td>${days.map(d=>`<td style="padding:4px;text-align:center"><input type="checkbox" data-act="habit" data-d="${d}" data-h="${h.id}" ${(S.logs.habits[d]||{})[h.id]?'checked':''} aria-label="${esc(h.name)} ${d}"></td>`).join('')}<td class="r b">${streak(h.id)}</td></tr>`).join('')}</tbody></table></div>
+ <form class="row" data-form="habitAdd" style="margin-top:10px"><input name="name" placeholder="New habit" style="flex:1" required><button class="btn sm">Add</button></form></div>`};
+
+// ---------- Trading ----------
+const pl=t=>{const e=+t.entry,x=+t.exit,q=+t.size;if(!e||!x||!q)return null;return(t.dir==='Short'?e-x:x-e)*q-(+t.fees||0)};
+VIEWS.trading=()=>{const tb=tabs.trading;return top('Trading journal','Paper trades on IBKR / TradingView, nightly reviews and what you are learning')+`<div class="tabs">${tab('trading','trades','Trades')}${tab('trading','nightly','Nightly review')}${tab('trading','learn','Learning')}${tab('trading','stats','Stats')}${tab('trading','rules','My rules')}</div>`+(TR[tb]||TR.trades)()};
+const TR={};
+TR.trades=()=>{const ts=S.trading.trades.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ return `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Trades (${ts.length})</h2><span class="sp"></span><button class="btn sm hi" data-act="tradeNew">+ Log a trade</button></div>
+ ${ts.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Ticker</th><th>Setup</th><th class="r">P/L</th><th></th></tr></thead><tbody>${ts.map(t=>{const p=pl(t);return`<tr><td>${fD(t.date)}</td><td><b>${esc(t.ticker)}</b> <span class="small mute">${esc(t.dir)}</span></td><td>${esc(t.setup||'')}${t.plan==='No'?' <span class="pill badc">off plan</span>':''}</td><td class="r num b ${p>0?'okc':p<0?'badc':''}">${p==null?'open':money(p)}</td><td><button class="btn sm ghost" data-act="tradeEdit" data-id="${t.id}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No paper trades yet. Log your first one after the US open.</div>'}</div>
+ <div class="card flat" style="align-self:start"><h3>Paper trading only</h3><p class="small" style="margin:0">This journal is for practice. Results here are for learning, not advice.</p></div></div>`};
+TR.nightly=()=>{const t=today();const n=S.trading.nightly.find(x=>x.date===t)||{};const list=S.trading.nightly.slice().sort((a,b)=>b.date.localeCompare(a.date));
+ const F=[['learned','What I learned today'],['watched','What I paper-traded or watched at the US open, and why'],['well','What went well'],['notWell','What didn’t go well'],['lesson','One lesson for tomorrow'],['watch','Tomorrow’s watchlist / focus']];
+ return `<div class="grid g2"><div class="card"><h2>Tonight · ${fD(t)}</h2><div class="grid" style="gap:8px">${F.map(([k,l])=>`<label class="f"><span>${l}</span><textarea data-ch="nightly" data-d="${t}" data-f="${k}" style="min-height:60px">${esc(n[k]||'')}</textarea></label>`).join('')}<label class="f"><span>Focus / energy (1–5)</span>${sel('fo',[['','—'],1,2,3,4,5],n.focus??'',`data-ch="nightly" data-d="${t}" data-f="focus"`)}</label></div></div>
+ <div class="card" style="align-self:start"><h2>Past reviews</h2><div class="list">${list.filter(x=>x.date!==t).map(x=>`<div><div class="b">${fD(x.date)}</div>${F.filter(([k])=>x[k]).map(([k,l])=>`<div class="small"><span class="mute">${l}:</span> ${esc(x[k])}</div>`).join('')}</div>`).join('')||'<div class="mute">None yet.</div>'}</div></div></div>`};
+TR.learn=()=>{const cs=S.trading.courses;return `<div class="grid g2"><div class="card"><h2>Videos & lessons</h2><div class="list">${cs.map(c=>`<div><div class="row"><span class="pill">${esc(c.source)}</span><b style="flex:1">${esc(c.title)}</b>${sel('s',[['todo','To watch'],['prog','In progress'],['done','Done'],['check','Done? confirm']],c.status,`data-ch="course" data-id="${c.id}" data-f="status" style="width:auto;min-height:36px"`)}</div><textarea data-ch="course" data-id="${c.id}" data-f="note" placeholder="Takeaways" style="min-height:50px;margin-top:6px">${esc(c.note||'')}</textarea></div>`).join('')}</div></div>
+ <form class="card grid" data-form="courseAdd" style="gap:8px;align-self:start"><h2>Add a lesson</h2>${sel('source',['Warrior','Feroldi','Other'],'Warrior')}<input name="title" placeholder="Video or chapter title" required><button class="btn sm pri">Add</button><div class="row" style="margin-top:6px">${S.settings.links.filter(l=>/Ross|Feroldi|TradingView/.test(l.label)).map(l=>`<a class="btn sm" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div></form></div>`};
+TR.stats=()=>{const ts=S.trading.trades.filter(t=>pl(t)!=null).sort((a,b)=>a.date.localeCompare(b.date));const P=ts.map(pl);const w=P.filter(p=>p>0),l=P.filter(p=>p<0);const tot=P.reduce((a,b)=>a+b,0);
+ const gw=w.reduce((a,b)=>a+b,0),gl=-l.reduce((a,b)=>a+b,0);const bySetup={};ts.forEach((t,i)=>{const k=t.setup||'Unlabelled';(bySetup[k]=bySetup[k]||[]).push(P[i])});
+ const onPlan=ts.filter(t=>t.plan==='Yes').length;
+ return `<div class="grid g4" style="margin-bottom:16px"><div class="card"><div class="small mute">Closed trades</div><div class="kpi">${ts.length}</div></div><div class="card"><div class="small mute">Win rate</div><div class="kpi">${ts.length?Math.round(w.length/ts.length*100)+'%':'—'}</div></div><div class="card"><div class="small mute">Total paper P/L</div><div class="kpi ${tot>0?'okc':tot<0?'badc':''}">${money(tot)}</div></div><div class="card"><div class="small mute">Profit factor</div><div class="kpi">${gl?(gw/gl).toFixed(2):'—'}</div><div class="small mute">avg win ${w.length?money(gw/w.length):'—'} · avg loss ${l.length?money(-gl/l.length):'—'}</div></div></div>
+ <div class="grid g2"><div class="card"><h2>Equity curve</h2>${ts.length?'<div class="fig" id="eq"></div>':'<div class="empty">Appears after your first closed trade.</div>'}</div><div class="card"><h2>By setup</h2>${Object.keys(bySetup).length?`<table><thead><tr><th>Setup</th><th class="r">Trades</th><th class="r">Win %</th><th class="r">P/L</th></tr></thead><tbody>${Object.entries(bySetup).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.length}</td><td class="r">${Math.round(v.filter(p=>p>0).length/v.length*100)}%</td><td class="r num">${money(v.reduce((a,b)=>a+b,0))}</td></tr>`).join('')}</tbody></table><p class="small mute">Followed plan on ${onPlan} of ${ts.length} trades.</p>`:'<p class="mute">No data yet.</p>'}</div></div>`};
+MOUNT.trading=()=>{const el=document.getElementById('eq');if(!el)return;const ts=S.trading.trades.filter(t=>pl(t)!=null).sort((a,b)=>a.date.localeCompare(b.date));let c=0;const pts=[[0,0]].concat(ts.map((t,i)=>[i+1,c+=pl(t)]));lineChart(el,[{pts,c:'var(--trade)'}],{fy:v=>'$'+Math.round(v),xl:[[0,'start'],[ts.length,'#'+ts.length]]})};
+TR.rules=()=>`<div class="card"><h2>My trading rules</h2><p class="small mute" style="margin-top:0">Read before every session. Edit any time.</p><textarea data-ch="rules" style="min-height:220px">${esc(S.trading.rules||'')}</textarea></div>`;
+
+// ---------- Capital ----------
+const mAdd=(m,n)=>{const[y,mm]=m.split('-').map(Number);const d=new Date(y,mm-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const mDiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1};
+const fMon=m=>{const[y,mm]=m.split('-').map(Number);return new Date(y,mm-1,1).toLocaleDateString('en-SG',{month:'short',year:'numeric'})};
+VIEWS.capital=()=>{const C=S.capital;const ms=C.months.slice().sort((a,b)=>a.m.localeCompare(b.m));const tot=x=>(+x.cash||0)+(+x.inv||0);
+ const s0=tot(ms[0]||{}),last=ms[ms.length-1]||{};const L=tot(last);const N=mDiff(C.startMonth,C.endMonth)||12;const req=(C.target-s0)/N;
+ const el=last.m?mDiff(C.startMonth,last.m):0;const pace=s0+req*el;const left=Math.max(0,mDiff(last.m||C.startMonth,C.endMonth));const need=left?(C.target-L)/left:0;
+ const deps=ms.reduce((a,x)=>a+(+x.dep||0),0);const mk=L-s0-deps;
+ const nextM=mAdd(last.m||C.startMonth,1);
+ return top('Capital to $10k',`Goal: ${money(C.target)} by ${fMon(C.endMonth)} · started ${fMon(C.startMonth)} at ${money(s0)}`)+
+ `<div class="grid g4" style="margin-bottom:16px"><div class="card"><div class="small mute">Latest total · ${last.m?fMon(last.m):''}</div><div class="kpi">${money(L)}</div>${bar(L/C.target*100,'var(--ok)')}<div class="small mute">${(L/C.target*100).toFixed(1)}% of goal</div></div>
+ <div class="card"><div class="small mute">Vs on-pace target</div><div class="kpi ${L>=pace?'okc':'badc'}">${L>=pace?'+':''}${money(L-pace)}</div><div class="small mute">${L>=pace?'On track':'Behind'} (target ${money(pace)})</div></div>
+ <div class="card"><div class="small mute">Needed per month from here</div><div class="kpi">${money(need)}</div><div class="small mute">${left} months left · plan was ${money(req)}</div></div>
+ <div class="card"><div class="small mute">Growth so far</div><div class="kpi">${money(L-s0)}</div><div class="small mute">${money(deps)} added · ${money(mk)} from markets</div></div></div>
+ <div class="grid g2"><div class="card"><h2>Total vs on-pace line</h2><div class="fig" id="capfig"></div><div class="row small mute" style="margin-top:6px"><span><span class="dot" style="background:var(--ok)"></span> Your total</span><span><span class="dot" style="background:var(--mute)"></span> On pace to ${money(C.target)}</span></div></div>
+ <div class="card"><h2>Milestones</h2><div class="list">${[5000,6500,8000,10000].map(v=>`<div class="row"><span class="b num">${money(v)}</span><span class="sp"></span>${L>=v?'<span class="okc b">Reached</span>':`<span class="mute">${money(v-L)} to go</span>`}</div>`).join('')}</div></div></div>
+ <div class="card" style="margin-top:16px"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Monthly log</h2><span class="sp"></span><button class="btn sm hi" data-act="capAdd" data-m="${nextM}">+ Add ${fMon(nextM)}</button></div><p class="small mute" style="margin-top:0">At the end of each month, enter cash and invested market value. "Added" is new money you put in, so the app can split growth into savings and market moves.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Month</th><th>Cash</th><th>Invested (market value)</th><th>Added this month</th><th class="r">Total</th><th class="r">Change</th><th></th></tr></thead><tbody>${ms.map((x,i)=>`<tr><td class="b">${fMon(x.m)}</td><td><input type="number" step="0.01" value="${x.cash??''}" data-ch="cap" data-m="${x.m}" data-f="cash" inputmode="decimal"></td><td><input type="number" step="0.01" value="${x.inv??''}" data-ch="cap" data-m="${x.m}" data-f="inv" inputmode="decimal"></td><td><input type="number" step="0.01" value="${x.dep??''}" data-ch="cap" data-m="${x.m}" data-f="dep" inputmode="decimal"></td><td class="r num b">${money(tot(x))}</td><td class="r num ${i&&tot(x)-tot(ms[i-1])<0?'badc':'okc'}">${i?money(tot(x)-tot(ms[i-1])):''}</td><td>${i?`<button class="btn sm ghost danger" data-act="capDel" data-m="${x.m}" aria-label="Delete">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`};
+MOUNT.capital=()=>{const C=S.capital;const ms=C.months.slice().sort((a,b)=>a.m.localeCompare(b.m));const tot=x=>(+x.cash||0)+(+x.inv||0);const N=mDiff(C.startMonth,C.endMonth)||12;const s0=tot(ms[0]||{});
+ lineChart(document.getElementById('capfig'),[{pts:[[0,s0],[N,C.target]],c:'var(--mute)',dash:1,w:2},{pts:ms.map(x=>[mDiff(C.startMonth,x.m),tot(x)]),c:'var(--ok)'}],{ymin:0,fy:v=>'$'+(v>=1000?(v/1000).toFixed(1)+'k':Math.round(v)),xl:[[0,fMon(C.startMonth)],[N/2,fMon(mAdd(C.startMonth,Math.round(N/2)))],[N,fMon(C.endMonth)]]})};
+
+// ---------- Driving ----------
+VIEWS.driving=()=>{const D=S.misc.driving;const t=today();const dd=diffDays(t,D.date);const groups=[...new Set(D.checklist.map(c=>c.g))];const done=D.checklist.filter(c=>c.d).length;
+ const evs=S.sched.events.filter(e=>e.date===D.date).sort((a,b)=>tmin(a.start)-tmin(b.start));
+ return top('Driving test',`${fD(D.date,{weekday:'long',day:'numeric',month:'long'})} · ${dd>0?dd+' days to go':dd===0?'Today':'Done'}`)+`<div class="grid g2"><div class="grid" style="align-content:start">
+ <div class="card"><h2>The day</h2><div class="tt">${evs.map(e=>`<div class="blk"><div class="t">${fT(e.start)}</div><div class="k" style="background:var(--gp)"></div><div class="ttl">${esc(e.title)}</div><span></span></div>`).join('')}</div><p class="small mute">Edit these on the Schedule page for ${fD(D.date)}.</p></div>
+ <div class="card"><div class="row"><h2 style="margin:0">Checklist</h2><span class="sp"></span><span class="pill">${done}/${D.checklist.length}</span></div>${groups.map(g=>`<h3 style="margin-top:12px">${esc(g)}</h3><div class="list">${D.checklist.filter(c=>c.g===g).map(c=>`<div class="row"><input type="checkbox" id="dc-${c.id}" data-act="dcTick" data-id="${c.id}" ${c.d?'checked':''}><label for="dc-${c.id}" style="flex:1">${esc(c.t)}</label><button class="btn sm ghost danger" data-act="dcDel" data-id="${c.id}" aria-label="Delete">✕</button></div>`).join('')}</div>`).join('')}
+ <form class="row" data-form="dcAdd" style="margin-top:10px">${sel('g',groups,groups[0],'style="width:auto"')}<input name="t" placeholder="Add an item" style="flex:1" required><button class="btn sm">Add</button></form></div></div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Mock test scores</h2><p class="small mute" style="margin-top:0">Pass mark ${D.passMark}/${D.outOf}. Check this against your school's guide.</p>
+ ${D.mocks.length?hbars(D.mocks.slice(-10).map(m=>({l:fD(m.date)+' · '+(m.type||''),v:+m.score,t:D.passMark,c:+m.score>=D.passMark?'var(--ok)':'var(--bad)'})),D.outOf,v=>v):'<div class="empty">No mocks logged yet.</div>'}
+ <form class="row" data-form="mockAdd" style="margin-top:10px">${sel('type',['Basic theory','Final theory'],'Basic theory','style="flex:1"')}<input name="score" type="number" placeholder="Score" style="width:90px" required inputmode="numeric"><button class="btn sm">Add</button></form></div>
+ <div class="card flat small">After 28 Dec, change the date above in Settings for your practical lessons and test.</div></div></div>`};
+
+// ---------- Settings ----------
+VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div class="grid g2"><div class="grid" style="align-content:start">
+ <div class="card"><h2>You</h2><div class="fg"><label class="f"><span>Name</span><input value="${esc(s.name)}" data-ch="set" data-f="name"></label><label class="f"><span>Wake target</span><input type="time" value="${s.wakeTarget}" data-ch="set" data-f="wakeTarget"></label><label class="f"><span>Bed target</span><input type="time" value="${s.bedTarget}" data-ch="set" data-f="bedTarget"></label><label class="f"><span>Alert before blocks (min)</span><input type="number" value="${s.alertMins}" data-ch="set" data-f="alertMins" inputmode="numeric"></label><label class="f"><span>GP minutes a day</span><input type="number" value="${s.gpTargetMins}" data-ch="set" data-f="gpTargetMins" inputmode="numeric"></label><label class="f"><span>Alert sound</span>${sel('snd',[['1','On'],['0','Off']],s.sound?'1':'0','data-ch="set" data-f="sound"')}</label></div></div>
+ <div class="card"><h2>Holiday and term</h2><div class="fg"><label class="f"><span>Holiday starts</span><input type="date" value="${s.holidayStart}" data-ch="set" data-f="holidayStart"></label><label class="f"><span>Holiday ends</span><input type="date" value="${s.holidayEnd}" data-ch="set" data-f="holidayEnd"></label><label class="f"><span>Term starts</span><input type="date" value="${s.termStart}" data-ch="set" data-f="termStart"></label><label class="f"><span>Which template</span>${sel('m',[['auto','Automatic by date'],['holiday','Always holiday'],['term','Always term']],s.mode,'data-ch="set" data-f="mode"')}</label><label class="f"><span>Driving test date</span><input type="date" value="${S.misc.driving.date}" data-ch="drvDate"></label></div></div>
+ <div class="card"><h2>Countdowns</h2><div class="list">${S.misc.countdowns.map(c=>`<div class="row"><input value="${esc(c.title)}" data-ch="cd" data-id="${c.id}" data-f="title" style="flex:2"><input type="date" value="${c.date||''}" data-ch="cd" data-id="${c.id}" data-f="date" style="flex:1"><button class="btn sm ghost danger" data-act="cdDel" data-id="${c.id}" aria-label="Delete">✕</button></div>`).join('')}</div><button class="btn sm" data-act="cdAdd" style="margin-top:8px">+ Add countdown</button></div>
+ <div class="card"><h2>Subjects</h2><div class="list">${S.study.subjects.map(su=>`<div class="row"><span class="dot" style="background:${su.color}"></span><input value="${esc(su.name)}" data-ch="subj" data-s="${su.id}" data-f="name" style="flex:1"><label class="row small"><input type="checkbox" data-ch="subj" data-s="${su.id}" data-f="low" ${su.low?'checked':''}> Lowest priority</label><button class="btn sm" data-act="chAdd" data-s="${su.id}">+ Chapter</button></div>`).join('')}</div><p class="small mute">New chapters go to the end of the list. Rename chapters on the Revision page.</p></div>
+ <div class="card"><h2>Quick links</h2><div class="list">${s.links.map((l,i)=>`<div class="row"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" style="flex:1">${esc(l.label)} ↗</a><button class="btn sm ghost danger" data-act="linkDel" data-i="${i}" aria-label="Delete">✕</button></div>`).join('')}</div><form class="row" data-form="linkAdd" style="margin-top:8px"><input name="label" placeholder="Name" style="flex:1" required><input name="url" type="url" placeholder="https://" style="flex:2" required><button class="btn sm">Add</button></form></div></div>
+ <div class="grid" style="align-content:start">
+ ${window.PlannerSB?(()=>{const c=PlannerSB.cfg()||{};return `<div class="card" style="border-color:var(--hi)"><h2>Sync between devices</h2><p class="small mute" style="margin-top:0">Uses your own free Supabase project. Do step 1 once per device, then sign in with the same email everywhere.</p>
+ <form data-form="sbCfg" class="grid" style="gap:8px"><label class="f"><span>1. Project URL</span><input name="url" value="${esc(c.url||'')}" placeholder="https://xxxx.supabase.co" required></label><label class="f"><span>Anon public key</span><input name="key" value="${esc(c.key||'')}" placeholder="eyJ…" required></label><button class="btn sm">Save project</button></form>
+ <form data-form="sbAuth" class="grid" style="gap:8px;margin-top:12px"><label class="f"><span>2. Email</span><input name="email" type="email" autocomplete="username" required></label><label class="f"><span>Password</span><input name="password" type="password" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn sm pri" value="in">Sign in</button><button class="btn sm" value="up">Create account</button></div></form>
+ <div class="row" style="margin-top:10px" id="sbstate"><span class="small mute">Checking…</span></div></div>`})():''}
+ <div class="card"><h2>Sync and backup</h2><p>${syncHtml()}</p><p class="small mute">${STANDALONE?(window.PLANNER_DB_ON?'Your data is stored on this device and syncs to your own Supabase project, so every signed-in device stays the same.':'Your data is stored on this device only, and works offline. Export a backup regularly, and use Import to move data to another device.'):'Your data saves to your Claude account and syncs between your Mac, PC, iPhone and iPad when you open this page signed in. It also keeps a copy on each device. Nothing here uses AI.'}</p>
+ <div class="row"><button class="btn sm pri" data-act="export">Export backup</button><button class="btn sm" data-act="importClick">Import backup</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden></div></div>
+ <div class="card"><h2>Alerts</h2><p class="small mute" style="margin-top:0">While this page is open, it chimes ${s.alertMins} minutes before each block. ${STANDALONE?'Turn on notifications to get them even when the app is in the background.':'In the installed Mac or PC app it can also send system notifications and show your next block in the menu bar.'}</p><div class="row" id="deskrow"><button class="btn sm" data-act="testAlert">Test alert</button>${STANDALONE&&'Notification'in window&&Notification.permission!=='granted'?'<button class="btn sm hi" data-act="notifPerm">Turn on notifications</button>':''}</div>${STANDALONE?'<p class="small mute">Alerts need the app open (it can be in the background). On iPhone and iPad, notifications work once the app is added to the Home Screen.</p>':''}</div>
+ ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
+ <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
+ <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();sbs.innerHTML=u?`<span class="small b okc">Signed in as ${esc(u.email)} — syncing</span><span class="sp"></span><button class="btn sm" data-act="sbOut">Sign out</button>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+ const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
+ if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
+ else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
+VIEWS.more=()=>top('More','')+`<div class="more">${NAV.filter(n=>!['today','schedule','study','focus'].includes(n[0])).map(([k,l])=>`<a href="#${k}">${ico(k)}${l}</a>`).join('')}</div><h2 style="margin-top:24px">Quick links</h2><div class="row">${S.settings.links.map(l=>`<a class="btn sm" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>`;
+
+// ---------- modals ----------
+const clone=x=>JSON.parse(JSON.stringify(x));
+function openModal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox').querySelector('input:not([type=hidden]),select,textarea');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
+function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML=''}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+const chOpts=(s,n)=>subj(s).chapters.map(c=>`<option value="${c.n}" ${c.n==n?'selected':''}>Ch ${c.n} ${esc(c.title)}</option>`).join('');
+function openLog(p,fromT){p=p||{};const s=subj(p.subj)?p.subj:S.study.subjects[0].id;const k=p.kind||'lec';const c=chap(s,p.ch||1);
+ openModal(`<h2>${p.id?'Edit sitting':'Log a sitting'}</h2>${fromT?'<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>':''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id||'')}">
+ <div class="fg"><label class="f"><span>Subject</span>${sel('subj',subjOpts(),s,'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s,p.ch)}</select></label><label class="f"><span>Type</span>${sel('kind',[['lec','Lectures'],['ws','Tutorial worksheet'],['tys','TYS'],['recap','Recap / revision'],['paper','Promo paper']],k)}</label></div>
+ <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date||today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start||''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end||clockNow()}" required></label></div>
+ <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from??''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to??''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c&&c[k]&&c[k].t)||''}" placeholder="pages or questions" inputmode="numeric"></label></div>
+ <label class="row"><input type="checkbox" name="complete"> This part is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note||'')}">
+ <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT?'Skip':'Cancel'}</button>${p.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>`:''}</div></form>`)}
+function openTrade(t){t=t||{date:today(),dir:'Long',plan:'Yes'};const F=(n,l,ty,ex)=>`<label class="f"><span>${l}</span><input name="${n}" type="${ty||'text'}" value="${esc(t[n]??'')}" ${ex||''}></label>`;
+ openModal(`<h2>${t.id?'Edit trade':'Log a paper trade'}</h2><form data-form="tradeSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(t.id||'')}"><div class="fg">${F('date','Date','date')}${F('ticker','Ticker','text','required')}<label class="f"><span>Direction</span>${sel('dir',['Long','Short'],t.dir)}</label>${F('entry','Entry price','number','step="any" inputmode="decimal"')}${F('exit','Exit price','number','step="any" inputmode="decimal"')}${F('size','Shares','number','step="any" inputmode="decimal"')}${F('fees','Fees','number','step="any" inputmode="decimal"')}${F('setup','Setup (e.g. VWAP reclaim, bull flag)')}<label class="f"><span>Followed my plan?</span>${sel('plan',['Yes','No'],t.plan)}</label></div>
+ <label class="f"><span>Reason for entry</span><textarea name="reason">${esc(t.reason||'')}</textarea></label><label class="f"><span>What happened</span><textarea name="outcome">${esc(t.outcome||'')}</textarea></label><label class="f"><span>Lesson</span><input name="lesson" value="${esc(t.lesson||'')}"></label>
+ <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button>${t.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="tradeDel" data-id="${esc(t.id)}">Delete</button>`:''}</div></form>`)}
+function openCheckin(){const d=today();const r=peekDay(d);const open=dayBlocks(d).filter(b=>!(r.ticks||{})[b.id]&&!['sleep','break','meal','routine','review'].includes(b.kind));const c=S.logs.checkins[d]||{};
+ openModal(`<h2>Evening check-in</h2><p class="small mute" style="margin-top:0">Tick what you finished. Anything left stays in your leftovers and gets planned first tomorrow.</p><form data-form="checkinSave" class="grid" style="gap:10px"><div class="list">${open.map(b=>{const a=(r.assign||{})[b.id];return`<div class="row"><input type="checkbox" name="b_${b.id}" id="ci-${b.id}"><label for="ci-${b.id}" style="flex:1"><b>${fT(b.start)}</b> ${esc(a?a.label:b.title)}</label></div>`}).join('')||'<div class="mute">Everything is ticked. Nice.</div>'}</div>
+ <label class="f"><span>How did today go? (1–5)</span>${sel('rating',[['','—'],1,2,3,4,5],c.rating??'')}</label><label class="f"><span>Notes</span><textarea name="note">${esc(c.note||'')}</textarea></label><label class="row"><input type="checkbox" name="plan" checked> Fill tomorrow's study blocks from leftovers</label>
+ <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button></div></form>`)}
+
+// ---------- actions ----------
+const ACT={},CHG={},FORM={};
+const dayOv=d=>{const r=dayRec(d);if(!r.blocks)r.blocks=clone(tplBlocks(d));return r};
+const tplArr=()=>{const m=tabs.tpl||'holiday',w=+(tabs.tplDay??1);const t=S.sched.templates[m];t[w]=clone(t[w]||[]);return t[w]};
+ACT.tab=(ds,el)=>{tabs[ds.g]=ds.g==='tplDay'?+ds.k:ds.k;if(!el.getAttribute('href')||location.hash==='#'+route()&&el.getAttribute('href')==='#'+route())render()};
+ACT.tick=(ds,el)=>{const r=dayRec(ds.d);r.ticks=r.ticks||{};r.ticks[ds.b]=el.checked;save('sched');const a=(r.assign||{})[ds.b];const b=dayBlocks(ds.d).find(x=>x.id===ds.b);
+ if(el.checked&&a&&a.key&&b){const[s,n,k]=a.key.split(':');const c=chap(s,n);openLog({subj:s,ch:n,kind:k,date:ds.d,start:b.start,end:b.end,from:c&&c[k]&&c[k].d?c[k].d+1:''},true)}};
+ACT.tickNow=ds=>{const d=today();const el={checked:true};ACT.tick({d,b:ds.b},el)};
+ACT.focusBlock=ds=>{const d=today();const b=dayBlocks(d).find(x=>x.id===ds.b);if(!b)return;const a=(peekDay(d).assign||{})[b.id];const left=Math.max(5,Math.round(tmin(b.start)+dur(b.start,b.end)-nowMin()));
+ S.logs.timer={mode:'block',key:a?.key||'',label:a?a.label:b.title,len:left,brk:10,phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false};save('logs',1);location.hash='focus';render()};
+ACT.planDay=ds=>{const n=planDay(ds.d);save('sched');toast(n?`Filled ${n} study block${n>1?'s':''}`:'No empty study blocks, or the queue is empty')};
+ACT.plan1=ACT.planDay;
+ACT.replan=ds=>{const r=dayRec(ds.d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];ACT.planDay(ds)};
+ACT.checkin=()=>openCheckin();
+ACT.wakeNow=()=>{const d=today();let x=S.logs.sleep.find(s=>s.date===d);if(!x){x={date:d};S.logs.sleep.push(x)}x.wake=clockNow();save('logs');toast('Morning logged at '+fT(x.wake))};
+ACT.bedNow=()=>{const d=addDays(today(),1);let x=S.logs.sleep.find(s=>s.date===d);if(!x){x={date:d};S.logs.sleep.push(x)}x.bed=clockNow();save('logs');toast('Good night. Bedtime logged at '+fT(x.bed))};
+ACT.habit=(ds,el)=>{const h=S.logs.habits[ds.d]=S.logs.habits[ds.d]||{};h[ds.h]=el.checked;save('logs')};
+ACT.todoDone=ds=>{const t=S.misc.todos.find(x=>x.id===ds.id);if(t){t.done=!t.done;save('misc')}};
+ACT.todoDel=ds=>{S.misc.todos=S.misc.todos.filter(x=>x.id!==ds.id);save('misc')};
+ACT.goDate=ds=>{viewDate=ds.d;if(route()!=='schedule')location.hash='schedule';else render()};
+ACT.shiftDate=ds=>{viewDate=addDays(viewDate||today(),+ds.n);render()};
+ACT.blkDel=ds=>{const r=dayOv(ds.d);r.blocks=r.blocks.filter(b=>b.id!==ds.b);save('sched')};
+ACT.blkAdd=ds=>{const r=dayOv(ds.d);r.blocks.push({id:'b'+uid(),start:'12:00',end:'13:00',title:'New block',kind:'study'});save('sched')};
+ACT.blkReset=ds=>{const r=dayRec(ds.d);delete r.blocks;save('sched')};
+ACT.editTpl=()=>{editTpl=!editTpl;render()};
+ACT.tplCopy=()=>{const m=tabs.tpl||'holiday',w=+(tabs.tplDay??1);const t=S.sched.templates[m];for(let i=0;i<7;i++)t[i]=clone(t[w]);save('sched');toast('Copied to every day')};
+ACT.tplDel=ds=>{const a=tplArr();a.splice(a.findIndex(b=>b.id===ds.b),1);save('sched')};
+ACT.tplAdd=()=>{tplArr().push({id:'t'+uid(),start:'12:00',end:'13:00',title:'New block',kind:'study'});save('sched')};
+ACT.evDel=ds=>{S.sched.events=S.sched.events.filter(e=>e.id!==ds.id);save('sched')};
+ACT.confirm=ds=>{const c=chap(ds.s,ds.n);if(c){c[ds.k].s=ds.v;save('study')}};
+ACT.confirmAll=ds=>{for(const x of checks())if(ds.k==='all'||x.kind===ds.k)x.c[x.kind].s='done';save('study');toast('Confirmed')};
+ACT.schedule1=ds=>{const it=queue().find(i=>i.key===ds.key);if(!it)return;let d=today();
+ for(let i=0;i<21;i++,d=addDays(d,1)){const r=peekDay(d);for(const b of dayBlocks(d)){if(b.kind!=='study'||(r.assign||{})[b.id])continue;if(i===0&&tmin(b.start)+dur(b.start,b.end)<=nowMin())continue;const R=dayRec(d);R.assign=R.assign||{};R.assign[b.id]={key:it.key,label:it.label,subj:it.subj};save('sched');toast(`Scheduled: ${fD(d)} ${fT(b.start)}`);return}}
+ toast('No free study block in the next 3 weeks')};
+ACT.logFor=ds=>{const[s,n,k]=ds.key.split(':');const c=chap(s,n);openLog({subj:s,ch:n,kind:k,from:c&&c[k]&&c[k].d?c[k].d+1:''})};
+ACT.dismiss=ds=>{const a=S.sched.days[ds.d]?.assign?.[ds.b];if(a){a.dismissed=true;save('sched')}};
+ACT.leftDone=ds=>{const x=S.misc.leftovers.find(l=>l.id===ds.id);if(x){x.done=true;save('misc')}};
+ACT.logNew=()=>openLog({});
+ACT.sesEdit=ds=>openLog(S.study.sessions.find(x=>x.id===ds.id));
+ACT.logDel=ds=>{S.study.sessions=S.study.sessions.filter(x=>x.id!==ds.id);closeModal();save('study')};
+ACT.modalClose=()=>closeModal();
+ACT.errRes=ds=>{const e=S.study.errors.find(x=>x.id===ds.id);if(!e)return;if(ds.v==='1'){e.stage=(e.stage||0)+1;if(e.stage>=INTV.length)e.done=true;else e.next=addDays(today(),INTV[e.stage])}else{e.stage=0;e.next=addDays(today(),1)}save('study')};
+ACT.errDel=ds=>{S.study.errors=S.study.errors.filter(x=>x.id!==ds.id);save('study')};
+ACT.tStart=()=>{const q=queue();const key=tabs.focusKey??(q[0]&&q[0].key)??'';const it=q.find(i=>i.key===key);const pr=PRESETS.find(p=>p[0]===(tabs.focusMode||'p50'));
+ S.logs.timer={mode:pr[0],key,label:it?it.label:'Free study',len:pr[2],brk:pr[3],phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false};chime();save('logs')};
+ACT.tPause=()=>{const T=S.logs.timer;T.acc=elapsed(T);T.paused=true;save('logs')};
+ACT.tResume=()=>{const T=S.logs.timer;T.at=Date.now();T.paused=false;save('logs')};
+ACT.tStop=()=>{const T=S.logs.timer;const p=fromTimer(T);S.logs.timer=null;save('logs');if(T.phase==='focus')openLog(p,true)};
+ACT.tCancel=()=>{S.logs.timer=null;save('logs')};
+ACT.wk=ds=>{reviewWeek=+ds.n?addDays(reviewWeek||weekStart(today()),+ds.n):weekStart(today());render()};
+ACT.gpRead=(ds,el)=>{const x=S.logs.gp.find(g=>g.id===ds.id);if(x){x.status=el.checked?'read':'toread';save('logs')}};
+ACT.gpDel=ds=>{S.logs.gp=S.logs.gp.filter(g=>g.id!==ds.id);save('logs')};
+ACT.sleepDel=ds=>{S.logs.sleep=S.logs.sleep.filter(x=>x.date!==ds.d);save('logs')};
+ACT.tradeNew=()=>openTrade();
+ACT.tradeEdit=ds=>openTrade(S.trading.trades.find(t=>t.id===ds.id));
+ACT.tradeDel=ds=>{S.trading.trades=S.trading.trades.filter(t=>t.id!==ds.id);closeModal();save('trading')};
+ACT.capAdd=ds=>{const ms=S.capital.months;const l=ms[ms.length-1]||{};if(!ms.some(x=>x.m===ds.m))ms.push({m:ds.m,cash:l.cash??0,inv:l.inv??0,dep:0,note:''});ms.sort((a,b)=>a.m.localeCompare(b.m));save('capital')};
+ACT.capDel=ds=>{S.capital.months=S.capital.months.filter(x=>x.m!==ds.m);save('capital')};
+ACT.dcTick=(ds,el)=>{const c=S.misc.driving.checklist.find(x=>x.id===ds.id);if(c){c.d=el.checked;save('misc')}};
+ACT.dcDel=ds=>{S.misc.driving.checklist=S.misc.driving.checklist.filter(x=>x.id!==ds.id);save('misc')};
+ACT.cdDel=ds=>{S.misc.countdowns=S.misc.countdowns.filter(x=>x.id!==ds.id);save('misc')};
+ACT.cdAdd=()=>{S.misc.countdowns.push({id:'k'+uid(),title:'New countdown',date:''});save('misc')};
+ACT.chAdd=ds=>{const s=subj(ds.s);s.chapters.push({n:s.chapters.length+1,title:'New chapter',lec:{s:'todo',d:0,t:0},ws:{s:'todo',d:0,t:0},tys:{s:'todo'},conf:0,note:''});save('study');toast('Chapter added at the end — rename it on the Revision page')};
+ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};
+ACT.notifPerm=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications were not allowed');render()}catch(e){toast('Not supported in this browser')}};
+ACT.importClick=()=>{const i=document.getElementById('impFile');if(i)i.click()};
+ACT.startBlank=()=>{S.study.subjects.push({id:'s'+uid(),name:'New subject',code:'',color:'#2f6bff',low:false,chapters:[]});save('study');location.hash='settings'};
+ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
+ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
+ACT.deskInstall=async()=>{try{const d=await window.claude.use('desktop');const s=await d.install.state();await(s==='installed'?d.install.open():d.install.request())}catch(e){toast('Install not available here')}};
+ACT.export=async()=>{const data=JSON.stringify({app:'gy-planner',version:1,exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))},null,1);const fn='planner-backup-'+today()+'.json';
+ if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);lsSet('lastBackup',Date.now());toast('Backup downloaded');render();return}
+ let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
+ if(dl){try{await dl.save({filename:fn,data});toast('Backup saved');return}catch(e){}}
+ openModal(`<h2>Backup</h2><p class="small mute">Copy this text and keep it somewhere safe (Notes, Drive). Paste it into Import to restore.</p><textarea id="bk" style="min-height:220px" readonly>${esc(data)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="copyBk">Copy</button><button class="btn" data-act="modalClose">Close</button></div>`)};
+ACT.copyBk=async()=>{try{await navigator.clipboard.writeText($('#bk').value);toast('Copied')}catch(e){$('#bk').select();toast('Select all and copy')}};
+ACT.resetAsk=()=>openModal(`<h2>Reset all data?</h2><p>This replaces everything on every device with the starting data. It can't be undone unless you have a backup.</p><div class="row"><button class="btn danger" data-act="resetDo">Yes, reset</button><button class="btn" data-act="modalClose">Cancel</button></div>`);
+ACT.resetDo=()=>{for(const k of SECS){S[k]=clone(DEFAULTS[k]);save(k,1)}closeModal();render();toast('Reset done')};
+
+CHG.pickDate=el=>{if(el.value){viewDate=el.value;render()}};
+CHG.blk=el=>{const ds=el.dataset;const r=dayOv(ds.d);const b=r.blocks.find(x=>x.id===ds.b);if(!b)return;b[ds.f]=el.value;save('sched',ds.f==='title')};
+CHG.assign=el=>{const ds=el.dataset;const r=dayRec(ds.d);r.assign=r.assign||{};const v=el.value;
+ if(!v){delete r.assign[ds.b];save('sched');return}
+ if(v==='__custom'){openModal(`<h2>Custom task</h2><form data-form="customAs" class="grid" style="gap:10px"><input type="hidden" name="d" value="${esc(ds.d)}"><input type="hidden" name="b" value="${esc(ds.b)}"><input name="label" placeholder="e.g. Physics Ch 1 TYS 2019–2021" required><div class="fg">${sel('subj',subjOpts([['','No subject']]),'')}</div><button class="btn pri">Assign</button></form>`);return}
+ if(v==='__c')return;const it=queue().find(i=>i.key===v);if(it){r.assign[ds.b]={key:it.key,label:it.label,subj:it.subj};save('sched')}};
+CHG.dayNote=el=>{dayRec(el.dataset.d).note=el.value;save('sched',1)};
+CHG.tpl=el=>{const a=tplArr();const b=a.find(x=>x.id===el.dataset.b);if(b){b[el.dataset.f]=el.value;save('sched',el.dataset.f==='title')}};
+CHG.chStat=el=>{const c=chap(el.dataset.s,el.dataset.n);const k=el.dataset.k;c[k].s=el.value;if(el.value==='done'&&c[k].t)c[k].d=c[k].t;save('study')};
+CHG.chTitle=el=>{chap(el.dataset.s,el.dataset.n).title=el.value;save('study',1)};
+CHG.chConf=el=>{chap(el.dataset.s,el.dataset.n).conf=+el.value;save('study',1)};
+CHG.fit=el=>{tabs[el.dataset.f]=el.value;render()};
+CHG.fset=el=>{tabs.focusKey=el.value;render()};
+CHG.paper=el=>{const p=S.study.papers.find(x=>x.id===el.dataset.id);const f=el.dataset.f;p[f]=(f==='score'||f==='marks')?num(el.value):el.value;save('study',f==='note')};
+CHG.review=el=>{const w=el.dataset.w;(S.logs.reviews[w]=S.logs.reviews[w]||{})[el.dataset.f]=el.value;save('logs',1)};
+CHG.habitName=el=>{const h=S.misc.habits.find(x=>x.id===el.dataset.h);h.name=el.value;save('misc',1)};
+CHG.nightly=el=>{const d=el.dataset.d;let n=S.trading.nightly.find(x=>x.date===d);if(!n){n={id:'n'+uid(),date:d};S.trading.nightly.push(n)}n[el.dataset.f]=el.dataset.f==='focus'?num(el.value):el.value;save('trading',1)};
+CHG.course=el=>{const c=S.trading.courses.find(x=>x.id===el.dataset.id);c[el.dataset.f]=el.value;save('trading',el.dataset.f==='note')};
+CHG.rules=el=>{S.trading.rules=el.value;save('trading',1)};
+CHG.cap=el=>{const x=S.capital.months.find(m=>m.m===el.dataset.m);x[el.dataset.f]=num(el.value)??0;save('capital')};
+CHG.drvDate=el=>{S.misc.driving.date=el.value;save('misc')};
+CHG.set=el=>{const f=el.dataset.f;let v=el.value;if(f==='sound')v=v==='1';if(f==='alertMins'||f==='gpTargetMins')v=num(v)||0;S.settings[f]=v;save('settings',['name'].includes(f))};
+CHG.cd=el=>{const c=S.misc.countdowns.find(x=>x.id===el.dataset.id);c[el.dataset.f]=el.value;save('misc',el.dataset.f==='title')};
+CHG.subj=el=>{const s=subj(el.dataset.s);if(el.dataset.f==='low')s.low=el.checked;else s.name=el.value;save('study',el.dataset.f==='name')};
+CHG.logSubj=el=>{const c=$('#logCh');if(c)c.innerHTML=chOpts(el.value,1)};
+CHG.import=el=>{const f=el.files&&el.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j||!j.data||!j.data.study)throw new Error('Not a planner backup');for(const k of SECS)if(j.data[k]){S[k]=migrate(k,j.data[k]);save(k,1)}render();toast('Backup imported')}).catch(e=>toast('Import failed: '+e.message))};
+
+FORM.sbCfg=o=>{PlannerSB.setCfg(o.url,o.key);toast('Project saved. Now sign in.');render()};
+FORM.sbAuth=async o=>{try{if(o._btn==='up'){const live=await PlannerSB.signUp(o.email,o.password);if(!live){toast('Account made. Check your email to confirm, then sign in.',8000);return}}else await PlannerSB.signIn(o.email,o.password);toast('Signed in. Syncing…');setTimeout(()=>location.reload(),600)}catch(e){toast('Sync: '+(e.message||e),8000)}};
+ACT.sbOut=async()=>{await PlannerSB.signOut();toast('Signed out. Data stays on this device.');setTimeout(()=>location.reload(),600)};
+FORM.todoAdd=o=>{if(!o.text)return;S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',subj:o.subj||'',done:false});save('misc')};
+FORM.evAdd=o=>{S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end:o.end||o.start,title:o.title,kind:'other'});save('sched')};
+FORM.leftAdd=o=>{S.misc.leftovers.push({id:'l'+uid(),text:o.text,subj:o.subj,date:today(),done:false});save('misc')};
+FORM.paperAdd=o=>{S.study.papers.push({id:'p'+uid(),subj:o.subj,title:o.title,date:o.date,links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),score:null,status:'todo',note:''});save('study')};
+FORM.errAdd=o=>{S.study.errors.push({id:'x'+uid(),date:today(),subj:o.subj,ch:o.ch,topic:o.topic,mistake:o.mistake,fix:o.fix,stage:0,next:addDays(today(),1),done:false});save('study');toast('Saved. First re-test tomorrow')};
+FORM.logSave=o=>{const k=o.kind;const x={id:o.id||'s'+uid(),date:o.date,subj:o.subj,ch:+o.ch,kind:k,start:o.start,end:o.end,from:num(o.from),to:num(o.to),note:o.note||''};
+ const i=S.study.sessions.findIndex(s=>s.id===x.id);if(i>=0)S.study.sessions[i]=x;else S.study.sessions.push(x);
+ const c=chap(x.subj,x.ch);if(c&&c[k]){const p=c[k];if(num(o.total))p.t=num(o.total);if(x.to!=null)p.d=Math.max(p.d||0,x.to);
+  if(o.complete){p.s='done';if(p.t)p.d=p.t}else if(p.s!=='done')p.s=(p.t&&p.d>=p.t)?'done':'prog'}
+ closeModal();save('study');toast('Logged '+fM(dur(x.start,x.end)))};
+FORM.tradeSave=o=>{const t={...o,id:o.id||'tr'+uid()};const i=S.trading.trades.findIndex(x=>x.id===t.id);if(i>=0)S.trading.trades[i]=t;else S.trading.trades.push(t);closeModal();save('trading')};
+FORM.checkinSave=o=>{const d=today();const r=dayRec(d);r.ticks=r.ticks||{};for(const k in o)if(k.startsWith('b_'))r.ticks[k.slice(2)]=true;S.logs.checkins[d]={rating:num(o.rating),note:o.note||''};
+ let n=0;if(o.plan)n=planDay(addDays(d,1));closeModal();save('logs',1);save('sched');toast(n?`Check-in saved. Tomorrow: ${n} study blocks planned`:'Check-in saved')};
+FORM.customAs=o=>{const r=dayRec(o.d);r.assign=r.assign||{};r.assign[o.b]={label:o.label,subj:o.subj||''};closeModal();save('sched')};
+FORM.gpAdd=o=>{S.logs.gp.push({id:'g'+uid(),date:o.date||today(),title:o.title,source:o.source,url:safeUrl(o.url),mins:num(o.mins)||0,theme:o.theme,status:o.status,points:o.points});save('logs')};
+FORM.sleepAdd=o=>{S.logs.sleep=S.logs.sleep.filter(x=>x.date!==o.date);S.logs.sleep.push({date:o.date,bed:o.bed,wake:o.wake,q:num(o.q),e:num(o.e),note:o.note});save('logs')};
+FORM.habitAdd=o=>{S.misc.habits.push({id:'hb'+uid(),name:o.name});save('misc')};
+FORM.courseAdd=o=>{S.trading.courses.push({id:'c'+uid(),source:o.source,title:o.title,status:'todo',date:today(),note:''});save('trading')};
+FORM.dcAdd=o=>{S.misc.driving.checklist.push({id:'dc'+uid(),g:o.g,t:o.t,d:false});save('misc')};
+FORM.mockAdd=o=>{S.misc.driving.mocks.push({date:today(),type:o.type,score:num(o.score)});save('misc')};
+FORM.linkAdd=o=>{if(!safeUrl(o.url))return toast('Links must start with https://');S.settings.links.push({label:o.label,url:o.url});save('settings')};
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const h=el.getAttribute('href');if(h==='#'||el.tagName==='BUTTON')e.preventDefault();const f=ACT[el.dataset.act];if(f)f(el.dataset,el)});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(el&&CHG[el.dataset.ch])CHG[el.dataset.ch](el)});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const o=Object.fromEntries(new FormData(f).entries());o._btn=e.submitter?.value||'';const fn=FORM[f.dataset.form];if(fn)fn(o,f)});
+
+
+// ---------- Optional AI (the app never needs it) ----------
+const AIK='gyplanner:ai';
+const aiCfg=()=>Object.assign({provider:'paste',claudeModel:'claude-sonnet-5-5',openaiModel:'',compatUrl:'',compatModel:'',key:''},lsGet('ai')||{});
+const aiSet=c=>lsSet('ai',c);
+let aiState={task:'plan',ask:'',reply:'',busy:false,prompt:''};
+function aiContext(){const d=today(),t2=addDays(d,1);const bl=x=>dayBlocks(x).map(b=>{const r=peekDay(x);const a=(r.assign||{})[b.id];return{id:b.id,start:b.start,end:b.end,title:b.title,kind:b.kind,assigned:a?a.label:undefined,done:!!(r.ticks||{})[b.id]||undefined}});
+ const wk=addDays(d,-6);const paces={};for(const s of S.study.subjects)for(const k of['lec','ws']){const p=pace(s.id,k);if(p.n)paces[s.name+' '+KL[k]]=p.v.toFixed(1)+' min per '+(k==='lec'?'page':'question')}
+ const cap=S.capital.months[S.capital.months.length-1];
+ return{today:d,timeNow:clockNow(),template:modeFor(d),rules:['Lectures before tutorial worksheets','Chapters in order','Partly done chapters first','Economics is always lowest priority'],
+  todayBlocks:bl(d),tomorrowBlocks:bl(t2),studyQueue:queue().slice(0,20).map(i=>({key:i.key,task:i.label,estMins:i.est,partlyDone:i.part||undefined})),
+  needConfirming:checks().length,yourPace:paces,
+  last7Days:[...Array(7)].map((_,i)=>{const x=addDays(wk,i);return{date:x,plannedStudyMins:plannedStudy(x),studiedMins:actualStudy(x)}}),
+  sleepLast7:S.logs.sleep.filter(x=>x.date>=wk).map(x=>({date:x.date,bed:x.bed,wake:x.wake})),
+  openTodos:S.misc.todos.filter(x=>!x.done).map(x=>({text:x.text,due:x.due||undefined})),otherLeftovers:S.misc.leftovers.filter(x=>!x.done).map(x=>x.text),
+  countdowns:S.misc.countdowns.filter(c=>c.date&&c.date>=d).map(c=>({title:c.title,date:c.date})),
+  promoPapers:S.study.papers.filter(p=>p.status==='todo').map(p=>({subject:sname(p.subj),title:p.title,date:p.date})),
+  gpReadThisWeekMins:S.logs.gp.filter(x=>x.status==='read'&&x.date>=weekStart(d)).reduce((a,x)=>a+(+x.mins||0),0),
+  capital:cap?{month:cap.m,total:(+cap.cash||0)+(+cap.inv||0),target:S.capital.target,by:S.capital.endMonth}:undefined}}
+const AITASKS={plan:['Plan tomorrow','Plan my study blocks for tomorrow from my study queue, following my rules and my pace. Keep it realistic.'],
+ today:['Fix today','Some of today has slipped. Re-plan the rest of today from now, keeping partly done work first.'],
+ review:['Evening review','Review today against the plan: what got done, what slipped, and one change for tomorrow. Be brief and honest.'],
+ week:['Weekly summary','Summarise my last 7 days: hours studied vs planned, sleep, and what to change next week.'],
+ brief:['Morning briefing','Give me a short morning briefing for today: the timetable highlights, what matters most, and a nudge to start.'],
+ ask:['Ask anything','']};
+function aiPrompt(){const t=AITASKS[aiState.task];const ask=aiState.task==='ask'?aiState.ask:t[1];
+ return `You are helping me run my study planner app. Here is my current data as JSON:\n\n${JSON.stringify(aiContext(),null,1)}\n\nRequest: ${ask||'(write your question)'}\n\nAnswer in plain language first. If you suggest changes the app can apply, end with ONE fenced json block in exactly this shape (leave out parts you don't need):\n\`\`\`json\n{"assign":[{"date":"YYYY-MM-DD","blockId":"block id from the data","key":"optional studyQueue key","label":"what to do"}],"todos":[{"text":"...","due":"YYYY-MM-DD"}],"leftovers":[{"text":"..."}],"events":[{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","title":"..."}]}\n\`\`\``}
+function aiParse(txt){const m=[...String(txt||'').matchAll(/```json\s*([\s\S]*?)```/g)].pop();if(!m)return null;try{const j=JSON.parse(m[1]);return j&&typeof j==='object'?j:null}catch(e){return null}}
+function aiApply(j){let n=0;
+ for(const a of(j.assign||[])){if(!a.date||!a.blockId||!a.label)continue;if(!dayBlocks(a.date).some(b=>b.id===a.blockId))continue;const r=dayRec(a.date);r.assign=r.assign||{};const it=a.key&&queue().find(i=>i.key===a.key);r.assign[a.blockId]={key:it?it.key:undefined,label:String(a.label).slice(0,200),subj:it?it.subj:''};n++}
+ for(const t of(j.todos||[]))if(t.text){S.misc.todos.push({id:'td'+uid(),text:String(t.text).slice(0,300),due:/^\d{4}-\d\d-\d\d$/.test(t.due||'')?t.due:'',done:false});n++}
+ for(const l of(j.leftovers||[]))if(l.text){S.misc.leftovers.push({id:'l'+uid(),text:String(l.text).slice(0,300),date:today(),done:false});n++}
+ for(const e of(j.events||[]))if(e.date&&e.start&&e.title){S.sched.events.push({id:'e'+uid(),date:e.date,start:e.start,end:e.end||e.start,title:String(e.title).slice(0,200),kind:'other'});n++}
+ save('sched',1);save('misc',1);render();return n}
+VIEWS.ai=()=>{const c=aiCfg();const j=aiParse(aiState.reply);const api=c.provider!=='paste';
+ const canApi=STANDALONE;
+ return top('AI helper','Optional. The app works fully without it; AI only reads a summary when you press a button.')+`<div class="grid g2"><div class="grid" style="align-content:start">
+ <div class="card"><h2>What do you want help with?</h2><div class="row">${Object.entries(AITASKS).map(([k,[l]])=>`<button class="btn sm ${aiState.task===k?'pri':''}" data-act="aiTask" data-k="${k}">${l}</button>`).join('')}</div>
+ ${aiState.task==='ask'?`<textarea data-ch="aiAsk" placeholder="e.g. Can I fit both promo papers into Sunday?" style="margin-top:10px">${esc(aiState.ask)}</textarea>`:''}
+ <div class="row" style="margin-top:12px">${api&&canApi?`<button class="btn hi" data-act="aiSend" ${aiState.busy?'disabled':''}>${aiState.busy?'Thinking…':'Ask '+(c.provider==='claude'?'Claude':c.provider==='openai'?'ChatGPT':'AI')}</button>`:`<button class="btn hi" data-act="aiCopy">Copy request for your AI</button><a class="btn sm" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a><a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a>`}</div>
+ ${!api||!canApi?'<p class="small mute">Paste it into Muse, Claude, ChatGPT, Gemini or any chat AI. Then paste the reply below.</p>':''}</div>
+ <div class="card"><h2>AI reply</h2><textarea data-ch="aiReply" placeholder="Paste the AI's reply here" style="min-height:180px">${esc(aiState.reply)}</textarea>
+ ${j?`<div class="card flat" style="margin-top:10px"><h3>Changes it suggests</h3><div class="list small">${(j.assign||[]).map(a=>`<div>${fD(a.date)} · ${esc(a.blockId)} → ${esc(a.label)}</div>`).join('')}${(j.todos||[]).map(t=>`<div>To-do: ${esc(t.text)}</div>`).join('')}${(j.leftovers||[]).map(t=>`<div>Leftover: ${esc(t.text)}</div>`).join('')}${(j.events||[]).map(e=>`<div>Event: ${fD(e.date)} ${esc(e.start)} ${esc(e.title)}</div>`).join('')}</div><button class="btn sm pri" data-act="aiApply" style="margin-top:8px">Apply these changes</button></div>`:aiState.reply?'<p class="small mute">No changes to apply in this reply.</p>':''}</div></div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Connection</h2>
+ <label class="f"><span>How to connect</span>${sel('p',[['paste','Copy & paste (any AI, free, no key)']].concat(canApi?[['claude','Claude API key'],['openai','OpenAI API key (ChatGPT models)'],['compat','Other OpenAI-compatible API (Gemini, OpenRouter…)']]:[]),c.provider,'data-ch="aiCfg" data-f="provider"')}</label>
+ ${api&&canApi?`<label class="f" style="margin-top:8px"><span>API key (kept on this device only, never synced)</span><input type="password" value="${esc(c.key)}" data-ch="aiCfg" data-f="key" autocomplete="off"></label>
+ ${c.provider==='claude'?`<label class="f"><span>Model</span><input value="${esc(c.claudeModel)}" data-ch="aiCfg" data-f="claudeModel"></label>`:''}
+ ${c.provider==='openai'?`<label class="f"><span>Model (copy the name from your OpenAI dashboard)</span><input value="${esc(c.openaiModel)}" data-ch="aiCfg" data-f="openaiModel" placeholder="model name"></label>`:''}
+ ${c.provider==='compat'?`<label class="f"><span>Base URL</span><input value="${esc(c.compatUrl)}" data-ch="aiCfg" data-f="compatUrl" placeholder="https://…/v1"></label><label class="f"><span>Model</span><input value="${esc(c.compatModel)}" data-ch="aiCfg" data-f="compatModel"></label>`:''}
+ <p class="small mute">API use is billed by the provider and is separate from a ChatGPT Plus or Claude subscription.</p>`:''}
+ ${!canApi?'<p class="small mute">Built-in API connections are available in the downloaded app.</p>':''}</div>
+ <div class="card flat small">What the AI sees: today's and tomorrow's blocks, your study queue, pace, last 7 days of hours and sleep, open to-dos, countdowns, and your capital total. Nothing is sent until you press a button. Muse has no public connection, so use copy & paste with it.</div></div></div>`};
+ACT.aiTask=ds=>{aiState.task=ds.k;render()};
+ACT.aiCopy=async()=>{const p=aiPrompt();try{await navigator.clipboard.writeText(p);toast('Copied. Paste it into your AI.')}catch(e){openModal(`<h2>Copy this</h2><textarea id="bk" style="min-height:260px" readonly>${esc(p)}</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="modalClose">Close</button></div>`)}};
+ACT.aiApply=()=>{const j=aiParse(aiState.reply);if(!j)return;const n=aiApply(j);toast(`Applied ${n} change${n===1?'':'s'}`)};
+ACT.aiSend=async()=>{const c=aiCfg();if(!c.key)return toast('Add your API key first');aiState.busy=true;render();const p=aiPrompt();
+ try{let txt='';
+  if(c.provider==='claude'){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:c.claudeModel,max_tokens:2000,messages:[{role:'user',content:p}]})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);txt=(j.content||[]).map(x=>x.text||'').join('')}
+  else{const base=c.provider==='openai'?'https://api.openai.com/v1':String(c.compatUrl).replace(/\/+$/,'');const model=c.provider==='openai'?c.openaiModel:c.compatModel;if(!model)throw new Error('Add a model name');const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+c.key},body:JSON.stringify({model,messages:[{role:'user',content:p}]})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);txt=j.choices?.[0]?.message?.content||''}
+  aiState.reply=txt}catch(e){toast('AI error: '+e.message,8000)}aiState.busy=false;render()};
+CHG.aiAsk=el=>{aiState.ask=el.value};
+CHG.aiReply=el=>{aiState.reply=el.value;render()};
+CHG.aiCfg=el=>{const c=aiCfg();c[el.dataset.f]=el.value;aiSet(c);if(el.dataset.f==='provider')render()};
+// ---------- start ----------
+render();startSync();
+if(STANDALONE&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(STANDALONE&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+setInterval(checkAlerts,20000);
+setInterval(()=>{if(route()==='today'&&!$('#modal').classList.contains('on'))softRender()},60000);
+(async()=>{try{desk=await window.claude?.use?.('desktop');if(desk?.app?.dock){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#ffe14a';g.fillRect(0,0,256,256);g.fillStyle='#16171b';g.font='800 120px Figtree, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('gy',128,136);g.fillRect(48,196,160,14);desk.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});tray()}}catch(e){}})();
+}
+</script></body></html>
