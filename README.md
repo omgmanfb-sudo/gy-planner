@@ -26,10 +26,15 @@ create table if not exists public.planner (
   primary key (user_id, section)
 );
 alter table public.planner enable row level security;
+drop policy if exists "own rows" on public.planner;
 create policy "own rows" on public.planner
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-alter publication supabase_realtime add table public.planner;
+do $$ begin
+  alter publication supabase_realtime add table public.planner;
+exception when duplicate_object then null; end $$;
 ```
+
+(Safe to run more than once.)
 
 3. Open **Project Settings → API** (or **Connect**). Copy the **Project URL** and the **anon public** key.
 4. In the app: Settings → Sync between devices → paste both → **Save project**.
