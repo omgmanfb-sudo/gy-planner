@@ -140,6 +140,7 @@ nav.bottom{display:none}
 .compact .card{padding:11px}.compact .grid{gap:10px}.compact .btn{min-height:36px;padding:6px 11px}.compact input,.compact select,.compact textarea{min-height:36px;padding:6px 9px}.compact h2{margin-bottom:6px}
 .square .card,.square .btn,.square input,.square select,.square textarea,.square .hero,.square #modal .box,.square .seg button,.square .swatch,.square .more a,.square .empty,.square .pill{border-radius:3px!important}
 .nomotion *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+.tbar{position:relative;height:8px;border-radius:99px;background:color-mix(in srgb,var(--mute) 22%,transparent);margin:6px 0 2px;min-width:120px;overflow:hidden}.tbar i{position:absolute;top:0;bottom:0;background:var(--ok);border-radius:99px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -366,11 +367,13 @@ const subj=id=>S.study.subjects.find(s=>s.id===id);
 const chap=(sid,n)=>subj(sid)?.chapters.find(c=>c.n==n);
 const scol=id=>subj(id)?.color||'var(--other)';
 const sname=id=>(subj(id)?.name||id||'').replace(/^H[12] /,'');
+// Focused minutes of a sitting: pauses taken out when known
+const sitMins=x=>{const sp=dur(x.start,x.end);return x.active!=null&&x.active>0&&x.active<=sp+1?x.active:sp};
 function pace(sid,kind){
  const f=x=>x.kind===kind&&x.to>=x.from&&x.from!=null;let m=0,u=0;
- for(const x of S.study.sessions.filter(x=>f(x)&&x.subj===sid)){m+=dur(x.start,x.end);u+=x.to-x.from+1}
+ for(const x of S.study.sessions.filter(x=>f(x)&&x.subj===sid)){m+=sitMins(x);u+=x.to-x.from+1}
  if(u>0)return{v:m/u,n:true};m=0;u=0;
- for(const x of S.study.sessions.filter(f)){m+=dur(x.start,x.end);u+=x.to-x.from+1}
+ for(const x of S.study.sessions.filter(f)){m+=sitMins(x);u+=x.to-x.from+1}
  return u>0?{v:m/u,n:false}:{v:kind==='lec'?7:8,n:false};
 }
 function estimate(sid,c,kind){
@@ -408,7 +411,7 @@ function dayBlocks(d){const r=S.sched.days[d];return((r&&r.blocks)||tplBlocks(d)
 function dayEvents(d){return S.sched.events.filter(e=>e.date===d).concat(S.study.papers.filter(p=>p.date===d).map(p=>({id:'pp'+p.id,date:d,start:'',end:'',title:'Promo paper: '+sname(p.subj)+' — '+p.title,kind:'study',paper:p.id})))}
 function plannedStudy(d){return dayBlocks(d).filter(b=>b.kind==='study').reduce((a,b)=>a+dur(b.start,b.end),0)}
 function actualStudy(d){
- const ss=S.study.sessions.filter(x=>x.date===d);let m=ss.reduce((a,x)=>a+dur(x.start,x.end),0);
+ const ss=S.study.sessions.filter(x=>x.date===d);let m=ss.reduce((a,x)=>a+sitMins(x),0);
  const r=peekDay(d);
  for(const b of dayBlocks(d))if(b.kind==='study'&&r.ticks&&r.ticks[b.id]){const bs=tmin(b.start),be=bs+dur(b.start,b.end);const over=ss.some(x=>{const xs=tmin(x.start),xe=xs+dur(x.start,x.end);return xs<be&&xe>bs});if(!over)m+=dur(b.start,b.end)}
  return m;
@@ -596,11 +599,11 @@ STUDY.left=()=>{
 };
 STUDY.time=()=>{
  const ss=S.study.sessions.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
- const rows=[];for(const s of S.study.subjects)for(const k of['lec','ws']){const xs=S.study.sessions.filter(x=>x.subj===s.id&&x.kind===k);if(!xs.length)continue;const p=pace(s.id,k);rows.push(`<tr><td><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</td><td>${KL[k]}</td><td class="r num">${xs.length}</td><td class="r num">${fM(xs.reduce((a,x)=>a+dur(x.start,x.end),0))}</td><td class="r num b">${p.v.toFixed(1)} min/${k==='lec'?'page':'question'}</td></tr>`)}
+ const rows=[];for(const s of S.study.subjects)for(const k of['lec','ws']){const xs=S.study.sessions.filter(x=>x.subj===s.id&&x.kind===k);if(!xs.length)continue;const p=pace(s.id,k);rows.push(`<tr><td><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</td><td>${KL[k]}</td><td class="r num">${xs.length}</td><td class="r num">${fM(xs.reduce((a,x)=>a+sitMins(x),0))}</td><td class="r num b">${p.v.toFixed(1)} min/${k==='lec'?'page':'question'}</td></tr>`)}
  return `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><div class="row"><h2 style="margin:0">Your pace</h2><span class="sp"></span><button class="btn sm hi" data-act="logNew">+ Log a sitting</button></div>
  <div class="scroll"><table><thead><tr><th>Subject</th><th>Type</th><th class="r">Sittings</th><th class="r">Time</th><th class="r">Pace</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="5" class="mute">No sittings yet.</td></tr>'}</tbody></table></div>
  <p class="small mute">Estimates in your queue use these paces, per subject. Subjects with no sittings use your overall pace.</p></div>
- <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x=>`<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sname(x.subj))} ${x.ch?"Ch "+x.ch:"(removed chapter)"} ${KL[x.kind]||x.kind}${x.note?`<div class="small mute">${esc(x.note)}</div>`:''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${fM(dur(x.start,x.end))}</td><td class="num">${x.from!=null&&x.to!=null?(x.kind==='lec'?'p. ':'Q')+x.from+'–'+x.to:''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
+ <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x=>`<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sname(x.subj))} ${x.ch?"Ch "+x.ch:"(removed chapter)"} ${KL[x.kind]||x.kind}${x.note?`<div class="small mute">${esc(x.note)}</div>`:''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${x.active!=null&&sitMins(x)<dur(x.start,x.end)?`<b>${fM(sitMins(x))}</b> focused <span class="mute">of ${fM(dur(x.start,x.end))}</span>`:fM(dur(x.start,x.end))}${segBar(x)}</td><td class="num">${x.from!=null&&x.to!=null?(x.kind==='lec'?'p. ':'Q')+x.from+'–'+x.to:''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
  <div class="card" style="align-self:start"><h2>Will it fit?</h2><p class="small mute" style="margin-top:0">Pick a task and a block length.</p>
  <div class="grid" style="gap:8px">${sel('fitKey',queue().map(i=>[i.key,i.label]),tabs.fitKey,'data-ch="fit" data-f="fitKey"')}<label class="f"><span>Block length (minutes)</span><input type="number" value="${tabs.fitLen||120}" data-ch="fit" data-f="fitLen" inputmode="numeric"></label></div>
  ${(()=>{const i=queue().find(x=>x.key===tabs.fitKey)||queue()[0];if(!i)return'';const L=+(tabs.fitLen||120);return`<div class="kpi" style="margin-top:12px">${i.est<=L?'<span class="okc">Fits</span>':'<span class="badc">Needs '+fM(i.est-L)+' more</span>'}</div><div class="small mute">Estimated ${fM(i.est)} for ${esc(i.label)}</div>`})()}</div></div>`;
@@ -623,7 +626,7 @@ const PRESETS=[['p25','Pomodoro 25 / 5',25,5],['p50','Deep 50 / 10',50,10],['p90
 VIEWS.focus=()=>{const T=S.logs.timer;const d=today();const ss=S.study.sessions.filter(x=>x.date===d);
  const q=queue();const key=T?.key||tabs.focusKey||(q[0]&&q[0].key)||'';const mode=T?.mode||tabs.focusMode||'p50';const pr=PRESETS.find(p=>p[0]===mode)||PRESETS[1];
  return top('Focus timer','Runs on every device: start on your Mac, check it on your phone')+`<div class="grid g2"><div class="card" style="text-align:center;padding:28px 16px">
- <div class="small b mute" id="tphase">${T?(T.phase==='break'?'Break':'Focus')+(T.paused?' · paused':''):'Ready'}</div><div class="clock" id="tclock">${T?'':pr[2]?pr[2]+':00':'0:00'}</div>
+ <div class="small b mute" id="tphase">${T?(T.phase==='break'?'Break':'Focus')+(T.paused?' · paused':''):'Ready'}</div><div class="clock" id="tclock">${T?'':pr[2]?pr[2]+':00':'0:00'}</div>${T&&T.phase==='focus'?'<div id="tsegs" style="max-width:420px;margin:4px auto 10px"></div>':''}
  <div class="b" style="margin:8px 0 14px">${esc(T?T.label:(q.find(i=>i.key===key)?.label||'Free study'))}</div>
  ${T?`<div class="row" style="justify-content:center">${T.paused?'<button class="btn pri" data-act="tResume">Resume</button>':'<button class="btn" data-act="tPause">Pause</button>'}<button class="btn hi" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
  :`<div class="grid" style="gap:10px;max-width:460px;margin:0 auto;text-align:left">${sel('k',[['','Free study (no chapter)']].concat(q.map(i=>[i.key,i.label])),key,'data-ch="fset" data-f="focusKey"')}<div class="row">${PRESETS.map(p=>`<button class="btn sm ${p[0]===mode?'pri':''}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn hi" data-act="tStart" style="justify-content:center">Start</button></div>`}</div>
@@ -632,11 +635,15 @@ VIEWS.focus=()=>{const T=S.logs.timer;const d=today();const ss=S.study.sessions.
 let tickH=null;
 MOUNT.focus=()=>{clearInterval(tickH);const f=()=>{const T=S.logs.timer,el=document.getElementById('tclock');if(!el){clearInterval(tickH);return}if(!T)return;
  const el2=elapsed(T);const tgt=(T.phase==='break'?T.brk:T.len)*60;let s=tgt?tgt-el2:el2;
- if(tgt&&s<=0&&!T.paused){if(T.phase==='focus'&&T.mode==='block'){notify('Block finished — log what you got through');const p=fromTimer(T);S.logs.timer=null;save('logs');openLog(p,true);return}if(T.phase==='focus'){notify('Focus block done — log it and take a break');openLog(fromTimer(T),true);T.phase='break';T.at=Date.now();T.acc=0;T.fStart=null;save('logs')}else{notify('Break over — back to it');T.phase='focus';T.at=Date.now();T.acc=0;T.fStart=clockNow();save('logs')}return}
- s=Math.max(0,Math.round(s));el.textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)};f();tickH=setInterval(f,1000)};
+ if(tgt&&s<=0&&!T.paused){if(T.phase==='focus'&&T.mode==='block'){notify('Block finished — log what you got through');const p=fromTimer(T);S.logs.timer=null;save('logs');openLog(p,true);return}if(T.phase==='focus'){notify('Focus block done — log it and take a break');openLog(fromTimer(T),true);T.phase='break';T.at=Date.now();T.acc=0;T.fStart=null;T.segs=[];save('logs')}else{notify('Break over — back to it');T.phase='focus';T.at=Date.now();T.acc=0;T.fStart=clockNow();T.segs=[];save('logs')}return}
+ const sg=document.getElementById('tsegs');if(sg&&T.phase==='focus'){const g=timerSegs(T);if(T.paused&&g.length)g.push([Date.now(),Date.now()]);sg.innerHTML=g.length?segBar({segs:g}):''}s=Math.max(0,Math.round(s));el.textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)};f();tickH=setInterval(f,1000)};
+// Timeline bar: focused stretches filled, pauses as gaps, between the sitting's start and end
+function segBar(x){const segs=x.segs;if(!segs||!segs.length)return'';const a=segs[0][0],b=segs[segs.length-1][1],span=Math.max(1,b-a);const n=segs.length-1;const paused=Math.round((span-segs.reduce((t,g)=>t+(g[1]-g[0]),0))/60000);
+ return `<div class="tbar" title="${n} pause${n===1?'':'s'}, ${fM(paused)} paused">${segs.map(g=>`<i style="left:${(g[0]-a)/span*100}%;width:${Math.max(.4,(g[1]-g[0])/span*100)}%"></i>`).join('')}</div><div class="small mute">${n?`${n} pause${n===1?'':'s'} · ${fM(paused)} paused`:'No pauses'}</div>`}
+const timerSegs=T=>{const g=(T.segs||[]).slice();if(!T.paused&&T.phase==='focus')g.push([T.at,Date.now()]);return g.filter(z=>z[1]-z[0]>=1000)};
 const elapsed=T=>(T.acc||0)+(T.paused?0:(Date.now()-T.at)/1000);
 function fromTimer(T){const[s,n,k]=(T.key||'::').split(':');const c=chap(s,n);const mins=Math.max(1,Math.round(((T.phase==='focus'?elapsed(T):0))/60));const end=clockNow();const st=T.fStart||(()=>{const d=new Date(Date.now()-mins*60000);return pad(d.getHours())+':'+pad(d.getMinutes())})();
- return{subj:s||S.study.subjects[0].id,ch:n||1,kind:k||'recap',start:st,end,from:c&&k&&c[k]?.d?c[k].d+1:'',to:''}}
+ const segs=T.phase==='focus'?timerSegs(T):[];const r={subj:s||S.study.subjects[0].id,ch:n||1,kind:k||'recap',start:st,end,from:c&&k&&c[k]?.d?c[k].d+1:'',to:''};if(segs.length){r.segs=segs;r.active=mins;const f0=new Date(segs[0][0]);r.start=pad(f0.getHours())+':'+pad(f0.getMinutes())}return r}
 
 // ---------- charts ----------
 const ROS=[];
@@ -652,7 +659,7 @@ const hbars=(rows,max,fmt)=>`<div class="grid" style="gap:8px">${rows.map(r=>`<d
 // ---------- Weekly review ----------
 VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7)].map((_,i)=>addDays(ws,i));const t=today();
  const P=days.map(plannedStudy),A=days.map(d=>d<=t?actualStudy(d):0);const tp=P.reduce((a,b)=>a+b,0),ta=A.reduce((a,b)=>a+b,0);const max=Math.max(...P,...A,60);
- const bySub={};for(const x of S.study.sessions)if(x.date>=ws&&x.date<=days[6])bySub[x.subj]=(bySub[x.subj]||0)+dur(x.start,x.end);
+ const bySub={};for(const x of S.study.sessions)if(x.date>=ws&&x.date<=days[6])bySub[x.subj]=(bySub[x.subj]||0)+sitMins(x);
  const sl=S.logs.sleep.filter(x=>x.date>=ws&&x.date<=days[6]&&x.bed&&x.wake);const avgS=sl.length?sl.reduce((a,x)=>a+dur(x.bed,x.wake),0)/sl.length:0;
  const gp=S.logs.gp.filter(x=>x.date>=ws&&x.date<=days[6]&&x.status==='read').reduce((a,x)=>a+(+x.mins||0),0);
  const nj=S.trading.nightly.filter(x=>x.date>=ws&&x.date<=days[6]).length;const ntr=S.trading.trades.filter(x=>x.date>=ws&&x.date<=days[6]).length;
@@ -770,7 +777,7 @@ VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div 
  ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
-MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 10 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 11 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
  const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
  if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
  else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
@@ -788,6 +795,7 @@ function openLog(p,fromT){p=p||{};const s=subj(p.subj)?p.subj:S.study.subjects[0
  <div class="fg"><label class="f"><span>Subject</span>${sel('subj',subjOpts(),s,'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s,p.ch)}</select></label><label class="f"><span>Type</span>${sel('kind',[['lec','Lectures'],['ws','Tutorial worksheet'],['tys','TYS'],['recap','Recap / revision'],['paper','Promo paper']],k)}</label></div>
  <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date||today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start||''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end||clockNow()}" required></label></div>
  <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from??''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to??''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c&&c[k]&&c[k].t)||''}" placeholder="pages or questions" inputmode="numeric"></label></div>
+ <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active??''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs?segBar(p):'<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs?JSON.stringify(p.segs):'')}">
  <label class="row"><input type="checkbox" name="complete"> This part is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note||'')}">
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT?'Skip':'Cancel'}</button>${p.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>`:''}</div></form>`)}
 function openTrade(t){t=t||{date:today(),dir:'Long',plan:'Yes'};const F=(n,l,ty,ex)=>`<label class="f"><span>${l}</span><input name="${n}" type="${ty||'text'}" value="${esc(t[n]??'')}" ${ex||''}></label>`;
@@ -808,7 +816,7 @@ ACT.tick=(ds,el)=>{const r=dayRec(ds.d);r.ticks=r.ticks||{};r.ticks[ds.b]=el.che
  if(el.checked&&a&&a.key&&b){const[s,n,k]=a.key.split(':');const c=chap(s,n);openLog({subj:s,ch:n,kind:k,date:ds.d,start:b.start,end:b.end,from:c&&c[k]&&c[k].d?c[k].d+1:''},true)}};
 ACT.tickNow=ds=>{const d=today();const el={checked:true};ACT.tick({d,b:ds.b},el)};
 ACT.focusBlock=ds=>{const d=today();const b=dayBlocks(d).find(x=>x.id===ds.b);if(!b)return;const a=(peekDay(d).assign||{})[b.id];const left=Math.max(5,Math.round(tmin(b.start)+dur(b.start,b.end)-nowMin()));
- S.logs.timer={mode:'block',key:a?.key||'',label:a?a.label:b.title,len:left,brk:10,phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false};save('logs',1);location.hash='focus';render()};
+ S.logs.timer={mode:'block',key:a?.key||'',label:a?a.label:b.title,len:left,brk:10,phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false,segs:[]};save('logs',1);location.hash='focus';render()};
 ACT.planDay=ds=>{const n=planDay(ds.d);save('sched');toast(n?`Filled ${n} study block${n>1?'s':''}`:'No empty study blocks, or the queue is empty')};
 ACT.plan1=ACT.planDay;
 ACT.replan=ds=>{const r=dayRec(ds.d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];ACT.planDay(ds)};
@@ -843,8 +851,8 @@ ACT.modalClose=()=>closeModal();
 ACT.errRes=ds=>{const e=S.study.errors.find(x=>x.id===ds.id);if(!e)return;if(ds.v==='1'){e.stage=(e.stage||0)+1;if(e.stage>=INTV.length)e.done=true;else e.next=addDays(today(),INTV[e.stage])}else{e.stage=0;e.next=addDays(today(),1)}save('study')};
 ACT.errDel=ds=>{S.study.errors=S.study.errors.filter(x=>x.id!==ds.id);save('study')};
 ACT.tStart=()=>{const q=queue();const key=tabs.focusKey??(q[0]&&q[0].key)??'';const it=q.find(i=>i.key===key);const pr=PRESETS.find(p=>p[0]===(tabs.focusMode||'p50'));
- S.logs.timer={mode:pr[0],key,label:it?it.label:'Free study',len:pr[2],brk:pr[3],phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false};chime();save('logs')};
-ACT.tPause=()=>{const T=S.logs.timer;T.acc=elapsed(T);T.paused=true;save('logs')};
+ S.logs.timer={mode:pr[0],key,label:it?it.label:'Free study',len:pr[2],brk:pr[3],phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false,segs:[]};chime();save('logs')};
+ACT.tPause=()=>{const T=S.logs.timer;if(T.phase==='focus'){T.segs=T.segs||[];T.segs.push([T.at,Date.now()])}T.acc=elapsed(T);T.paused=true;save('logs')};
 ACT.tResume=()=>{const T=S.logs.timer;T.at=Date.now();T.paused=false;save('logs')};
 ACT.tStop=()=>{const T=S.logs.timer;const p=fromTimer(T);S.logs.timer=null;save('logs');if(T.phase==='focus')openLog(p,true)};
 ACT.tCancel=()=>{S.logs.timer=null;save('logs')};
@@ -957,11 +965,11 @@ FORM.evAdd=o=>{S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end:o
 FORM.leftAdd=o=>{S.misc.leftovers.push({id:'l'+uid(),text:o.text,subj:o.subj,date:today(),done:false});save('misc')};
 FORM.paperAdd=o=>{S.study.papers.push({id:'p'+uid(),subj:o.subj,title:o.title,date:o.date,links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),score:null,status:'todo',note:''});save('study')};
 FORM.errAdd=o=>{S.study.errors.push({id:'x'+uid(),date:today(),subj:o.subj,ch:o.ch,topic:o.topic,mistake:o.mistake,fix:o.fix,stage:0,next:addDays(today(),1),done:false});save('study');toast('Saved. First re-test tomorrow')};
-FORM.logSave=o=>{const k=o.kind;const x={id:o.id||'s'+uid(),date:o.date,subj:o.subj,ch:+o.ch,kind:k,start:o.start,end:o.end,from:num(o.from),to:num(o.to),note:o.note||''};
+FORM.logSave=o=>{const k=o.kind;const x={id:o.id||'s'+uid(),date:o.date,subj:o.subj,ch:+o.ch,kind:k,start:o.start,end:o.end,from:num(o.from),to:num(o.to),note:o.note||''};let sg=null;try{sg=o.segs?JSON.parse(o.segs):null}catch(e){}if(Array.isArray(sg)&&sg.length)x.segs=sg;const ac=num(o.active);if(ac!=null&&ac>0)x.active=Math.round(ac);
  const i=S.study.sessions.findIndex(s=>s.id===x.id);if(i>=0)S.study.sessions[i]=x;else S.study.sessions.push(x);
  const c=chap(x.subj,x.ch);if(c&&c[k]){const p=c[k];if(num(o.total))p.t=num(o.total);if(x.to!=null)p.d=Math.max(p.d||0,x.to);
   if(o.complete){p.s='done';if(p.t)p.d=p.t}else if(p.s!=='done')p.s=(p.t&&p.d>=p.t)?'done':'prog'}
- closeModal();save('study');toast('Logged '+fM(dur(x.start,x.end)))};
+ closeModal();save('study');toast('Logged '+fM(sitMins(x))+(sitMins(x)<dur(x.start,x.end)?' focused':''))};
 FORM.tradeSave=o=>{const t={...o,id:o.id||'tr'+uid()};const i=S.trading.trades.findIndex(x=>x.id===t.id);if(i>=0)S.trading.trades[i]=t;else S.trading.trades.push(t);closeModal();save('trading')};
 FORM.checkinSave=o=>{const d=today();const r=dayRec(d);r.ticks=r.ticks||{};for(const k in o)if(k.startsWith('b_'))r.ticks[k.slice(2)]=true;S.logs.checkins[d]={rating:num(o.rating),note:o.note||''};
  let n=0;if(o.plan)n=planDay(addDays(d,1));closeModal();save('logs',1);save('sched');toast(n?`Check-in saved. Tomorrow: ${n} study blocks planned`:'Check-in saved')};
