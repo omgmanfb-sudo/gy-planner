@@ -26,6 +26,7 @@ create table if not exists public.planner (
   primary key (user_id, section)
 );
 alter table public.planner enable row level security;
+grant select, insert, update, delete on public.planner to authenticated;
 drop policy if exists "own rows" on public.planner;
 create policy "own rows" on public.planner
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
