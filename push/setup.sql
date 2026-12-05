@@ -31,6 +31,9 @@ create policy "own alerts" on public.alerts for all to authenticated
 
 grant select, insert, update, delete on public.push_subs, public.alerts to authenticated;
 grant usage, select on sequence public.alerts_id_seq to authenticated;
+-- The function uses the service role; new Supabase tables don't grant it access automatically.
+grant select, insert, update, delete on public.push_subs, public.alerts, public.push_keys to service_role;
+grant usage, select on sequence public.alerts_id_seq to service_role;
 
 -- Call the function every minute.
 create extension if not exists pg_cron;
