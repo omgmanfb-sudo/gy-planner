@@ -141,6 +141,7 @@ nav.bottom{display:none}
 .square .card,.square .btn,.square input,.square select,.square textarea,.square .hero,.square #modal .box,.square .seg button,.square .swatch,.square .more a,.square .empty,.square .pill{border-radius:3px!important}
 .nomotion *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 .tbar{position:relative;height:8px;border-radius:99px;background:color-mix(in srgb,var(--mute) 22%,transparent);margin:6px 0 2px;min-width:120px;overflow:hidden}.tbar i{position:absolute;top:0;bottom:0;background:var(--ok);border-radius:99px}
+.subjbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;flex-wrap:wrap}.subjbar .dot{margin-right:6px}#toast button{pointer-events:auto}.tnav input[type=date]{padding:4px 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -491,7 +492,7 @@ const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
 function navHtml(){let g='',o=`<div class="brand" style="display:flex;align-items:center;gap:10px"><img src="${ORBIT_ICON}" alt="" width="30" height="30" style="border-radius:8px">Orbit</div>${S.settings.name?`<div class="small mute" style="margin:-6px 0 10px 2px">${esc(S.settings.name)}’s daily orbit</div>`:''}`;const r=route();
  for(const[k,l,gr]of navShown()){if(gr!==g){g=gr;o+=`<div class="grp">${gr}</div>`}o+=`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${l}</a>`}return o}
 function bottomHtml(){const r=route();const ok=new Set(navShown().map(n=>n[0]));const main=[...new Set(ui().tabs)].filter(k=>ok.has(k)&&VIEWS[k]).slice(0,4);return main.map(k=>`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${(NAV.find(n=>n[0]===k)||[,k])[1].split(' ')[0]}</a>`).join('')+`<a href="#more" class="${main.includes(r)?'':'on'}">${ico('more')}More</a>`}
-let tabs={study:'chapters',trading:'trades'};let viewDate=null;let reviewWeek=null;let editTpl=false;
+let tabs={study:'chapters',trading:'trades'};let viewDate=null;let tView=null;let reviewWeek=null;let editTpl=false;
 function render(){
  applyUI();
  ROS.forEach(r=>r.disconnect());ROS.length=0;
@@ -519,13 +520,14 @@ function blockRow(d,b,opts){
 function evRow(e){return `<div class="blk"><div class="t">${e.start?fT(e.start):'Today'}</div><div class="k" style="background:${e.paper?scol(S.study.papers.find(p=>p.id===e.paper)?.subj):'var(--gp)'}"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper?'<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>':'Event'}</div></div><span></span></div>`}
 VIEWS.today=()=>{
  if(!S.study.subjects.length)return top('Welcome','')+`<div class="card" style="max-width:620px"><h2>Load your data</h2><p>This app keeps everything on your device. Import the backup file you were given (or one you exported) to load your subjects, schedule and progress.</p><div class="row"><button class="btn hi" data-act="importClick">Import backup file</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn" data-act="startBlank">Start blank</button></div></div>`;
- const d=today(),bl=dayBlocks(d),r=peekDay(d),cur=curBlock(),nx=nextBlock(),nm=nowMin();
+ const d=tView||today(),isT=d===today(),bl=dayBlocks(d),r=peekDay(d),cur=isT?curBlock():null,nx=isT?nextBlock():null,nm=nowMin();
  const st=S.settings;const hd=diffDays(st.holidayStart,d)+1,ht=diffDays(st.holidayStart,st.holidayEnd)+1;
  const mode=modeFor(d);const sub=fD(d,{weekday:'long',day:'numeric',month:'long'})+' · '+(mode==='holiday'&&hd>0&&hd<=ht?`Holiday day ${hd} of ${ht}`:mode==='holiday'?'Holiday':'Term time');
  let hero;
  if(cur){const s=tmin(cur.start),L=dur(cur.start,cur.end),p=(nm-s)/L*100,as=(r.assign||{})[cur.id];
   hero=`<div class="hero"><div class="small b">Now · ${fT(cur.start)}–${fT(cur.end)} · ${fM(s+L-nm)} left</div><div class="big">${esc(as?as.label:cur.title)}</div>${as?`<div class="b">${esc(cur.title)}</div>`:''}${bar(p)}
   <div class="row">${cur.kind==='study'?`<button class="btn pri" data-act="focusBlock" data-b="${cur.id}">${ico('focus')} Start focus</button>`:''}<button class="btn" data-act="tickNow" data-b="${cur.id}">Mark done</button>${nx?`<span class="small b" style="margin-left:auto">Next: ${fT(nx.start)} ${esc(nx.title)}</span>`:''}</div></div>`}
+ else if(!isT){const f=bl.find(b=>b.kind!=='sleep');hero=`<div class="hero"><div class="small b">${d<today()?'Looking back':'Looking ahead'} · ${esc(fD(d,{weekday:'long',day:'numeric',month:'short'}))}</div><div class="big">${f?'Starts '+fT(f.start)+' with '+esc(f.title):'No blocks'}</div><div class="row"><button class="btn" data-act="tGo" data-n="0">Back to today</button></div></div>`}
  else hero=`<div class="hero"><div class="small b">${nx?'Up next at '+fT(nx.start):'Nothing left today'}</div><div class="big">${nx?esc(nx.title):'Rest well'}</div></div>`;
  const ps=plannedStudy(d),as2=actualStudy(d);
  const done=bl.filter(b=>(r.ticks||{})[b.id]).length;
@@ -536,11 +538,11 @@ VIEWS.today=()=>{
  const cds=S.misc.countdowns.slice().sort((a,b)=>(a.date||'9')>(b.date||'9')?1:-1).filter(c=>!c.date||c.date>=d).slice(0,4);
  const unassigned=bl.some(b=>b.kind==='study'&&!(r.assign||{})[b.id]);
  const lb=lsGet('lastBackup');const bkWarn=STANDALONE&&!window.PLANNER_DB_ON&&(!lb||Date.now()-lb>7*864e5);
- return top('Today',esc(sub))+(bkWarn?`<div class="card" style="border-color:var(--warn);margin-bottom:16px"><div class="row"><span class="b" style="flex:1">${lb?'It\u2019s been over a week since your last backup.':'You haven\u2019t made a backup yet.'} Sync is off, so this device holds your only copy.</span><button class="btn sm" data-act="export">Back up now</button></div></div>`:'')+`<div class="grid g2"><div class="grid" style="align-content:start">${hero}
+ return top(isT?'Today':fD(d,{weekday:'long'}),esc(sub))+tNav(d)+(bkWarn?`<div class="card" style="border-color:var(--warn);margin-bottom:16px"><div class="row"><span class="b" style="flex:1">${lb?'It\u2019s been over a week since your last backup.':'You haven\u2019t made a backup yet.'} Sync is off, so this device holds your only copy.</span><button class="btn sm" data-act="export">Back up now</button></div></div>`:'')+`<div class="grid g2"><div class="grid" style="align-content:start">${hero}
  <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Timetable</h2><span class="sp"></span><span class="pill">${done}/${bl.length} done</span><span class="pill">Study ${fM(as2)} of ${fM(ps)}</span></div>
  ${unassigned?`<div class="row" style="margin-bottom:8px"><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill empty study blocks from leftovers</button></div>`:''}
  <div class="tt">${ev.filter(e=>!e.start).map(evRow).join('')}${bl.map(b=>blockRow(d,b,{plan:1})).join('')}${ev.filter(e=>e.start).map(evRow).join('')}</div>
- <div class="row" style="margin-top:10px"><a class="btn sm" href="#schedule">Edit today's timetable</a><button class="btn sm" data-act="checkin">Evening check-in</button></div></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn sm hi" data-act="pushAsk" data-d="${d}">Running late? Push back</button><a class="btn sm" href="#schedule" data-act="tEdit" data-d="${d}">Edit ${isT?'today\u2019s':'this day\u2019s'} timetable</a><button class="btn sm" data-act="checkin">Evening check-in</button></div></div></div>
  <div class="grid" style="align-content:start">
  <div class="card"><h2>Countdowns</h2><div class="list">${cds.map(c=>`<div class="row"><span class="b">${esc(c.title)}</span><span class="sp"></span>${c.date?`<span class="num b">${diffDays(d,c.date)===0?'Today':diffDays(d,c.date)+' days'}</span>`:'<a class="small" href="#settings">Set date</a>'}</div>`).join('')}</div></div>
  <div class="card"><div class="row"><h2 style="margin:0">Next in your leftovers</h2><span class="sp"></span><a class="small" href="#study" data-act="tab" data-g="study" data-k="left">All</a></div>
@@ -805,7 +807,7 @@ VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div 
  ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
-MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 19 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 20 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
  const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
  if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
  else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
@@ -1385,6 +1387,56 @@ if(STANDALONE){setTimeout(()=>{if(S.settings.gsyncOn&&Date.now()-(gsInfo.at||0)>
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.settings.gsyncOn&&Date.now()-(gsInfo.at||0)>3*3600000)gsSoon(1500)});
  setInterval(()=>{if(S.settings.gsyncOn&&gsInfo.day!==today()){gsInfo.day=today();gsSoon(0)}},600000)}
 {const _settings3=VIEWS.settings;VIEWS.settings=()=>{const h=_settings3();return STANDALONE?h+`<div style="margin-top:16px">${gsCard()}</div>`:h}}
+// Today: browse other days. Push the schedule later (whole day or from a chosen block). Revision: subject bar.
+function tNav(d){const t=today(),n=diffDays(t,d);const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
+ return `<div class="row tnav" style="margin:-6px 0 14px;gap:6px"><button class="btn sm" data-act="tGo" data-n="-1" aria-label="Previous day" title="Previous day (←)">‹</button><input type="date" value="${d}" data-ch="tPick" style="width:auto"><button class="btn sm" data-act="tGo" data-n="1" aria-label="Next day" title="Next day (→)">›</button>${n!==0?`<button class="btn sm" data-act="tGo" data-n="0">Today</button>`:''}<span class="small mute" style="margin-left:4px">${rel}</span></div>`}
+ACT.tGo=ds=>{const n=+ds.n;tView=n===0?null:addDays(tView||today(),n);if(tView===today())tView=null;render();scrollTo(0,0)};
+CHG.tPick=el=>{if(el.value){tView=el.value===today()?null:el.value;render()}};
+ACT.tEdit=ds=>{viewDate=ds.d};
+document.addEventListener('keydown',e=>{if(route()!=='today'||e.target.closest('input,textarea,select,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowLeft')ACT.tGo({n:-1});else if(e.key==='ArrowRight')ACT.tGo({n:1})});
+
+// Push back
+let pushUndo=null;
+function pushPlan(d,from,mins,evToo){
+ const bl=baseBlocks(d),f=from==='all'?-1e9:tmin(from);const moved=bl.filter(b=>tmin(b.start)>=f);
+ const nb=bl.filter(b=>b.kind!=='sleep'),last=nb[nb.length-1],lastEnd=last?tmin(last.start)+dur(last.start,last.end):0;
+ const ev=evToo?dayEvents(d).filter(e=>e.start&&tmin(e.start)>=f):[];
+ return{moved,ev,lastEnd,newEnd:moved.includes(last)?lastEnd+mins:lastEnd}}
+function pushPreview(){const f=$('#mbox form');if(!f)return;const o=Object.fromEntries(new FormData(f));const mins=(+o.mins||0)*(o.dir==='earlier'?-1:1);
+ const p=pushPlan(f.dataset.d,o.from,mins,!!o.ev);const el=$('#pushprev');if(!el)return;
+ const sleep=baseBlocks(f.dataset.d).find(b=>b.kind==='sleep');
+ const warn=mins>0&&p.moved.some(b=>b.kind==='sleep')?`<div class="warnc">Your sleep block moves too, so you’d wake ${mins} min later tomorrow if you keep to it.</div>`:'';
+ const clash=mins<0&&f.dataset.d===today()&&p.moved.some(b=>tmin(b.start)+mins<nowMin()&&tmin(b.start)>=nowMin())?'<div class="warnc">Some blocks would move into the past.</div>':'';
+ el.innerHTML=mins?`${p.moved.length} block${p.moved.length===1?'':'s'}${p.ev.length?` and ${p.ev.length} event${p.ev.length===1?'':'s'}`:''} move ${Math.abs(mins)} min ${mins>0?'later':'earlier'}. ${p.moved.length?`Your last block now ends at <b>${fT(hhmm(p.newEnd))}</b> instead of ${fT(hhmm(p.lastEnd))}.`:''}${warn}${clash}`:'Pick how many minutes.'}
+ACT.pushAsk=ds=>{const d=ds.d||today();const bl=baseBlocks(d);const isT=d===today();
+ const cur=isT?bl.find(b=>{const s=tmin(b.start);return nowMin()>=s&&nowMin()<s+dur(b.start,b.end)}):null;
+ const nxt=isT?bl.find(b=>tmin(b.start)>nowMin()):null;const def=cur?cur.start:nxt?nxt.start:'all';
+ openModal(`<h2>Push the schedule</h2><form data-form="pushGo" data-d="${d}" class="grid" style="gap:10px">
+ <div><div class="small mute" style="margin-bottom:4px">By how much</div><div class="row" style="gap:6px">${[5,10,15,20,30,45,60,90].map(m=>`<button type="button" class="btn sm" data-act="pushMin" data-m="${m}">${m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')}</button>`).join('')}<input name="mins" type="number" min="1" max="600" value="15" style="width:80px" data-ch="pushPrev"> min</div></div>
+ <label class="small">Direction<select name="dir" data-ch="pushPrev"><option value="later">Later (running behind)</option><option value="earlier">Earlier (ahead of time)</option></select></label>
+ <label class="small">Which blocks<select name="from" data-ch="pushPrev"><option value="all"${def==='all'?' selected':''}>The whole day</option>${bl.map(b=>`<option value="${b.start}"${b.start===def?' selected':''}>From ${fT(b.start)} ${esc(b.title)}${cur&&b.id===cur.id?' (now)':''} onwards</option>`).join('')}</select></label>
+ <label class="small"><input type="checkbox" name="ev" data-ch="pushPrev"> Also move timed events in that range (leave off for fixed things like lessons)</label>
+ <div id="pushprev" class="small" style="background:var(--bg2);padding:8px 10px;border-radius:8px"></div>
+ <div class="row"><button class="btn pri">Push</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>
+ <p class="small mute">Only ${isT?'today':esc(fD(d))} changes. Your weekly template stays as it is.</p>`);pushPreview()};
+ACT.pushMin=ds=>{const i=$('#mbox [name=mins]');if(i){i.value=ds.m;pushPreview()}};
+CHG.pushPrev=()=>pushPreview();
+FORM.pushGo=(o,form)=>{const d=(form&&form.dataset.d)||$('#mbox form')?.dataset.d||today();const mins=(+o.mins||0)*(o.dir==='earlier'?-1:1);if(!mins)return;
+ const r=dayOv(d);pushUndo={d,blocks:clone(r.blocks),events:clone(S.sched.events)};const f=o.from==='all'?-1e9:tmin(o.from);let n=0;
+ for(const b of r.blocks){if(tmin(b.start)>=f){const s=tmin(b.start),L=dur(b.start,b.end);b.start=hhmm(s+mins);b.end=hhmm(s+mins+L);n++}}
+ if(o.ev)for(const e of S.sched.events){if(e.date!==d||!e.start||tmin(e.start)<f)continue;const s=tmin(e.start),L=e.end?dur(e.start,e.end):0;e.start=hhmm(s+mins);if(e.end)e.end=hhmm(s+mins+L)}
+ closeModal();save('sched');toastUndo(`Moved ${n} block${n===1?'':'s'} ${Math.abs(mins)} min ${mins>0?'later':'earlier'}`)};
+ACT.pushUndoGo=(ds,el)=>{el?.closest('#toast > div')?.remove();if(!pushUndo)return;const r=dayOv(pushUndo.d);r.blocks=pushUndo.blocks;S.sched.events=pushUndo.events;pushUndo=null;save('sched');toast('Push undone')};
+function toastUndo(msg){toast(msg,9000);setTimeout(()=>{const t=document.querySelector('#toast > div:last-child');if(t&&!t.querySelector('[data-act=pushUndoGo]'))t.insertAdjacentHTML('beforeend',' <button class="btn sm" data-act="pushUndoGo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>')},30)}
+
+// Revision: subject bar
+let chSubj=localStorage.getItem('gyplanner:chs')||'all';
+const _chapters=STUDY.chapters;
+STUDY.chapters=()=>{const all=S.study.subjects;if(chSubj!=='all'&&!all.some(s=>s.id===chSubj))chSubj='all';
+ const bar=`<div class="row subjbar" style="gap:6px;margin-bottom:12px"><button class="btn sm ${chSubj==='all'?'hi':''}" data-act="chSubj" data-v="all">All subjects</button>${all.map(s=>{const left=s.chapters.filter(c=>!chDone(c)).length;return `<button class="btn sm ${chSubj===s.id?'hi':''}" data-act="chSubj" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name.replace(/^H[12]\s+/,''))}${left?` <span class="small mute">${left}</span>`:''}</button>`}).join('')}</div>`;
+ if(chSubj==='all')return bar+_chapters();
+ S.study.subjects=all.filter(s=>s.id===chSubj);try{return bar+_chapters()}finally{S.study.subjects=all}};
+ACT.chSubj=ds=>{chSubj=ds.v;localStorage.setItem('gyplanner:chs',ds.v);render();scrollTo(0,0)};
 
 // ---------- Optional AI (the app never needs it) ----------
 const AIK='gyplanner:ai';
