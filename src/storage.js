@@ -53,7 +53,7 @@ ACT.cfDo=ds=>{closeModal();resolveConflict(ds.s,ds.h);const next=conflictSecs()[
 // ---------- Backup and import ----------
 function backupObj(){return{app:'gy-planner',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,appVersion:'__APP_VERSION__',exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))}}
 function backupJSON(){return JSON.stringify(backupObj(),null,1)}
-const SHAPE={settings:{},study:{subjects:'array',sessions:'array?',papers:'array?',errors:'array?'},sched:{templates:'object',days:'object?',events:'array?'},logs:{sleep:'array?',habits:'object?'},trading:{trades:'array?'},capital:{months:'array?'},misc:{todos:'array?',countdowns:'array?'}};
+const SHAPE={settings:{},study:{subjects:'array',sessions:'array?',papers:'array?',errors:'array?',hw:'array?'},sched:{templates:'object',days:'object?',events:'array?',term:'object?'},logs:{sleep:'array?',habits:'object?'},trading:{trades:'array?'},capital:{months:'array?'},misc:{todos:'array?',countdowns:'array?'}};
 function validateBackup(j){
  if(!j||typeof j!=='object')return 'This file isn’t an Orbit backup.';
  const d=j.data;if(!d||typeof d!=='object')return 'This file has no planner data in it.';
