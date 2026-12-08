@@ -561,7 +561,7 @@ VIEWS.today=()=>{
  <div class="card"><h2>Countdowns</h2><div class="list">${cds.map(c=>`<div class="row"><span class="b">${esc(c.title)}</span><span class="sp"></span>${c.date?`<span class="num b">${diffDays(d,c.date)===0?'Today':diffDays(d,c.date)+' days'}</span>`:'<a class="small" href="#settings">Set date</a>'}</div>`).join('')}</div></div>
  <div class="card"><div class="row"><h2 style="margin:0">Next in your leftovers</h2><span class="sp"></span><a class="small" href="#study" data-act="tab" data-g="study" data-k="left">All</a></div>
  ${ck?`<p class="small warnc b" style="margin:6px 0">${ck} item${ck>1?'s':''} marked "done?" need a quick confirm. <a href="#study" data-act="tab" data-g="study" data-k="left">Confirm</a></p>`:''}${ms?`<p class="small badc b" style="margin:6px 0">${ms} study block${ms>1?'s':''} from earlier days weren't ticked.</p>`:''}
- <div class="list">${q.map(i=>`<div><div class="row"><span class="dot" style="background:${scol(i.subj)}"></span><span class="b" style="flex:1">${esc(i.label)}</span></div><div class="small mute">${i.part?'Partly done · ':''}about ${fM(i.est)}</div></div>`).join('')||'<div class="mute">All caught up.</div>'}</div></div>
+ <div class="list">${q.map(i=>`<div><div class="row"><span class="dot" style="background:${scol(i.subj)}"></span><span class="b" style="flex:1">${esc(i.label)}</span></div><div class="small mute">${i.part?'Partly done · ':''}about ${fM(i.est)}${i.why?' · '+esc(i.why):''}</div></div>`).join('')||'<div class="mute">All caught up.</div>'}</div></div>
  <div class="card"><h2>Sleep</h2>${sl?`<div class="row"><span>Bed ${fT(sl.bed)||'—'} · woke ${fT(sl.wake)||'—'}</span><span class="sp"></span><span class="b num">${sl.bed&&sl.wake?fM(dur(sl.bed,sl.wake)):''}</span></div>`:'<p class="mute small" style="margin:0 0 8px">Log when you wake to track your 7:30am goal.</p>'}
  <div class="row"><button class="btn sm" data-act="wakeNow">I'm awake</button><button class="btn sm" data-act="bedNow">Going to bed</button><a class="btn sm ghost" href="#sleep">Log</a></div></div>
  <div class="card"><div class="row"><h2 style="margin:0">Habits</h2><span class="sp"></span><a class="small" href="#habits">History</a></div><div class="list">${S.misc.habits.map(h=>`<div class="row"><input type="checkbox" data-act="habit" data-d="${d}" data-h="${h.id}" ${hb[h.id]?'checked':''} id="hb-${h.id}"><label for="hb-${h.id}" style="flex:1">${esc(h.name)}</label><span class="small mute">${streak(h.id)} day streak</span></div>`).join('')}</div></div>
@@ -634,8 +634,8 @@ STUDY.left=()=>{
  ${ck.length?`<div class="card" style="border-color:var(--warn)"><h2>Confirm these (${ck.length})</h2><p class="small mute" style="margin-top:0">Your old planner thought these were done. Tap one answer each.</p><div class="list">${ck.map(x=>`<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(itemLabel(x.subj,x.c,x.kind))}</span><button class="btn sm" data-act="confirm" data-s="${x.subj}" data-n="${x.c.n}" data-k="${x.kind}" data-v="done">Done</button><button class="btn sm" data-act="confirm" data-s="${x.subj}" data-n="${x.c.n}" data-k="${x.kind}" data-v="todo">Not yet</button></div>`).join('')}</div>
  <div class="row" style="margin-top:8px"><button class="btn sm" data-act="confirmAll" data-k="ws">All worksheets: done</button><button class="btn sm" data-act="confirmAll" data-k="all">All: done</button></div></div>`:''}
  <div class="card"><div class="row"><h2 style="margin:0">Study queue</h2><span class="sp"></span><span class="pill">${q.length} items · ${fM(q.reduce((a,i)=>a+i.est,0))}</span><span class="pill">${q.filter(i=>slotsFor(i.key).length).length} scheduled</span></div>
- <p class="small mute">Order follows your rules: partly done first, lectures before worksheets, chapters in order, Economics last.</p>
- <div class="list">${q.map((i,k)=>`<div class="row"><span class="num mute" style="width:22px">${k+1}</span><span class="dot" style="background:${scol(i.subj)}"></span><div style="flex:1"><div class="b">${esc(i.label)}</div><div class="small mute">${i.part?'<span class="warnc b">Partly done</span> · ':''}about ${fM(i.est)}</div>${slotLine(i)}</div><button class="btn sm" data-act="schedule1" data-key="${i.key}">Schedule</button><button class="btn sm ghost" data-act="logFor" data-key="${i.key}">Log</button></div>`).join('')||'<div class="empty">Queue empty — everything is done or confirmed.</div>'}</div></div></div>
+ <p class="small mute">Ordered by priority: exams coming up, weak results, weekly targets, work already started, then lectures before worksheets and chapters in order. Each item says why. Pin to put something first, or hide it from planning.</p>
+ <div class="list">${q.map((i,k)=>`<div class="row"><span class="num mute" style="width:22px">${k+1}</span><span class="dot" style="background:${scol(i.subj)}"></span><div style="flex:1"><div class="b">${esc(i.label)}</div><div class="small mute">${i.part?'<span class="warnc b">Partly done</span> · ':''}about ${fM(i.est)}<span title="${esc(i.estNote||'')}">${i.estNote&&/default/.test(i.estNote)?' (rough)':''}</span></div>${i.why?`<div class="small" style="color:var(--mute)">Why: ${esc(i.why)}</div>`:''}${slotLine(i)}</div><button class="btn sm ${pins()[i.key]==='pin'?'hi':''}" data-act="pin" data-key="${i.key}" aria-pressed="${pins()[i.key]==='pin'}" title="Pin to the top">${pins()[i.key]==='pin'?'Pinned':'Pin'}</button><button class="btn sm" data-act="schedule1" data-key="${i.key}">Schedule</button><button class="btn sm ghost" data-act="logFor" data-key="${i.key}">Log</button><button class="btn sm ghost" data-act="skipItem" data-key="${i.key}" title="Hide from planning" aria-label="Hide from planning">✕</button></div>`).join('')||'<div class="empty">Queue empty — everything is done or confirmed.</div>'}</div>${skippedItems().length?`<details style="margin-top:10px"><summary class="small b">Hidden items (${skippedItems().length})</summary><div class="list">${skippedItems().map(i=>`<div class="row"><span style="flex:1" class="small">${esc(i.label)}</span><button class="btn sm" data-act="unskip" data-key="${i.key}">Bring back</button></div>`).join('')}</div></details>`:''}</div></div>
  <div class="grid" style="align-content:start">
  <div class="card"><h2>Missed study blocks</h2>${ms.length?`<div class="list">${ms.map(m=>`<div><div class="b">${esc(m.a.label)}</div><div class="row small mute"><span>${fD(m.d)}${m.carry>1?` · carried ${m.carry}×`:''}</span><span class="sp"></span><button class="btn sm" data-act="dismiss" data-d="${m.d}" data-b="${m.id}">Dismiss</button></div></div>`).join('')}</div><p class="small mute">The task stays in your queue until its chapter is marked done.</p>`:'<p class="mute">None in the last two weeks.</p>'}</div>
  <div class="card"><h2>Other leftovers</h2><form class="grid" data-form="leftAdd" style="gap:8px"><input name="text" placeholder="e.g. Redo Physics Ch 9 Q4" required><div class="row">${sel('subj',subjOpts([['','No subject']]),'','style="flex:1"')}<button class="btn sm">Add</button></div></form>
@@ -821,7 +821,7 @@ VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div 
  ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
-MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 23 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}${pendingSecs().length?`<br>Waiting to upload: ${esc(pendingSecs().map(k=>SEC_NAME[k]).join(', '))}`:'<br>Nothing waiting to upload'}${conflictSecs().length?`<br><span class="badc">Needs review: ${esc(conflictSecs().map(k=>SEC_NAME[k]).join(', '))}</span>`:''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 24 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}${pendingSecs().length?`<br>Waiting to upload: ${esc(pendingSecs().map(k=>SEC_NAME[k]).join(', '))}`:'<br>Nothing waiting to upload'}${conflictSecs().length?`<br><span class="badc">Needs review: ${esc(conflictSecs().map(k=>SEC_NAME[k]).join(', '))}</span>`:''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
  const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
  if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
  else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
@@ -1085,7 +1085,7 @@ ACT.cfOpen=ds=>{const sec=ds.s,c=conflictOf(sec);if(!c)return;let theirs={};try{
 ACT.cfDo=ds=>{closeModal();resolveConflict(ds.s,ds.h);const next=conflictSecs()[0];if(next)setTimeout(()=>ACT.cfOpen({s:next}),300)};
 
 // ---------- Backup and import ----------
-function backupObj(){return{app:'gy-planner',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,appVersion:'23',exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))}}
+function backupObj(){return{app:'gy-planner',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,appVersion:'24',exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))}}
 function backupJSON(){return JSON.stringify(backupObj(),null,1)}
 const SHAPE={settings:{},study:{subjects:'array',sessions:'array?',papers:'array?',errors:'array?'},sched:{templates:'object',days:'object?',events:'array?'},logs:{sleep:'array?',habits:'object?'},trading:{trades:'array?'},capital:{months:'array?'},misc:{todos:'array?',countdowns:'array?'}};
 function validateBackup(j){
@@ -1594,6 +1594,110 @@ ACT.paperRedo=ds=>{const p=S.study.papers.find(x=>x.id===ds.id);if(!p)return;S.m
 FORM.paperAdd=o=>{if(!o.title)return;S.study.papers.push({id:'p'+uid(),type:o.type||'topical',subj:o.subj,ch:o.ch?+o.ch:null,title:o.title,date:o.date||'',links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),allowed:num(o.allowed),score:null,status:'todo',note:''});save('study');toast('Paper added')};
 CHG.paper=el=>{const p=S.study.papers.find(x=>x.id===el.dataset.id);if(!p)return;const f=el.dataset.f;p[f]=['score','marks','taken','allowed','lostC','lostK','lostT'].includes(f)?num(el.value):el.value;
  if(f==='score'&&p.score!=null&&p.status!=='marked'){p.status='marked';save('study');return}save('study',['note','lostC','lostK','lostT'].includes(f))};
+// ---------- Stage 2: explainable priority scoring, weekly targets, capacity and missed-day recovery ----------
+// Scores replace the old fixed ordering. Each item carries the reasons behind its score so the app can say why.
+const PL_DEF={buffer:10,interleave:true,targets:{}}; // buffer = % of a day's study time kept free; targets = hours per subject per week
+const plc=()=>Object.assign({},PL_DEF,S.settings.planner||{});
+const pins=()=>S.study.pins||(S.study.pins={});
+const subjPri=s=>(S.settings.planner?.pri||{})[s.id]||(s.low?'low':'normal');
+function weekDays(d){const x=pYmd(d);const m=addDays(d,-((x.getDay()+6)%7)); // Monday-start week
+ return Array.from({length:7},(_,i)=>addDays(m,i))}
+// Focused minutes per subject on a day: logged sittings, plus ticked study blocks that have no sitting overlapping them
+function studyBySubj(d){const out={};const ss=S.study.sessions.filter(x=>x.date===d);for(const x of ss)if(x.subj)out[x.subj]=(out[x.subj]||0)+sitMins(x);
+ const r=peekDay(d);for(const b of dayBlocks(d)){if(b.kind!=='study'||!(r.ticks||{})[b.id])continue;const a=(r.assign||{})[b.id];if(!a||!a.subj)continue;
+  const bs=tmin(b.start),be=bs+dur(b.start,b.end);if(ss.some(x=>{const xs=tmin(x.start),xe=xs+dur(x.start,x.end);return xs<be&&xe>bs}))continue;out[a.subj]=(out[a.subj]||0)+dur(b.start,b.end)}
+ return out}
+function plannedBySubj(d){const out={};const r=peekDay(d);for(const b of dayBlocks(d)){if(b.kind!=='study'||(r.ticks||{})[b.id])continue;const a=(r.assign||{})[b.id];if(a&&a.subj)out[a.subj]=(out[a.subj]||0)+dur(b.start,b.end)}return out}
+function weekStats(d){const t=today(),days=weekDays(d||t);const done={},plan={};
+ for(const x of days){const a=studyBySubj(x);for(const k in a)done[k]=(done[k]||0)+a[k];if(x>=t){const p=plannedBySubj(x);for(const k in p)plan[k]=(plan[k]||0)+p[k]}}
+ return{days,done,plan}}
+function capacity(d){const st=dayBlocks(d).filter(b=>b.kind==='study');let m=st.reduce((a,b)=>a+dur(b.start,b.end),0);
+ if(d===today())m=st.reduce((a,b)=>{const s=tmin(b.start),e=s+dur(b.start,b.end);return a+Math.max(0,e-Math.max(s,nowMin()))},0);
+ return{total:m,usable:Math.round(m*(1-plc().buffer/100))}}
+function nearExam(){const t=today(),near={};for(const e of S.settings.exams||[])if(e.date>=t){const d=diffDays(t,e.date);if(near[e.subj]==null||d<near[e.subj])near[e.subj]=d}return near}
+function scoreItems(items){
+ const near=nearExam(),P=pins(),o=plc(),ws=weekStats();const stemBacklog=items.some(i=>(i.kind==='lec'||i.kind==='ws')&&subjPri(subj(i.subj)||{})!=='low');
+ const lastSeen={};for(const x of S.study.sessions)if(x.subj&&x.ch!=null){const k=x.subj+':'+x.ch;if(!lastSeen[k]||x.date>lastSeen[k])lastSeen[k]=x.date}
+ for(const i of items){const R=[];let s=0;const sb=subj(i.subj)||{};
+  const stage={lec:40,ws:30,tys:15}[i.kind]||10;s+=stage;
+  s-=Math.min(20,(i.rank-1)*2); // keep chapters roughly in order
+  if(i.part){const left=i.est;const v=left<=20?6:15;s+=v;R.push(left<=20?'small unfinished piece':'already started')}
+  const pr=subjPri(sb);if(pr==='low'&&stemBacklog){s-=30;R.push('lower priority while other subjects have lectures or worksheets left')}else if(pr==='high'){s+=12;R.push('subject set to high priority')}
+  const ex=near[i.subj];if(ex!=null&&ex<=28){const v=Math.round((28-ex)*1.6);s+=v;R.push(`exam in ${ex} day${ex===1?'':'s'}`);if(i.c&&i.c.conf>0&&i.c.conf<=3){s+=10;R.push('low confidence')}}
+  else if(S.settings.examMode&&i.c&&i.c.conf>0&&i.c.conf<=3){s+=8;R.push('low confidence')}
+  const ev=typeof chapterEvidence==='function'?chapterEvidence(i.subj,i.ch):null;if(ev&&ev.n>=2&&ev.pct<55){s+=10;R.push(`recent papers ${Math.round(ev.pct)}%`)}
+  const tgt=+(o.targets||{})[i.subj]||0;if(tgt>0){const got=(ws.done[i.subj]||0)+(ws.plan[i.subj]||0),short=tgt*60-got;if(short>0){const v=Math.min(15,Math.round(short/60*3));s+=v;R.push(`${fM(short)} short of this week’s target`)}}
+  if(P[i.key]==='pin'){s+=1000;R.unshift('pinned by you')}
+  i.score=s;i.why=R.length?R.slice(0,3).join(' · '):({lec:'next lecture in order',ws:'next worksheet in order',tys:'TYS practice'}[i.kind]||'next in order');
+  i.estNote=i.c&&i.c[i.kind]&&i.c[i.kind].t>0?(pace(i.subj,i.kind).n?'from your past sittings':'from your sittings in other subjects'):'rough default until you log a sitting'}
+ return items}
+queue=function(){const P=pins();const q=_queue().filter(i=>P[i.key]!=='skip');scoreItems(q);return q.sort((a,b)=>b.score-a.score||a.stage-b.stage||a.rank-b.rank||a.si-b.si)};
+const skippedItems=()=>{const P=pins();return _queue().filter(i=>P[i.key]==='skip')};
+
+// Fill a day's empty study blocks: respects the buffer, avoids back-to-back blocks of one subject when a close alternative exists.
+planDay=function(d,force,opt={}){
+ const r=dayRec(d);r.assign=r.assign||{};const taken=new Set(opt.taken||[]);
+ for(let i=0,x=today();x<d&&i<60;i++,x=addDays(x,1)){const o=peekDay(x);for(const id in(o.assign||{}))if(!(o.ticks||{})[id]&&o.assign[id].key)taken.add(o.assign[id].key)}
+ for(const id in r.assign)if(r.assign[id].key)taken.add(r.assign[id].key);
+ const q=queue().filter(i=>!taken.has(i.key));const used=new Set();const o=plc();
+ const blocks=dayBlocks(d).filter(b=>b.kind==='study');const cap=capacity(d);
+ let assigned=blocks.filter(b=>r.assign[b.id]&&!force).reduce((a,b)=>a+dur(b.start,b.end),0);
+ let cur=null,left=0,n=0,prevSubj=null;
+ for(const b of blocks){
+  if(r.assign[b.id]&&!force){prevSubj=r.assign[b.id].subj;continue}
+  if(d===today()&&tmin(b.start)+dur(b.start,b.end)<=nowMin())continue;
+  const len=d===today()?Math.max(0,tmin(b.start)+dur(b.start,b.end)-Math.max(tmin(b.start),nowMin())):dur(b.start,b.end);
+  if(assigned>0&&assigned+len>cap.usable+5&&!(cur&&left>30)){r.buffer=r.buffer||{};r.buffer[b.id]=1;continue} // keep as buffer
+  if(!cur||left<=30){
+   const avail=q.filter(i=>!used.has(i.key));let pick=avail[0];
+   if(o.interleave&&pick&&prevSubj&&pick.subj===prevSubj&&!(pins()[pick.key]==='pin')){const lowOK=subjPri(subj(pick.subj)||{})==='low';const alt=avail.slice(1,4).find(i=>i.subj!==prevSubj&&pick.score-i.score<=15&&(lowOK||subjPri(subj(i.subj)||{})!=='low'));if(alt)pick=alt}
+   cur=pick;left=cur?cur.est:0;if(cur)used.add(cur.key)}
+  if(!cur)break;
+  r.assign[b.id]={key:cur.key,label:cur.label+(left<cur.est?' (continue)':''),subj:cur.subj,why:cur.why};left-=len;assigned+=len;n++;prevSubj=cur.subj;
+  if(r.buffer)delete r.buffer[b.id]}
+ return n};
+
+// Missed-day recovery: re-plan the remaining days of a window from scratch (ticked work is kept), with a preview first.
+function replanPreview(from,days){
+ const before={},after={};const keep=JSON.parse(JSON.stringify(S.sched.days));
+ const ds=Array.from({length:days},(_,i)=>addDays(from,i));
+ for(const d of ds){const r=peekDay(d);before[d]=dayBlocks(d).filter(b=>b.kind==='study').map(b=>({b,a:(r.assign||{})[b.id],t:!!(r.ticks||{})[b.id]}))}
+ for(const d of ds){const r=dayRec(d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];if(r.buffer)r.buffer={}}
+ for(const d of ds)planDay(d);
+ for(const d of ds){const r=peekDay(d);after[d]=dayBlocks(d).filter(b=>b.kind==='study').map(b=>({b,a:(r.assign||{})[b.id],t:!!(r.ticks||{})[b.id],buf:!!(r.buffer||{})[b.id]}))}
+ const placed=new Set();for(const d of ds)for(const x of after[d])if(x.a&&x.a.key)placed.add(x.a.key);
+ const q=queue();const unfit=q.filter(i=>!placed.has(i.key)).slice(0,8);
+ const result=JSON.parse(JSON.stringify(S.sched.days));S.sched.days=keep; // preview only: put everything back
+ let changed=0;for(const d of ds)for(let k=0;k<after[d].length;k++){const A=before[d][k]?.a?.key,B=after[d][k]?.a?.key;if(A!==B)changed++}
+ return{ds,before,after,unfit,result,changed}}
+let replanUndo=null,replanPending=null;
+ACT.replanAsk=ds=>{const days=+(ds.n||7);const from=today();const p=replanPreview(from,days);replanPending=p;
+ const row=(d)=>`<div style="margin-bottom:8px"><div class="b small">${esc(fD(d,{weekday:'short',day:'numeric',month:'short'}))}</div>${p.after[d].map((x,k)=>{const old=p.before[d][k]?.a;const ch=(old?.key||'')!==(x.a?.key||'');return `<div class="small" style="${ch?'':'opacity:.65'}">${fT(x.b.start)} ${x.t?'✓ ':''}${x.a?esc(x.a.label):x.buf?'<span class="mute">Buffer (left free)</span>':'<span class="mute">Empty</span>'}${ch&&old?` <span class="mute">(was ${esc(old.label)})</span>`:''}</div>`}).join('')||'<div class="small mute">No study blocks</div>'}</div>`;
+ openModal(`<h2>Re-plan the next ${days} days</h2><p class="small">Unticked study blocks from today on are filled again using your current priorities, keeping ${plc().buffer}% of each day free as buffer. Ticked work stays. ${p.changed} block${p.changed===1?'':'s'} change.</p>
+ <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px">${p.ds.map(row).join('')}</div>
+ ${p.unfit.length?`<p class="small"><b>Doesn’t fit in these ${days} days:</b> ${p.unfit.map(i=>esc(i.label)).join('; ')}. They stay in your queue for later.</p>`:'<p class="small okc">Everything in your queue fits.</p>'}
+ <div class="row"><button class="btn pri" data-act="replanGo">Apply</button><button class="btn" data-act="closeModal">Cancel</button></div>`)};
+ACT.replanGo=()=>{if(!replanPending)return;replanUndo=JSON.parse(JSON.stringify(S.sched.days));S.sched.days=replanPending.result;replanPending=null;closeModal();save('sched');
+ toast('Re-planned. Undo is in the message below',9000);setTimeout(()=>{const t=document.querySelector('#toast > div:last-child');if(t)t.insertAdjacentHTML('beforeend',' <button class="btn sm" data-act="replanUndo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>')},30)};
+ACT.replanUndo=(ds,el)=>{el?.closest('#toast > div')?.remove();if(!replanUndo)return;S.sched.days=replanUndo;replanUndo=null;save('sched');toast('Re-plan undone')};
+ACT.pin=ds=>{const P=pins();P[ds.key]=P[ds.key]==='pin'?undefined:'pin';if(!P[ds.key])delete P[ds.key];save('study')};
+ACT.skipItem=ds=>{const P=pins();P[ds.key]='skip';save('study');toast('Hidden from planning. Find it under “Hidden items” to bring it back')};
+ACT.unskip=ds=>{delete pins()[ds.key];save('study')};
+CHG.plTarget=el=>{const o=Object.assign({},S.settings.planner||{});o.targets=Object.assign({},o.targets||{});const v=parseFloat(el.value);if(v>0)o.targets[el.dataset.s]=v;else delete o.targets[el.dataset.s];S.settings.planner=o;save('settings')};
+CHG.plPri=el=>{const o=Object.assign({},S.settings.planner||{});o.pri=Object.assign({},o.pri||{});o.pri[el.dataset.s]=el.value;S.settings.planner=o;save('settings')};
+CHG.plOpt=el=>{const o=Object.assign({},S.settings.planner||{});o[el.dataset.k]=el.type==='checkbox'?el.checked:+el.value;S.settings.planner=o;save('settings')};
+function weekCard(){const w=weekStats(),o=plc();const t=today();const capLeft=w.days.filter(d=>d>=t).reduce((a,d)=>a+capacity(d).usable,0);
+ const rows=S.study.subjects.map(s=>{const tg=+(o.targets||{})[s.id]||0,dn=w.done[s.id]||0,pn=w.plan[s.id]||0;const pct=tg?Math.min(100,dn/(tg*60)*100):0;
+  return `<div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:nowrap"><span class="dot" style="background:${s.color}"></span><span style="width:110px">${esc(sname(s.id))}</span><div style="flex:1">${tg?bar(pct,s.color):'<div class="small mute">No target</div>'}<div class="small mute">${fM(dn)} done${pn?` · ${fM(pn)} planned`:''}${tg?` of ${tg}h`:''}</div></div>
+  <input type="number" min="0" max="60" step="0.5" value="${tg||''}" placeholder="h" aria-label="Weekly target hours for ${esc(s.name)}" data-ch="plTarget" data-s="${s.id}" style="width:64px">${sel('pri',[['high','High'],['normal','Normal'],['low','Low']],subjPri(s),`data-ch="plPri" data-s="${s.id}" aria-label="Priority for ${esc(s.name)}" style="width:auto"`)}</div>`}).join('');
+ const tot=Object.values(o.targets||{}).reduce((a,v)=>a+ +v,0)*60,doneAll=Object.values(w.done).reduce((a,v)=>a+v,0),planAll=Object.values(w.plan).reduce((a,v)=>a+v,0);
+ const over=tot&&tot-doneAll>capLeft;
+ return `<div class="card"><div class="row"><h2 style="margin:0">This week</h2><span class="sp"></span><span class="small mute">${esc(fD(w.days[0],{day:'numeric',month:'short'}))}–${esc(fD(w.days[6],{day:'numeric',month:'short'}))}</span></div>
+ <p class="small mute" style="margin-top:4px">Set weekly hours per subject (optional) and a priority. Subjects behind their target get planned a little sooner; Low only applies while other subjects still have lectures or worksheets left, and a near exam always lifts a subject.</p>${rows}
+ <div class="small" style="margin-top:6px">${fM(doneAll)} studied · ${fM(planAll)} planned · ${fM(capLeft)} usable study time left this week${over?` <span class="warnc">— your targets need ${fM(tot-doneAll)}, more than the time left</span>`:''}</div>
+ <div class="row" style="margin-top:8px;gap:12px"><label class="small">Keep free as buffer <select data-ch="plOpt" data-k="buffer" style="width:auto">${[0,5,10,15,20,25,30].map(v=>`<option value="${v}"${o.buffer===v?' selected':''}>${v}%</option>`).join('')}</select></label><label class="small"><input type="checkbox" data-ch="plOpt" data-k="interleave"${o.interleave?' checked':''}> Mix subjects between blocks</label></div>
+ <div class="row" style="margin-top:8px"><button class="btn sm hi" data-act="replanAsk" data-n="7">Re-plan the next 7 days</button><button class="btn sm" data-act="replanAsk" data-n="3">Next 3 days</button></div></div>`}
+{const _left2=STUDY.left;STUDY.left=()=>`<div style="margin-bottom:16px">${weekCard()}</div>`+_left2()}
 
 // ---------- Optional AI (the app never needs it) ----------
 const AIK='gyplanner:ai';
