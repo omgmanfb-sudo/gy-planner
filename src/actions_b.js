@@ -7,5 +7,5 @@ setInterval(checkAlerts,20000);
 setInterval(()=>{if(route()==='today'&&!$('#modal').classList.contains('on'))softRender()},60000);
 (async()=>{try{desk=await window.claude?.use?.('desktop');if(desk?.app?.dock){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#ffe14a';g.fillRect(0,0,256,256);g.fillStyle='#16171b';g.font='800 120px Figtree, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('gy',128,136);g.fillRect(48,196,160,14);desk.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});tray()}}catch(e){}})();
 // Test hook: lets the automated tests read app state (same page, no extra access).
-window.__orbitEval=c=>eval(c);
+if(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__orbitEval=c=>eval(c); // test hook: never on the live site
 }

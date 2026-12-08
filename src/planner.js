@@ -36,13 +36,15 @@ function scoreItems(items){
   i.estNote=i.c&&i.c[i.kind]&&i.c[i.kind].t>0?(pace(i.subj,i.kind).n?'from your past sittings':'from your sittings in other subjects'):'rough default until you log a sitting'}
  return items}
 queue=function(){const P=pins();const q=_queue().filter(i=>P[i.key]!=='skip');scoreItems(q);return q.sort((a,b)=>b.score-a.score||a.stage-b.stage||a.rank-b.rank||a.si-b.si)};
-const skippedItems=()=>{const P=pins();return _queue().filter(i=>P[i.key]==='skip')};
+let skippedItems=()=>{const P=pins();return _queue().filter(i=>P[i.key]==='skip')};
 
 // Fill a day's empty study blocks: respects the buffer, avoids back-to-back blocks of one subject when a close alternative exists.
 planDay=function(d,force,opt={}){
  const r=dayRec(d);r.assign=r.assign||{};const taken=new Set(opt.taken||[]);
- for(let i=0,x=today();x<d&&i<60;i++,x=addDays(x,1)){const o=peekDay(x);for(const id in(o.assign||{}))if(!(o.ticks||{})[id]&&o.assign[id].key)taken.add(o.assign[id].key)}
- for(const id in r.assign)if(r.assign[id].key)taken.add(r.assign[id].key);
+ // An assignment only holds its item while its block still exists (a timetable or event can remove a block; the item is then free to plan again).
+ const live=x=>{let ids=null;return id=>(ids=ids||new Set(dayBlocks(x).map(b=>b.id))).has(id)};
+ for(let i=0,x=today();x<d&&i<60;i++,x=addDays(x,1)){const o=peekDay(x);const has=live(x);for(const id in(o.assign||{}))if(!(o.ticks||{})[id]&&o.assign[id].key&&has(id))taken.add(o.assign[id].key)}
+ {const has=live(d);for(const id in r.assign)if(r.assign[id].key&&has(id))taken.add(r.assign[id].key)}
  const q=queue().filter(i=>!taken.has(i.key));const used=new Set();const o=plc();
  const blocks=dayBlocks(d).filter(b=>b.kind==='study');const cap=capacity(d);
  let assigned=blocks.filter(b=>r.assign[b.id]&&!force).reduce((a,b)=>a+dur(b.start,b.end),0);

@@ -12,3 +12,23 @@ Every integration is optional. With all of them off (or with no internet at all)
 | **AI helper** | Only the summary shown on the AI page, and only when you press send (or copy/paste it yourself) | Your own API key, stored on this device only | Nothing changes; replies are only applied after you review them. | Choose "Copy and paste" (no key), or clear the key. Hide the page in Appearance. |
 
 Trading in Orbit is a paper-trading journal for learning only; it never connects to a broker.
+
+## How to verify on your own devices (cannot be done from the development environment)
+These need your Supabase project, Google account and iPhone, so they have **not** been verified by automated tests. The app and function code paths are unit-checked (payloads, alert selection, error messages); the live services are not.
+
+**Push alerts**
+1. Optional but recommended after v29: Settings › Alerts › Setup steps › *Copy function code*, paste into the `orbit-push` function in Supabase and Deploy (v29 stops two overlapping runs from sending the same alert twice). Keep *Verify JWT* off.
+2. On iPhone, open Orbit from the Home Screen icon › Settings › Alerts › *Turn on for this device* › *Send test*. Expected: a toast "Test sent to 1 of 1 device" and a lock-screen notification within a few seconds.
+3. Close Orbit and lock the phone; the next block's alert should arrive 10 minutes before it starts.
+4. If not: Supabase › Edge Functions › orbit-push › Logs (expect a 200 response every minute), and in SQL Editor `select status, return_message from cron.job_run_details order by start_time desc limit 5;` (expect `succeeded`) and `select count(*) from alerts where sent = false;` (expect more than 0 after opening Orbit). An HTTP 500 mentioning `push_keys`/`permission` means the service_role grant lines in step 1 SQL have not run.
+
+**Google Calendar and Tasks**
+1. Settings › Google › *Connect Google*. If Google shows "Access blocked", in Google Cloud Console › Google Auth Platform › Audience either add your Google address as a test user or press *Publish app*.
+2. Expected: status "Connected as you@…" and a result like "Calendar +40 ~0 −0 · Tasks +5".
+3. In Google Calendar, an "Orbit" calendar shows the next 14 days of blocks; in Google Tasks, an "Orbit" list shows to-dos, today's and tomorrow's study blocks, and (from v29) homework and tests with due dates.
+4. If a sync fails, the exact Google error is shown under the status line.
+
+## Known behaviour to be aware of
+- "Combine both" on a sync conflict keeps every record from both devices, so an item deleted on one device while the other was offline comes back. Delete it again after combining.
+- Alerts are queued for the next 3 days each time Orbit opens; if no device opens Orbit for 3 days, closed-app alerts stop until it is opened again.
+- Google is one-way: edits made in Google are overwritten at the next update.

@@ -31,7 +31,13 @@ const UNIT={lec:'pages',ws:'questions',tys:'questions'};
 // ---------- state & storage ----------
 const S={};
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem('gyplanner:'+k))}catch(e){return null}};
-const lsSet=(k,v)=>{try{localStorage.setItem('gyplanner:'+k,JSON.stringify(v))}catch(e){}};
+// Saving never fails silently: if the device's storage is full, older undo-history copies are trimmed first (they are only copies),
+// and if it still can't save, a warning stays on screen until it can.
+let storeFull=false;
+const lsSet=(k,v)=>{const key='gyplanner:'+k,val=JSON.stringify(v);for(let i=0;i<6;i++){try{localStorage.setItem(key,val);if(storeFull){storeFull=false;try{render()}catch(e){}}return true}catch(e){
+ try{const H=JSON.parse(localStorage.getItem('gyplanner:hist')||'{}');let cut=false;for(const s in H)if(H[s].length>(i<3?2:0)){H[s].splice(0,Math.max(1,Math.ceil(H[s].length/2)));cut=true}
+  if(i>=4)localStorage.removeItem('gyplanner:hist');else localStorage.setItem('gyplanner:hist',JSON.stringify(H));if(!cut&&i<4)i=3}catch(x){try{localStorage.removeItem('gyplanner:hist')}catch(y){}}}}
+ if(!storeFull){storeFull=true;try{toast('This device’s storage is full, so the last change could not be saved here. Export a backup now (Settings).',12000)}catch(e){}}return false};
 for(const k of SECS){S[k]=lsGet(k)||Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])),{_u:0})}
 const sync={db:null,state:'local',writing:{},again:{},timers:{},ro:false,confirmed:false};
 function setSync(st,msg){sync.state=st;sync.msg=msg||'';document.querySelectorAll('.sync').forEach(el=>el.outerHTML=syncHtml())}
@@ -231,7 +237,7 @@ async function notify(msg){toast(msg,8000);chime();if(STANDALONE&&'Notification'
 function checkAlerts(){
  const d=today(),nm=nowMin(),a=+S.settings.alertMins||10;
  for(const b of dayBlocks(d).concat(dayEvents(d).filter(e=>e.start&&!(e.effect&&e.effect!=='none')))){
-  const s=tmin(b.start);if(s==null)continue;const k=d+b.id+b.start;
+  const s=tmin(b.start);if(s==null||b.quiet)continue;const k=d+b.id+b.start;
   if(s-nm<=a&&s-nm>a-1.5&&!alerted.has(k)){alerted.add(k);const as=peekDay(d).assign?.[b.id];notify(`In ${a} min (${fT(b.start)}): ${b.title}${as?' — '+as.label:''}`)}
  }
  tray();

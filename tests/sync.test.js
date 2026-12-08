@@ -94,3 +94,15 @@ test('merge: records combined by id, this device wins on the same id, nothing lo
   eq(r, { todos: [{ id: 1, text: 'a2' }, { id: 2, text: 'b' }, { id: 3, text: 'c' }], days: { x: { n: 1 }, y: { n: 2 } }, v: 1 });
   await a.close();
 });
+
+test('sync: "keep mine" uploads this device version over the other, and the other copy is kept in history', async () => {
+  const c = cloud(); const A = await device(c, 'A', fixture()); await settle(A);
+  const r = c.rows['u1:misc']; const j = JSON.parse(r.json); j.todos = [{ id: 'x', text: 'Elsewhere' }]; r.json = JSON.stringify(j); r.u = r.u + 5000;
+  await addTodo(A, 'Mine'); await A.page.clock.runFor(1500); await A.page.waitForTimeout(200);
+  eq(await A.ev(`conflictSecs()`), ['misc']);
+  await A.ev(`resolveConflict('misc','mine')`); await settle(A);
+  eq(cloudTodos(c), ['Mine'], 'cloud now has this device version');
+  assert(await A.ev(`(histGet().misc||[]).some(x=>x.j.includes('Elsewhere'))`), 'other version kept in history');
+  eq(await A.ev(`conflictSecs()`), []);
+  await A.close();
+});

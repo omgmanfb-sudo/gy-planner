@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
     if (error) return out({ error: "alerts: " + error.message }, 500);
     let sent = 0;
     for (const a of due || []) {
-      await sb.from("alerts").update({ sent: true }).eq("id", a.id);
+      // Claim the alert first, so two overlapping cron runs can never send it twice.
+      const { data: claimed } = await sb.from("alerts").update({ sent: true }).eq("id", a.id).eq("sent", false).select("id");
+      if (!claimed || !claimed.length) continue;
       const r = await sendTo(a.user_id, { title: a.title, body: a.body || "", tag: a.tag || String(a.id) });
       sent += r.ok;
     }

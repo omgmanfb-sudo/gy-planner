@@ -17,6 +17,7 @@ function gsPayload(){
    events.push({k:'e:'+d+':'+e.id,summary:e.title,description:e.note||'',start:gsLocal(d,s),end:gsLocal(d,en),colorId:'5'})}}
  if(o.tasks){const done=S.misc.todos.filter(x=>x.done).slice(-50);
   for(const x of S.misc.todos.filter(x=>!x.done).concat(done))taskList.push({k:'t:'+x.id,title:x.text,notes:x.subj?sname(x.subj):'',due:x.due||'',done:!!x.done})}
+ if(o.tasks&&S.study.hw){const hd=S.study.hw.filter(h=>h.status==='done').slice(-30);for(const h of S.study.hw.filter(h=>h.status!=='done').concat(hd))taskList.push({k:'h:'+h.id,title:(h.kind==='test'?'Test: ':'Homework: ')+h.title,notes:[h.subj?sname(h.subj):'',h.ch?'Ch '+h.ch:'',h.kind!=='test'&&h.est?'about '+fM(h.est):''].filter(Boolean).join(' · '),due:h.due||'',done:h.status==='done'})}
  if(o.tasks&&o.studyTasks)for(let i=0;i<2;i++){const d=addDays(t,i),r=peekDay(d);
   for(const b of dayBlocks(d)){const a=(r.assign||{})[b.id];if(!a||b.kind!=='study')continue;
    taskList.push({k:'s:'+d+':'+b.id,title:a.label,notes:`${fT(b.start)} · ${b.title}`,due:d,done:!!(r.ticks||{})[b.id]})}}

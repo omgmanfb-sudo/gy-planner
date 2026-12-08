@@ -16,7 +16,7 @@ function upcomingAlerts(){
  const a=+S.settings.alertMins||10,now=Date.now(),out=[],seen=new Set();
  for(let i=0;i<3;i++){const d=addDays(today(),i),r=peekDay(d);
   const items=dayBlocks(d).filter(b=>b.kind!=='sleep').concat(dayEvents(d).filter(e=>e.start&&!(e.effect&&e.effect!=='none')));
-  for(const b of items){const s=tmin(b.start);if(s==null)continue;
+  for(const b of items){const s=tmin(b.start);if(s==null||b.quiet)continue;
    const [y,m,dd]=d.split('-').map(Number);const at=new Date(y,m-1,dd,0,s-a).getTime();
    if(at<now-30000)continue;const tag=d+(b.id||'')+b.start;if(seen.has(tag))continue;seen.add(tag);
    const as=(r.assign||{})[b.id];

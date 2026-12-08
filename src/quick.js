@@ -46,7 +46,13 @@ function glance(){const t=today(),out=[];
  const ck=checks().length;if(ck)out.push([`${ck} “done?” to confirm`,'#study','',`data-act="tab" data-g="study" data-k="left"`]);
  const cf=conflictSecs().length;if(cf)out.push([`${cf} sync conflict${cf>1?'s':''} to review`,'#settings','badc']);
  const te=typeof hwOpen==='function'?hwOpen().filter(h=>h.kind==='test'&&h.due>=t&&h.due<=addDays(t,3)):[];for(const h of te)out.push([`Test ${diffDays(t,h.due)===0?'today':'in '+diffDays(t,h.due)+'d'}: ${h.title}`,'#school','warnc']);
+ if(typeof timeBasis==='function'&&timeBasis(t).k==='est')out.push([hasTimetable()?'No lessons entered for today: study time estimated':'Study time estimated: no timetable yet','#school','']);
  return out}
 {const _tv=VIEWS.today;VIEWS.today=()=>{const h=_tv();if(tView&&tView!==today())return h;const g=glance();
  const strip=`<nav class="glance" aria-label="Needs attention">${g.length?g.map(([l,href,c,extra])=>`<a class="pill ${c}" href="${href}" ${extra||''}>${esc(l)}</a>`).join(''):'<span class="pill">✓ Nothing needs attention</span>'}</nav>`;
  const i=h.indexOf('<div class="hero">');return i<0?h:h.slice(0,i)+strip+h.slice(i)}}
+// Storage use, and a lasting warning if a save could not be stored
+function storageUse(){let n=0,h=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('gyplanner:'))continue;const l=(localStorage.getItem(k)||'').length;n+=l;if(k==='gyplanner:hist')h=l}return{n,h}}
+{const _r2=render;render=function(){_r2();if(storeFull){const m=$('#main'),w=document.createElement('div');w.className='card';w.setAttribute('role','alert');w.style.cssText='border-color:var(--bad);margin-bottom:16px';w.innerHTML=`<b>Storage on this device is full.</b> Your latest changes may not be saved here. <a href="#settings">Export a backup</a>${sync.state==='ok'?' (your synced copy is still safe in the cloud)':''}.`;m.prepend(w)}}}
+{const _st=VIEWS.settings;VIEWS.settings=()=>{const u=storageUse();const mb=x=>(x/1048576*2).toFixed(1); // UTF-16: 2 bytes per character
+ return _st()+`<div class="card" style="margin-top:16px"><h2>Storage on this device</h2><div class="small">Orbit is using about <b>${mb(u.n)} MB</b> (of which undo history ${mb(u.h)} MB). Browsers allow roughly 5 MB per site; history is trimmed automatically to leave room for your data.</div>${u.n*2>3.5*1048576?'<p class="small warnc">Getting full: export a backup and consider clearing old history.</p>':''}</div>`}}

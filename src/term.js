@@ -7,7 +7,9 @@ function termCfg(){const t=S.sched.term||(S.sched.term={});t.weekly=t.weekly||[]
 const hwAll=()=>S.study.hw||(S.study.hw=[]);
 const inBreak=d=>termCfg().breaks.find(b=>b.from&&b.to&&d>=b.from&&d<=b.to);
 // Term breaks (e.g. June holidays) use the holiday template even in auto mode.
-{const _mf=modeFor;modeFor=function(d){const st=S.settings;if(st.mode&&st.mode!=='auto')return _mf(d);if(d>=st.termStart&&inBreak(d))return'holiday';return _mf(d)}}
+// A one-off "no school" day (public holiday, school event) also uses the holiday template.
+const noSchool=d=>termCfg().changes.some(c=>c.date===d&&c.type==='noschool');
+{const _mf=modeFor;modeFor=function(d){const st=S.settings;if(st.mode&&st.mode!=='auto')return _mf(d);if(d>=st.termStart&&(inBreak(d)||noSchool(d)))return'holiday';return _mf(d)}}
 // A/B week: weekA is any date in an "A" week; weeks alternate from there.
 function weekAB(d){const a=termCfg().weekA;if(!a)return'';const m=x=>{const p=pYmd(x),k=(p.getDay()+6)%7;return addDays(x,-k)};return Math.round(diffDays(m(a),m(d))/7)%2===0?'A':'B'}
 // Fixed commitments that apply on a date (after one-off changes).
@@ -17,13 +19,27 @@ function commitmentsOn(d){const T=termCfg(),dow=pYmd(d).getDay(),term=modeFor(d)
   .map(w=>({id:'tt'+w.id,start:w.start,end:w.end,title:w.title||sname(w.subj)||TK[w.kind],kind:w.kind==='lesson'?'school':'other',tt:w.id,tk:w.kind}));
  for(const c of ch)if(c.type==='extra'&&c.start&&c.end)out.push({id:'tx'+c.id,start:c.start,end:c.end,title:c.title||'Extra lesson',kind:'school',tt:c.id,tk:'lesson',extra:1});
  return out.sort((a,b)=>tmin(a.start)-tmin(b.start))}
-// Commitments take over their time: clashing template blocks are trimmed or skipped, like an event that "takes over that time".
-{const _db=dayBlocks;dayBlocks=function(d){let bl=_db(d);const cs=commitmentsOn(d);if(!cs.length)return bl;
+// Commitments take over their time: clashing template blocks are trimmed or skipped. Events are never removed by a commitment
+// (both stay, and the clash is reported). On a day with timetabled lessons, the template's placeholder "School" block is replaced
+// by the real lessons, with gaps of up to 2 hours between lessons shown as free periods. Without a timetable nothing is invented:
+// the template's school block stays and is marked as an estimate.
+const hasTimetable=()=>termCfg().weekly.some(w=>w.kind==='lesson');
+{const _db=dayBlocks;dayBlocks=function(d){let bl=_db(d);const cs=commitmentsOn(d);const les=cs.filter(c=>c.tk==='lesson');
+ if(modeFor(d)==='term'&&!les.length)bl=bl.map(b=>b.kind==='school'&&!b.tt?{...b,est:1}:b);
+ if(!cs.length)return bl;
+ if(les.length){bl=bl.filter(b=>b.kind!=='school'||b.tt||b.ev);les.forEach((c,i)=>{if(i>0)c.quiet=1});
+  for(let i=1;i<les.length;i++){const a=tmin(les[i-1].start)+dur(les[i-1].start,les[i-1].end),b=tmin(les[i].start);if(b>a&&b-a<=120)cs.push({id:'tf'+i,start:hhmm(a),end:les[i].start,title:'Free period',kind:'school',tt:'free',tk:'free',quiet:1})}}
  for(const c of cs){const cs0=tmin(c.start),ce=cs0+Math.max(1,dur(c.start,c.end));const out=[];
-  for(const b of bl){const bs=tmin(b.start),be=bs+dur(b.start,b.end);if(be<=cs0||bs>=ce||b.tt){out.push(b);continue}
+  for(const b of bl){const bs=tmin(b.start),be=bs+dur(b.start,b.end);if(be<=cs0||bs>=ce||b.tt||b.ev){out.push(b);continue}
    if(bs<cs0)out.push({...b,end:hhmm(cs0),moved:c.title});if(be>ce)out.push({...b,id:bs<cs0?b.id+'~t':b.id,start:hhmm(ce),moved:c.title})}
   out.push(c);bl=out}
  return bl.sort((a,b)=>tmin(a.start)-tmin(b.start))}}
+// Overlapping fixed commitments and timed events on a day (e.g. CCA during a lesson, appointment in school hours).
+function clashesOn(d){const xs=commitmentsOn(d).map(c=>({t:c.title,s:tmin(c.start),e:tmin(c.start)+dur(c.start,c.end)})).concat(S.sched.events.filter(e=>e.date===d&&e.start&&e.end&&e.end!==e.start).map(e=>({t:e.title,s:tmin(e.start),e:tmin(e.start)+dur(e.start,e.end)})));
+ const out=[];for(let i=0;i<xs.length;i++)for(let j=i+1;j<xs.length;j++)if(xs[i].s<xs[j].e&&xs[j].s<xs[i].e)out.push({d,a:xs[i].t,b:xs[j].t,at:hhmm(Math.max(xs[i].s,xs[j].s))});return out}
+const clashesAhead=(n=14)=>Array.from({length:n},(_,i)=>clashesOn(addDays(today(),i))).flat();
+// Is a day's free time based on a confirmed timetable, or estimated from the template?
+function timeBasis(d){if(modeFor(d)!=='term')return{k:'holiday',t:'Holiday plan'};return commitmentsOn(d).some(c=>c.tk==='lesson')?{k:'confirmed',t:'From your timetable'}:{k:'est',t:hasTimetable()?'No lessons entered for this day: estimated':'Estimated: no timetable yet'}}
 // ---------- homework and assessments in the planner ----------
 const hwOpen=()=>hwAll().filter(h=>h.status!=='done');
 const hwLeft=h=>Math.max(15,(+h.est||30)-(+h.spent||0));
@@ -34,6 +50,7 @@ function hwScore(h){const t=today(),dd=diffDays(t,h.due||addDays(t,14));let s,w;
  for(const h of hwOpen().filter(h=>h.kind!=='test')){const key='hw:'+h.id;if(P[key]==='skip')continue;const{s,w}=hwScore(h);
   q.push({key,subj:h.subj,ch:h.ch||'',kind:'hw',stage:0,rank:1,si:0,label:`${h.subj?sname(h.subj)+' ':''}Homework — ${h.title}`,part:+h.spent>0,est:hwLeft(h),c:null,hw:h.id,score:s+(P[key]==='pin'?1000:0),why:(P[key]==='pin'?'pinned by you · ':'')+w,estNote:'your estimate'})}
  return q.sort((a,b)=>b.score-a.score||a.stage-b.stage||a.rank-b.rank||a.si-b.si)}}
+{const _sk=skippedItems;skippedItems=function(){const P=pins();return _sk().concat(hwOpen().filter(h=>h.kind!=='test'&&P['hw:'+h.id]==='skip').map(h=>({key:'hw:'+h.id,subj:h.subj,kind:'hw',label:`Homework — ${h.title}`,est:hwLeft(h)})))}}
 // Class tests and assessments count like exams for their subject (they lift its chapters as the date nears).
 {const _ne=nearExam;nearExam=function(){const n=_ne(),t=today();for(const h of hwOpen().filter(h=>h.kind==='test'&&h.subj&&h.due>=t)){const d=diffDays(t,h.due);if(n[h.subj]==null||d<n[h.subj])n[h.subj]=d}return n}}
 // Ticking a homework block records the time and asks whether it's finished.
@@ -75,11 +92,13 @@ VIEWS.school=()=>{const g=tabs.school;const head=top('School','Timetable, homewo
  return head+({week:schoolWeek,hw:schoolHw,tt:schoolTT,dates:schoolDates}[g]||schoolWeek)()};
 function schoolWeek(){const W=termWeek();const risk=hwRisk();const t=today();const T=termCfg();
  const tests=hwOpen().filter(h=>h.kind==='test'&&h.due>=t).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5);
- const noTT=!T.weekly.length;
- return `${noTT?`<div class="card" style="margin-bottom:16px"><h2>Set up your term</h2><p class="small">Add your weekly lessons, CCA and travel in <a href="#school" data-act="tab" data-g="school" data-k="tt">Timetable</a>. On school days Orbit then plans study only in the time that’s really free, and homework you add here gets slotted in before it’s due. Term starts ${fD(S.settings.termStart)}.</p></div>`:''}
+ const noTT=!hasTimetable();const clash=clashesAhead();
+ return `
+ ${noTT?`<div class="card" style="margin-bottom:16px"><h2>Timetable: optional</h2><p class="small">You don’t need a timetable for Orbit to work. Until you add one, term days are planned from your term template, and the school hours in it are treated as an <b>estimate</b> (marked “estimated” below and on Today). Nothing is invented: no lessons, CCA or travel are added for you.</p><p class="small mute">When your school releases the timetable, add it under <a href="#school" data-act="tab" data-g="school" data-k="tt">Timetable</a>. Your chapters, papers, mistakes, targets, homework and ticked blocks stay as they are; only future study blocks that clash with a lesson are re-planned. Term starts ${fD(S.settings.termStart)}.</p></div>`:''}
+ ${clash.length?`<div class="card" style="margin-bottom:16px;border-color:var(--warn)"><h2>Clashes in the next 2 weeks</h2>${clash.slice(0,6).map(c=>`<div class="small">${fD(c.d)} ${fT(c.at)}: <b>${esc(c.a)}</b> overlaps <b>${esc(c.b)}</b></div>`).join('')}<p class="small mute">Both stay in your day. Cancel a lesson for that date or move the event if one of them isn’t happening.</p></div>`:''}
  ${risk.length?`<div class="card" style="margin-bottom:16px;border-color:var(--warn)"><h2>Homework that may not fit</h2>${risk.map(x=>`<div class="small">${esc(x.h.title)} (due ${fD(x.h.due)}): needs about ${fM(x.need)} with earlier work, about ${fM(x.have)} of study time free before then.</div>`).join('')}<p class="small mute">Options: start it in a buffer block, shorten the estimate if it’s quicker than you thought, or move a study block.</p></div>`:''}
- <div class="grid g2"><div class="card"><h2>Free study time this week</h2><p class="small mute" style="margin-top:0">Study blocks left after lessons, CCA, travel and events, minus your ${plc().buffer}% buffer.</p>
- <div class="list">${W.map(x=>`<div class="row"><b style="width:44px">${DOW[pYmd(x.d).getDay()]}</b><span class="small" style="flex:1">${x.brk?esc(x.brk.title):x.mode==='term'?((n=>n?n+(n===1?' lesson':' lessons'):'no lessons')(x.c.filter(c=>c.tk==='lesson').length))+(x.c.some(c=>c.tk==='cca')?' · CCA':''):'holiday'}${x.due.length?` · <span class="warnc">${x.due.length} due</span>`:''}</span><span class="num">${fM(x.cap.usable)}</span></div>`).join('')}</div></div>
+ <div class="grid g2"><div class="card"><h2>Free study time this week</h2><p class="small mute" style="margin-top:0">Study blocks left after fixed commitments and events, minus your ${plc().buffer}% buffer.</p>
+ <div class="list">${W.map(x=>{const tb=timeBasis(x.d);return `<div class="row"><b style="width:44px">${DOW[pYmd(x.d).getDay()]}</b><span class="small" style="flex:1">${tb.k==='holiday'?'':`<span class="pill" title="${esc(tb.t)}">${tb.k==='confirmed'?'confirmed':'estimated'}</span> `}${x.brk?esc(x.brk.title):x.mode==='term'?((n=>n?n+(n===1?' lesson':' lessons'):'school hours from your template')(x.c.filter(c=>c.tk==='lesson').length))+(x.c.some(c=>c.tk==='cca')?' · CCA':''):'holiday'}${x.due.length?` · <span class="warnc">${x.due.length} due</span>`:''}</span><span class="num">${tb.k==='est'?'≈ ':''}${fM(x.cap.usable)}</span></div>`}).join('')}</div><p class="small mute">“Confirmed” days use your timetable; “estimated” term days use the school hours in your term template until you add a timetable.</p></div>
  <div class="card"><h2>Coming up</h2>${hwOpen().filter(h=>h.kind!=='test').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,6).map(hwRow).join('')||'<div class="small mute">No homework open.</div>'}
  ${tests.length?`<h3>Tests</h3>${tests.map(h=>`<div class="row small"><span class="dot" style="background:${scol(h.subj)}"></span><span style="flex:1">${esc(h.title)}</span><b class="num">${diffDays(t,h.due)} days</b></div>`).join('')}`:''}
  <div class="row" style="margin-top:10px"><button class="btn sm" data-act="hwNew" data-k="hw">Add homework</button><button class="btn sm ghost" data-act="hwNew" data-k="test">Add a test</button></div></div></div>`}
@@ -116,3 +135,5 @@ function schoolDates(){const T=termCfg();const t=today();const ch=T.changes.filt
  return h+`<div class="card" style="margin-top:16px"><h2>School</h2>${chg.length?`<div class="small" style="margin-bottom:6px">${chg.map(c=>c.type==='noschool'?'No school today':c.type==='cancel'?'A lesson is cancelled today':'Extra lesson '+fT(c.start)).join(' · ')}</div>`:''}<div class="list">${due.map(hwRow).join('')}${tests.map(x=>`<div class="row small"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">Test: ${esc(x.title)}</span><b class="num">${diffDays(t,x.due)===0?'today':diffDays(t,x.due)+' days'}</b></div>`).join('')}</div><a class="small" href="#school">Open School</a></div>`}}
 // Navigation: School sits after Revision
 {const i=NAV.findIndex(n=>n[0]==='study');if(!NAV.some(n=>n[0]==='school'))NAV.splice(i+1,0,['school','School','Plan']);IC.school='M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5'}
+// Estimated blocks are labelled wherever the day is shown
+{const _br=blockRow;blockRow=function(d,b,o){const h=_br(d,b,o);return b.est?h.replace(`<div class="ttl">${esc(b.title)}</div>`,`<div class="ttl">${esc(b.title)} <span class="pill" title="No timetable for this day yet: school hours are an estimate">estimated</span></div>`):h}}

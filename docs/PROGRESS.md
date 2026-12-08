@@ -28,3 +28,44 @@ Findings, by severity:
 - **v26 (9 Dec 2026), Stage 4 school term.** `src/term.js`, new School page (after Revision). Weekly timetable of lessons, CCA, travel and other commitments (multi-day add, copy a day, A/B weeks, "also in holidays" for CCA); each takes over its time in the day plan, so capacity and planning only use truly free study blocks. Term breaks switch to the holiday template; one-off changes (no school, cancelled lesson, extra lesson). Homework (subject, chapter, due date, minutes) joins the study queue ranked by due date with a "Why", is placed before it is due, and ticking its block records time and asks if it's finished. Tests and assessments lift their subject like exams. "This week" shows free study time per day, items due and tests; a warning lists homework that may not fit before its due date. Today shows homework due within two days, tests within a week and today's changes. Backups validate the new data. Tests: 35 passed (term 6).
 - **v27 (9 Dec 2026), Stage 5 UX and accessibility.** `src/quick.js`. Quick add (the + button) is one sheet for to-do, homework, test, event (with end time and how it affects the day), mistake, paper score (validated, feeds chapter evidence) and leftover; it remembers the last kind used. Today has an at-a-glance strip (homework due, mistake re-tests, missed blocks, "done?" to confirm, sync conflicts, tests within 3 days), each linking to where it is handled. Accessibility: axe-core WCAG 2 A/AA audit of every page, tab, quick-add form and dark mode, from about 280 unnamed controls and low-contrast warning text to 0 violations (every control gets an accessible name after render; darker light-mode warning colour; quick add is a real dialog with focus trap, Escape, and focus returned to the button that opened it). Performance: with 600 sittings, 200 papers, 300 mistakes and 200 planned days the slowest page renders in about 40 ms; a test fails if any page exceeds 250 ms. Tests: 39 passed (quick 4).
 - **v28 (9 Dec 2026), Stage 6 gate and documentation.** No new extensions were added: the pack asks only for ones with a demonstrated need, and the open requests are covered by Stages 1–5. Offline behaviour is now tested: served over http, after one visit the app reloads, renders and saves with the network off (service worker registration now also allowed on localhost for this). Gate test: with every outside request blocked (sync, AI, Google, CDN) every page renders, planning and saving work, no errors. `docs/INTEGRATIONS.md` lists each integration's access, where secrets live, failure behaviour and off switch; `docs/RELEASE.md` covers release, data migration rules and rollback. Tests: 41 passed (offline 2).
+
+## Production readiness review (v29, 9 Dec 2026)
+
+### Audit result
+Stages 1–6 checked against the source: each documented feature is present in `src/` (storage.js, planner.js, academic.js, term.js, quick.js) and covered by at least one test. Defects found and fixed in v29:
+1. **Data safety:** `lsSet` swallowed "storage full" errors, so on a full device saves could fail silently while undo history (up to 26 full copies per section) used most of the ~5 MB browser quota. Now history is capped at about 1.5 MB, a failed save trims history and retries, and if it still fails a lasting warning tells you to export a backup. Settings shows storage use.
+2. **School:** a timetabled lesson silently removed an event at the same time (e.g. a dentist appointment). Events are now always kept and clashes are listed on School › This week.
+3. **School:** "No school" days still showed the term template's school block; they now use the holiday template.
+4. **Planner:** if a lesson or event removed a planned study block, that item stayed "taken" and was never planned again until the day passed. Assignments now only hold an item while their block exists.
+5. **Planner:** hidden homework did not appear under Hidden items, so it could not be brought back.
+6. **Alerts:** with a timetable, every lesson would have produced an alert; now only the first lesson of the day (and never free periods) alerts.
+7. **Alerts function:** two overlapping cron runs could send the same alert twice; alerts are now claimed atomically before sending (needs a redeploy of orbit-push, see INTEGRATIONS.md).
+8. **Security hygiene:** the test hook `window.__orbitEval` was present on the live site; it now exists only on file:// and localhost.
+9. **Text:** the Exams card still described the old exam-mode ordering; updated to the current behaviour.
+
+### Timetable optional (your 9 Dec request)
+No timetable is needed. Without one, nothing is invented: term days use your term template, its school block is labelled **estimated** on Today, School › This week marks each term day *estimated* or *confirmed* with "≈" on estimated free time, and Today's strip says study time is estimated. When you add a timetable later, the template's placeholder school block is replaced by your lessons (gaps up to 2 h become free periods), only clashing future study blocks are re-planned, and chapters, sittings, papers, mistakes, homework, targets, ticks and events are untouched (tested).
+
+### Added
+- Homework and tests are sent to Google Tasks with due dates.
+
+### Tests (all run in headless Chromium, Asia/Singapore, fixed clock)
+51 passed, 0 failed. New: timetable-free planning, adding a timetable later without data changes, clashes and no-school days, quiet lesson alerts, Google payload with homework, hidden homework restore, no sideways scrolling at iPhone width (375 px) on every page and tab, full backup restore into a brand-new device, service worker update replacing the old version and cache, sync "keep mine", storage-full handling. axe-core WCAG 2 A/AA: 0 violations (light, dark, quick add).
+
+### Deployment history
+v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 55bb1fa · v29 (this entry): each verified as "completed success" on the GitHub Pages deployment run. The live github.io page itself cannot be fetched from the development environment, so live checks are by deployment status only.
+
+### Manual verification still required
+- Push alerts end to end on your iPhone, and redeploy orbit-push for fix 7 (steps in INTEGRATIONS.md).
+- Google Calendar/Tasks connection (blocked earlier by Google's testing mode; steps in INTEGRATIONS.md).
+- A quick look on a real iPhone (Safari/WebKit): tests use Chromium at iPhone width, not real Safari.
+- 36 imported chapter statuses still marked "done?".
+- The copy of Orbit inside Claude (artifact) is still v22; use the installed app.
+
+### Outstanding known limitations (not defects)
+"Combine both" brings back items deleted on one device; closed-app alerts cover 3 days ahead; Google sync is one-way.
+
+### Recommended future improvements (only if they prove needed during term)
+- Once the real timetable is in, check a full school week's free-time numbers and adjust the term template (e.g. travel, CCA).
+- If exam weeks feel crowded, add a per-day study cap for exam days.
+- Real-device Safari test pass after the first week of term.
