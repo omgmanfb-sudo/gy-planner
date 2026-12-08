@@ -142,6 +142,7 @@ nav.bottom{display:none}
 .nomotion *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 .tbar{position:relative;height:8px;border-radius:99px;background:color-mix(in srgb,var(--mute) 22%,transparent);margin:6px 0 2px;min-width:120px;overflow:hidden}.tbar i{position:absolute;top:0;bottom:0;background:var(--ok);border-radius:99px}
 .subjbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;flex-wrap:wrap}.subjbar .dot{margin-right:6px}#toast button{pointer-events:auto}.tnav input[type=date]{padding:4px 8px}
+.heat{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.hcell{position:relative;width:34px;height:34px;border-radius:7px;border:1px solid var(--line,#ccc3);font-size:11px;cursor:pointer;padding:0;color:inherit}.hcell i{position:absolute;top:-5px;right:-5px;font-style:normal;font-size:9px;background:var(--card,#fff);border:1px solid var(--line,#ccc3);border-radius:8px;padding:0 3px;line-height:13px}.hkey{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
