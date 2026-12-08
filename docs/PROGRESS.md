@@ -53,7 +53,7 @@ No timetable is needed. Without one, nothing is invented: term days use your ter
 51 passed, 0 failed. New: timetable-free planning, adding a timetable later without data changes, clashes and no-school days, quiet lesson alerts, Google payload with homework, hidden homework restore, no sideways scrolling at iPhone width (375 px) on every page and tab, full backup restore into a brand-new device, service worker update replacing the old version and cache, sync "keep mine", storage-full handling. axe-core WCAG 2 A/AA: 0 violations (light, dark, quick add).
 
 ### Deployment history
-v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 55bb1fa · v29 (this entry): each verified as "completed success" on the GitHub Pages deployment run. The live github.io page itself cannot be fetched from the development environment, so live checks are by deployment status only.
+v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 55bb1fa · v29 01009b9: each verified as "completed success" on the GitHub Pages deployment run. The live github.io page itself cannot be fetched from the development environment, so live checks are by deployment status only.
 
 ### Manual verification still required
 - Push alerts end to end on your iPhone, and redeploy orbit-push for fix 7 (steps in INTEGRATIONS.md).
