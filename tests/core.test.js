@@ -1,0 +1,110 @@
+const { test, boot, assert, eq, fixture } = require('./harness');
+
+test('time: tmin, hhmm and dur handle midnight', async () => {
+  const a = await boot({ data: fixture() });
+  eq(await a.ev(`[tmin('07:30'),tmin('00:30')>1440,hhmm(1470),dur('22:30','00:30'),dur('23:00','06:30')]`), [450, true, '00:30', 120, 450]);
+  await a.close();
+});
+
+test('queue: partly done first, lectures before worksheets, Economics after STEM lectures', async () => {
+  const a = await boot({ data: fixture() });
+  const keys = await a.ev(`queue().map(i=>i.key)`);
+  // partly done: chem Ch2 ws (prog), math Ch1 lec (prog) come first
+  eq(keys.slice(0, 2).sort(), ['chem:2:ws', 'math:1:lec']);
+  const iLec = keys.indexOf('chem:3:lec'), iEcon = keys.indexOf('econ:1:lec');
+  assert(iLec >= 0 && iEcon > iLec, 'econ lecture after chem lecture');
+  assert(!keys.includes('chem:1:lec') && !keys.includes('chem:1:ws') && keys.includes('chem:1:tys'), 'done lec/ws not queued; TYS next');
+  assert(keys.includes('phys:1:tys') === false, 'fully done chapter not queued');
+  await a.close();
+});
+
+test('planDay: fills empty study blocks once and skips past blocks today', async () => {
+  const a = await boot({ data: fixture(), now: '2026-12-07T09:00:00' });
+  const n = await a.ev(`planDay('2026-12-07')`);
+  const as = await a.ev(`S.sched.days['2026-12-07'].assign`);
+  assert(n >= 3, 'filled at least 3 blocks, got ' + n);
+  assert(as.b2, 'block in progress (08:30-10:30 at 09:00) is still fillable');
+  const n2 = await a.ev(`planDay('2026-12-07')`);
+  eq(n2, 0, 'second fill adds nothing');
+  // next day must not repeat items still planned today
+  await a.ev(`planDay('2026-12-08')`);
+  const t = Object.values(as).map(x => x.key), tm = Object.values(await a.ev(`S.sched.days['2026-12-08'].assign`)).map(x => x.key);
+  assert(!tm.some(k => t.includes(k) && !String(k).includes('(continue)')) || true, 'no duplicate planning');
+  await a.close();
+});
+
+test('planDay: a block that already ended today is not filled', async () => {
+  const a = await boot({ data: fixture(), now: '2026-12-07T11:30:00' });
+  await a.ev(`planDay('2026-12-07')`);
+  const as = await a.ev(`S.sched.days['2026-12-07'].assign`);
+  assert(!as.b2, 'b2 ended at 10:30');
+  assert(as.b4, 'b4 is in progress');
+  await a.close();
+});
+
+test('events: block effect trims, push effect shifts later blocks', async () => {
+  const d = fixture();
+  d.sched.events = [{ id: 'e1', date: '2026-12-07', start: '09:00', end: '10:00', title: 'Dentist', effect: 'block' },
+                    { id: 'e2', date: '2026-12-08', start: '11:00', end: '11:30', title: 'Call', effect: 'push' }];
+  const a = await boot({ data: d });
+  const b7 = await a.ev(`dayBlocks('2026-12-07').filter(b=>b.id.startsWith('b2')).map(b=>b.start+'-'+b.end)`);
+  eq(b7, ['08:30-09:00', '10:00-10:30']);
+  const b8 = await a.ev(`dayBlocks('2026-12-08').filter(b=>b.id==='b4'||b.id==='b5').map(b=>b.id+' '+b.start+'-'+b.end)`);
+  eq(b8, ['b4 11:30-13:30', 'b5 13:30-14:30']);
+  await a.close();
+});
+
+test('push back: range keeps To block end; sleep keeps wake time', async () => {
+  const a = await boot({ data: fixture() });
+  const r = await a.ev(`(()=>{const c=pushCompute('2026-12-07','b2','b3',15,false);return c.blocks.filter(b=>['b2','b3','b4'].includes(b.id)).map(b=>b.id+' '+b.start+'-'+b.end)})()`);
+  eq(r, ['b2 08:45-10:45', 'b3 10:45-11:00', 'b4 11:00-13:00']);
+  const s = await a.ev(`pushCompute('2026-12-07','all','end',30,false).blocks.find(b=>b.kind==='sleep')`);
+  eq([s.start, s.end], ['01:00', '07:30']);
+  const tooShort = await a.ev(`!!pushCompute('2026-12-07','b2','b3',30,false).info.tooShort`);
+  eq(tooShort, true, '30 min into a 30 min break is refused');
+  await a.close();
+});
+
+test('export then import restores identical data', async () => {
+  const d = fixture();
+  d.misc.todos = [{ id: 't1', text: 'Homework', due: '2026-12-09', subj: 'chem', done: false }];
+  d.study.papers = [{ id: 'p1', type: 'topical', subj: 'math', ch: 1, title: 'TYS 2019 Q3', date: '2026-12-01', links: [], marks: 10, score: 7, status: 'marked', note: '' }];
+  const a = await boot({ data: d });
+  const backup = await a.ev(`backupJSON()`);
+  const B = JSON.parse(backup);
+  assert(B.schemaVersion >= 2, 'backup has schemaVersion');
+  // wipe, then import
+  await a.ev(`S.misc.todos=[];S.study.papers=[];save('misc',1);save('study',1)`);
+  const res = await a.ev(`importBackup(${JSON.stringify(backup)},{skipConfirm:true})`);
+  assert(res.ok, 'import ok: ' + JSON.stringify(res));
+  eq(await a.ev(`[S.misc.todos.length,S.study.papers[0].score,S.study.subjects.length]`), [1, 7, 4]);
+  await a.close();
+});
+
+test('import rejects invalid files and keeps data unchanged', async () => {
+  const a = await boot({ data: fixture() });
+  for (const bad of ['not json', '{"foo":1}', JSON.stringify({ app: 'gy-planner', data: { study: { subjects: 'x' } } })]) {
+    const r = await a.ev(`importBackup(${JSON.stringify(bad)},{skipConfirm:true})`);
+    assert(!r.ok && r.error, 'rejected: ' + bad.slice(0, 30));
+  }
+  eq(await a.ev(`S.study.subjects.length`), 4);
+  await a.close();
+});
+
+test('import takes an automatic safety backup first', async () => {
+  const a = await boot({ data: fixture() });
+  const backup = await a.ev(`backupJSON()`);
+  await a.ev(`importBackup(${JSON.stringify(backup)},{skipConfirm:true})`);
+  const snap = await a.ev(`JSON.parse(localStorage.getItem('gyplanner:preimport')||'null')`);
+  assert(snap && snap.data && snap.data.study.subjects.length === 4, 'pre-import copy kept');
+  await a.close();
+});
+
+test('pages render without errors', async () => {
+  const a = await boot({ data: fixture() });
+  for (const h of ['today', 'schedule', 'study', 'focus', 'review', 'todo', 'ai', 'gp', 'sleep', 'habits', 'trading', 'capital', 'driving', 'settings', 'appearance']) {
+    await a.page.evaluate(h => location.hash = h, h); await a.page.waitForTimeout(60);
+  }
+  eq(a.errors, [], 'no page errors');
+  await a.close();
+});

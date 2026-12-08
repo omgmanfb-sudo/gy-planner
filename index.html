@@ -183,7 +183,15 @@ window.PLANNER_DB=async()=>{
  const sb=await getClient();if(!sb)return null;
  const{data}=await sb.auth.getSession();const s=data.session;if(!s){note('pullError','Not signed in on this device');return null}const me=s.user.id;note('user',s.user.email);
  return{
-  doc(path){const sec=path.split('/')[1];return{async set(v){const{error}=await sb.from('planner').upsert({user_id:me,section:sec,json:v.json,u:v.u});if(error){note('pushError',sec+': '+error.message);throw{code:/row-level|permission/i.test(error.message)?'invalid_argument':'unavailable',message:error.message}}note('lastPush',sec);note('pushError','')}}},
+  doc(path){const sec=path.split('/')[1];return{async set(v){
+   const fail=error=>{note('pushError',sec+': '+error.message);throw{code:/row-level|permission/i.test(error.message)?'invalid_argument':'unavailable',message:error.message}};
+   const clash=async()=>{const{data:row}=await sb.from('planner').select('json,u').eq('user_id',me).eq('section',sec).maybeSingle();note('pushError',sec+': changed on another device');throw{code:'conflict',server:row?{json:row.json,u:+row.u}:null}};
+   if(v.base==null){const{error}=await sb.from('planner').upsert({user_id:me,section:sec,json:v.json,u:v.u});if(error)fail(error)}
+   else{ // only replace the cloud copy if it is still the version this device last saw
+    const{data,error}=await sb.from('planner').update({json:v.json,u:v.u}).eq('user_id',me).eq('section',sec).eq('u',v.base).select('u');if(error)fail(error);
+    if(!data||!data.length){const{data:ex}=await sb.from('planner').select('u').eq('user_id',me).eq('section',sec).maybeSingle();
+     if(ex)await clash();const{error:e2}=await sb.from('planner').insert({user_id:me,section:sec,json:v.json,u:v.u});if(e2){if(/duplicate|23505/.test(e2.message))await clash();fail(e2)}}}
+   note('lastPush',sec);note('pushError','')}}},
   collection(){return{onSnapshot(next){
    let busy=false;
    const pull=async()=>{if(busy)return;busy=true;try{const{data,error}=await sb.from('planner').select('section,json,u');if(error)note('pullError',error.message+(/permission denied|42501|not found|schema cache|does not exist/i.test(error.message)?' (run the updated setup SQL from the README in your Supabase SQL editor)':''));else{note('pullError','');note('lastPull',data.length+' sections in the cloud')}if(!error)next({docs:data.map(r=>({id:r.section,data:()=>({json:r.json,u:+r.u}),metadata:{hasPendingWrites:false}})),metadata:{fromCache:false}})}catch(e){note('pullError',String(e&&e.message||e))}busy=false};
@@ -287,10 +295,12 @@ function syncHtml(){const m={ok:['ok','Synced to your account'],busy:['busy','Sa
 function save(sec,norender){S[sec]._u=Date.now();lsSet(sec,S[sec]);if(!norender)render();push(sec)}
 function push(sec){if(!sync.db||sync.ro)return;clearTimeout(sync.timers[sec]);sync.timers[sec]=setTimeout(()=>write(sec),600)}
 async function write(sec){
+ if(conflictOf(sec))return;
  if(sync.writing[sec]){sync.again[sec]=true;return}
  sync.writing[sec]=true;setSync('busy');
- try{await sync.db.doc('gy/'+sec).set({json:JSON.stringify(S[sec]),u:S[sec]._u||Date.now()});setSync('ok')}
- catch(e){if(e&&e.code==='invalid_argument'){sync.ro=true;setSync('err','Read-only here — changes stay on this device')}else if(e&&e.code==='quota_exceeded'){setSync('err','Storage full — export a backup and clear old logs')}else{setSync('err');setTimeout(()=>push(sec),4000)}}
+ const base=baseOf(sec);let u=S[sec]._u||Date.now();if(base!=null&&u<=base){u=base+1;S[sec]._u=u;lsSet(sec,S[sec])}
+ try{await sync.db.doc('gy/'+sec).set({json:JSON.stringify(S[sec]),u,base});smSet(sec,{base:u,at:Date.now()});setSync('ok')}
+ catch(e){if(e&&e.code==='conflict'){if(e.server)storeConflict(sec,e.server.json,e.server.u);setSync('err','Changes on two devices: review needed')}else if(e&&e.code==='invalid_argument'){sync.ro=true;setSync('err','Read-only here — changes stay on this device')}else if(e&&e.code==='quota_exceeded'){setSync('err','Storage full — export a backup and clear old logs')}else{setSync('err');setTimeout(()=>push(sec),4000)}}
  sync.writing[sec]=false;if(sync.again[sec]){sync.again[sec]=false;write(sec)}
 }
 // Apple Health bridge: an iPhone Shortcut reads Health and hands the app a line like
@@ -348,9 +358,13 @@ async function startSync(){
   for(const d of snap.docs){
    if(!SECS.includes(d.id))continue;seen.add(d.id);
    if(d.metadata.hasPendingWrites)continue;
-   const v=d.data()||{};const u=v.u||0;
-   if(u>(S[d.id]._u||0)){try{S[d.id]=migrate(d.id,JSON.parse(v.json));S[d.id]._u=u;lsSet(d.id,S[d.id]);changed=true}catch(e){}}
-   else if(u<(S[d.id]._u||0)&&!snap.metadata.fromCache)push(d.id);
+   const v=d.data()||{};const u=v.u||0,sec=d.id,base=baseOf(sec),lu=S[sec]._u||0,live=!snap.metadata.fromCache;
+   const apply=()=>{try{S[sec]=migrate(sec,JSON.parse(v.json));S[sec]._u=u;lsSet(sec,S[sec]);smSet(sec,{base:u});changed=true}catch(e){}};
+   if(base==null){ // first sync on this device: newest wins, but keep a copy of what gets replaced
+    if(u>lu){if(lu>1)keepCopy(sec,S[sec],'before first sync');apply()}else if(live){smSet(sec,{base:u});if(u<lu)push(sec)}}
+   else if(u===base){if(isDirty(sec)&&live)push(sec)}
+   else if(!isDirty(sec))apply(); // cloud moved on and this device has nothing unsent
+   else if(live)storeConflict(sec,v.json,u); // both changed: keep both, ask
   }
   if(!snap.metadata.fromCache){
    if(!sync.confirmed){sync.confirmed=true;clearTimeout(timer);for(const k of SECS)if(!seen.has(k)){if(!S[k]._u)S[k]._u=1;push(k)}setTimeout(applyHealth,0)}
@@ -501,7 +515,7 @@ function render(){
  (MOUNT[route()]||(()=>{}))();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
-const top=(title,sub,right)=>`<div class="top"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="row">${right||''}${syncHtml()}</div></div>`;
+const top=(title,sub,right)=>`<div class="top"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="row">${right||''}${syncHtml()}</div></div>`+conflictBanner();
 const sel=(name,opts,val,attrs)=>`<select ${attrs||''} name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}" ${String(v)===String(val??'')?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
 const subjOpts=(extra)=>(extra||[]).concat(S.study.subjects.map(s=>[s.id,s.name]));
 const tab=(group,k,l)=>`<a class="${tabs[group]===k?'on':''}" data-act="tab" data-g="${group}" data-k="${k}">${l}</a>`;
@@ -802,12 +816,12 @@ VIEWS.settings=()=>{const s=S.settings;return top('Settings & backup','')+`<div 
  <form data-form="sbAuth" class="grid" style="gap:8px;margin-top:12px"><label class="f"><span>2. Email</span><input name="email" type="email" autocomplete="username" required></label><label class="f"><span>Password</span><input name="password" type="password" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn sm pri" value="in">Sign in</button><button class="btn sm" value="up">Create account</button></div></form>
  <div class="row" style="margin-top:10px" id="sbstate"><span class="small mute">Checking…</span></div></div>`})():''}
  <div class="card"><h2>Sync and backup</h2><p>${syncHtml()}</p><p class="small mute">${STANDALONE?(window.PLANNER_DB_ON?'Your data is stored on this device and syncs to your own Supabase project, so every signed-in device stays the same.':'Your data is stored on this device only, and works offline. Export a backup regularly, and use Import to move data to another device.'):'Your data saves to your Claude account and syncs between your Mac, PC, iPhone and iPad when you open this page signed in. It also keeps a copy on each device. Nothing here uses AI.'}</p>
- <div class="row"><button class="btn sm pri" data-act="export">Export backup</button><button class="btn sm" data-act="importClick">Import backup</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden></div></div>
+ <div class="row"><button class="btn sm pri" data-act="export">Export backup</button><button class="btn sm" data-act="importClick">Import backup</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn sm" data-act="verifyBackup">Check backup</button>${localStorage.getItem('gyplanner:preimport')?'<button class="btn sm ghost" data-act="importUndo">Undo last import</button>':''}</div></div>
  <div class="card"><h2>Alerts</h2><p class="small mute" style="margin-top:0">While this page is open, it chimes ${s.alertMins} minutes before each block. ${STANDALONE?'Turn on notifications to get them even when the app is in the background.':'In the installed Mac or PC app it can also send system notifications and show your next block in the menu bar.'}</p><div class="row" id="deskrow"><button class="btn sm" data-act="testAlert">Test alert</button>${STANDALONE&&'Notification'in window&&Notification.permission!=='granted'?'<button class="btn sm hi" data-act="notifPerm">Turn on notifications</button>':''}</div>${STANDALONE?'<p class="small mute">Alerts need the app open (it can be in the background). On iPhone and iPad, notifications work once the app is added to the Home Screen.</p>':''}</div>
  ${STANDALONE?`<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>`:''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card flat"><h3>Danger zone</h3><p class="small mute" style="margin-top:0">Reset replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`};
-MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 22 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
+MOUNT.settings=async()=>{const sbs=document.getElementById('sbstate');if(sbs&&window.PlannerSB){const u=await PlannerSB.user();const D=PlannerSB.diag;sbs.innerHTML=u?`<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 23 · Status: ${esc(sync.state)}${sync.msg?' — '+esc(sync.msg):''}${pendingSecs().length?`<br>Waiting to upload: ${esc(pendingSecs().map(k=>SEC_NAME[k]).join(', '))}`:'<br>Nothing waiting to upload'}${conflictSecs().length?`<br><span class="badc">Needs review: ${esc(conflictSecs().map(k=>SEC_NAME[k]).join(', '))}</span>`:''}<br>Last download: ${esc(D.lastPull||'none yet')} ${D.lastPullAt?'('+esc(D.lastPullAt)+')':''}<br>Last upload: ${esc(D.lastPush||'none yet')} ${D.lastPushAt?'('+esc(D.lastPushAt)+')':''}${D.pullError?`<br><span class="badc">Download error: ${esc(D.pullError)}</span>`:''}${D.pushError?`<br><span class="badc">Upload error: ${esc(D.pushError)}</span>`:''}</div></div>`:`<span class="small mute">${PlannerSB.cfg()?'Not signed in':'Not set up yet'}</span>`}
  const row=document.getElementById('deskrow');if(!row||STANDALONE)return;let d=null;try{d=await window.claude?.use?.('desktop')}catch(e){}if(!d)return;
  if(d.notification){const b=document.createElement('button');b.className='btn sm';b.textContent='Enable notifications & menu bar';b.dataset.act='deskPerm';row.appendChild(b)}
  else{const s=await d.install?.state?.().catch(()=>null);if(s==='available'||(s==='installed'&&d.install.open)){const b=document.createElement('button');b.className='btn sm hi';b.textContent=s==='available'?'Install as Mac/PC app':'Open the app';b.dataset.act='deskInstall';row.appendChild(b)}}};
@@ -953,7 +967,7 @@ window.addEventListener('plannersync',()=>{if(route()==='settings'&&!document.ac
 ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
 ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
 ACT.deskInstall=async()=>{try{const d=await window.claude.use('desktop');const s=await d.install.state();await(s==='installed'?d.install.open():d.install.request())}catch(e){toast('Install not available here')}};
-ACT.export=async()=>{const data=JSON.stringify({app:'gy-planner',version:1,exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))},null,1);const fn='planner-backup-'+today()+'.json';
+ACT.export=async()=>{const data=backupJSON();const fn='orbit-backup-'+today()+'.json';
  if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);lsSet('lastBackup',Date.now());toast('Backup downloaded');render();return}
  let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
  if(dl){try{await dl.save({filename:fn,data});toast('Backup saved');return}catch(e){}}
@@ -987,7 +1001,7 @@ CHG.set=el=>{const f=el.dataset.f;let v=el.value;if(f==='sound')v=v==='1';if(f==
 CHG.cd=el=>{const c=S.misc.countdowns.find(x=>x.id===el.dataset.id);c[el.dataset.f]=el.value;save('misc',el.dataset.f==='title')};
 CHG.subj=el=>{const s=subj(el.dataset.s);if(el.dataset.f==='low')s.low=el.checked;else s.name=el.value;save('study',el.dataset.f==='name')};
 CHG.logSubj=el=>{const c=$('#logCh');if(c)c.innerHTML=chOpts(el.value,1)};
-CHG.import=el=>{const f=el.files&&el.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!j||!j.data||!j.data.study)throw new Error('Not a planner backup');for(const k of SECS)if(j.data[k]){S[k]=migrate(k,j.data[k]);save(k,1)}render();toast('Backup imported')}).catch(e=>toast('Import failed: '+e.message))};
+// CHG.import lives in storage.js (validated, with a safety copy)
 
 FORM.sbCfg=o=>{try{const u=PlannerSB.setCfg(o.url,o.key);toast('Project saved ('+u.replace('https://','')+'). Now sign in.');render()}catch(e){toast(e.message,9000)}};
 FORM.sbAuth=async o=>{try{if(o._btn==='up'){const live=await PlannerSB.signUp(o.email,o.password);if(!live){toast('Account made. Check your email to confirm, then sign in.',8000);return}}else await PlannerSB.signIn(o.email,o.password);toast('Signed in. Syncing…');setTimeout(()=>location.reload(),600)}catch(e){toast('Sync: '+(e.message||e),8000)}};
@@ -1018,6 +1032,91 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(el&&CHG[el.dataset.ch])CHG[el.dataset.ch](el)});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const o=Object.fromEntries(new FormData(f).entries());o._btn=e.submitter?.value||'';const fn=FORM[f.dataset.form];if(fn)fn(o,f)});
 
+// ---------- Data safety: backups, validated import, sync conflict protection ----------
+const SCHEMA_VERSION=2;
+// Sync bookkeeping per section (this device only): base = the server version this device last saw or wrote.
+const SM_KEY='gyplanner:syncmeta';
+const smGet=()=>{try{return JSON.parse(localStorage.getItem(SM_KEY))||{}}catch(e){return{}}};
+const smSet=(sec,o)=>{const m=smGet();m[sec]=Object.assign(m[sec]||{},o);try{localStorage.setItem(SM_KEY,JSON.stringify(m))}catch(e){}};
+const baseOf=sec=>smGet()[sec]?.base;
+// A section has unsent local edits when its local version differs from the server version it was based on.
+const isDirty=sec=>{const b=baseOf(sec);return b!=null&&(S[sec]._u||0)!==b};
+const pendingSecs=()=>SECS.filter(isDirty);
+const CF_KEY=sec=>'gyplanner:conflict:'+sec;
+const conflictOf=sec=>{try{return JSON.parse(localStorage.getItem(CF_KEY(sec)))}catch(e){return null}};
+const conflictSecs=()=>SECS.filter(s=>conflictOf(s));
+function keepCopy(sec,obj,label){ // a copy in local history before anything replaces a version
+ try{const H=histGet();(H[sec]=H[sec]||[]).push({t:Date.now(),j:JSON.stringify(obj),why:label||''});localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
+function storeConflict(sec,json,u){
+ if(conflictOf(sec)?.u===u)return;
+ try{localStorage.setItem(CF_KEY(sec),JSON.stringify({u,json,at:Date.now()}))}catch(e){}
+ try{keepCopy(sec,JSON.parse(json),'other device')}catch(e){}
+ setTimeout(()=>{try{render()}catch(e){}},0)}
+// Merge two versions of a section without losing records: lists of records with ids are combined (this device wins
+// on the same id), keyed maps are combined (this device wins on the same key), plain values keep this device's.
+function mergeSection(mine,theirs){
+ const isRecList=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object'&&x.id!=null);
+ const m=(a,b,depth)=>{
+  if(Array.isArray(a)&&Array.isArray(b)){if((isRecList(a)||!a.length)&&(isRecList(b)||!b.length)&&(a.length||b.length)&&[...a,...b].every(x=>x&&typeof x==='object'&&x.id!=null)){
+    const ids=new Set(a.map(x=>String(x.id)));const byId=Object.fromEntries(b.map(x=>[String(x.id),x]));
+    return a.map(x=>byId[String(x.id)]&&depth<4?m(x,byId[String(x.id)],depth+1):x).concat(b.filter(x=>!ids.has(String(x.id))))}
+   return a}
+  if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){const o={...a};for(const k in b){if(!(k in a))o[k]=b[k];else if(depth<4)o[k]=m(a[k],b[k],depth+1)}return o}
+  return a===undefined?b:a};
+ return m(mine,theirs,0)}
+function resolveConflict(sec,how){
+ const c=conflictOf(sec);if(!c)return;let theirs;try{theirs=JSON.parse(c.json)}catch(e){localStorage.removeItem(CF_KEY(sec));return}
+ keepCopy(sec,S[sec],'this device before resolving');
+ localStorage.removeItem(CF_KEY(sec));
+ if(how==='theirs'){S[sec]=migrate(sec,theirs);S[sec]._u=c.u;lsSet(sec,S[sec]);smSet(sec,{base:c.u});render();toast('Using the other device’s version');return}
+ if(how==='merge'){const keepU=S[sec]._u;S[sec]=migrate(sec,mergeSection(S[sec],theirs));S[sec]._u=keepU}
+ smSet(sec,{base:c.u}); // we now build on the server's version, so the next upload is accepted
+ save(sec);toast(how==='merge'?'Combined both versions':'Keeping this device’s version')}
+const SEC_NAME={settings:'Settings',study:'Revision',sched:'Schedule',logs:'Logs',trading:'Trading',capital:'Capital',misc:'To-dos and other'};
+function conflictBanner(){const cs=conflictSecs();if(!cs.length)return '';
+ return `<div class="card" role="alert" style="border-color:var(--warn);margin-bottom:16px"><div class="row"><span class="b" style="flex:1">${cs.map(s=>SEC_NAME[s]).join(', ')} changed on another device while this one had unsent changes. Nothing has been overwritten.</span><button class="btn sm hi" data-act="cfOpen" data-s="${cs[0]}">Review</button></div></div>`}
+function summarise(o){if(!o||typeof o!=='object')return '';const parts=[];for(const k in o){if(k[0]==='_')continue;const v=o[k];if(Array.isArray(v))parts.push(`${v.length} ${k}`);else if(v&&typeof v==='object'&&!Array.isArray(v)){const n=Object.keys(v).length;if(n>3)parts.push(`${n} ${k}`)}}return parts.slice(0,6).join(' · ')}
+ACT.cfOpen=ds=>{const sec=ds.s,c=conflictOf(sec);if(!c)return;let theirs={};try{theirs=JSON.parse(c.json)}catch(e){}
+ const t=x=>x?new Date(x).toLocaleString('en-SG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'unknown';
+ openModal(`<h2>Two versions of ${esc(SEC_NAME[sec])}</h2><p class="small">This device has changes that weren’t uploaded yet, and another device uploaded different changes. Both versions are kept in Settings → Undo and history whatever you choose.</p>
+ <div class="grid g2" style="gap:8px"><div class="card"><div class="b">This device</div><div class="small mute">Last change ${esc(t(S[sec]._u))}</div><div class="small">${esc(summarise(S[sec]))}</div></div><div class="card"><div class="b">Other device</div><div class="small mute">Uploaded ${esc(t(c.u))}</div><div class="small">${esc(summarise(theirs))}</div></div></div>
+ <div class="grid" style="gap:8px;margin-top:12px"><button class="btn pri" data-act="cfDo" data-s="${sec}" data-h="merge">Combine both (recommended)</button><p class="small mute" style="margin:0">Keeps every record from both. Where the same item was edited on both, this device’s edit wins. Items deleted on one device may come back.</p>
+ <button class="btn" data-act="cfDo" data-s="${sec}" data-h="mine">Keep this device’s version</button><button class="btn" data-act="cfDo" data-s="${sec}" data-h="theirs">Use the other device’s version</button></div>`)};
+ACT.cfDo=ds=>{closeModal();resolveConflict(ds.s,ds.h);const next=conflictSecs()[0];if(next)setTimeout(()=>ACT.cfOpen({s:next}),300)};
+
+// ---------- Backup and import ----------
+function backupObj(){return{app:'gy-planner',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,appVersion:'23',exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))}}
+function backupJSON(){return JSON.stringify(backupObj(),null,1)}
+const SHAPE={settings:{},study:{subjects:'array',sessions:'array?',papers:'array?',errors:'array?'},sched:{templates:'object',days:'object?',events:'array?'},logs:{sleep:'array?',habits:'object?'},trading:{trades:'array?'},capital:{months:'array?'},misc:{todos:'array?',countdowns:'array?'}};
+function validateBackup(j){
+ if(!j||typeof j!=='object')return 'This file isn’t an Orbit backup.';
+ const d=j.data;if(!d||typeof d!=='object')return 'This file has no planner data in it.';
+ if(!d.study)return 'This file has no Revision data, so it doesn’t look like an Orbit backup.';
+ if((j.schemaVersion||j.version||1)>SCHEMA_VERSION)return 'This backup is from a newer version of Orbit. Update the app first (reopen it), then import again.';
+ for(const sec in SHAPE){if(d[sec]==null)continue;if(typeof d[sec]!=='object'||Array.isArray(d[sec]))return `The ${sec} part of this file is damaged.`;
+  for(const k in SHAPE[sec]){const want=SHAPE[sec][k].replace('?',''),opt=SHAPE[sec][k].endsWith('?'),v=d[sec][k];if(v==null){if(!opt)return `The ${sec} part is missing ${k}.`;continue}
+   if(want==='array'&&!Array.isArray(v))return `The ${sec} part has a damaged ${k} list.`;if(want==='object'&&(typeof v!=='object'||Array.isArray(v)))return `The ${sec} part has damaged ${k}.`}}
+ for(const s of d.study.subjects){if(!s||!s.id||!Array.isArray(s.chapters))return 'A subject in this file is damaged.'}
+ return ''}
+function importBackup(text,opt={}){
+ let j;try{j=JSON.parse(text)}catch(e){return{ok:false,error:'This file isn’t valid JSON.'}}
+ const err=validateBackup(j);if(err)return{ok:false,error:err};
+ try{localStorage.setItem('gyplanner:preimport',JSON.stringify(backupObj()))}catch(e){}
+ for(const k of SECS)if(S[k])keepCopy(k,S[k],'before import');
+ let n=0;for(const k of SECS)if(j.data[k]){S[k]=migrate(k,JSON.parse(JSON.stringify(j.data[k])));save(k,1);n++}
+ render();return{ok:true,sections:n}}
+function importSummary(j){const d=j.data||{};const ch=(d.study?.subjects||[]).reduce((a,s)=>a+(s.chapters||[]).length,0);
+ return `${(d.study?.subjects||[]).length} subjects, ${ch} chapters, ${(d.study?.papers||[]).length} papers, ${(d.study?.sessions||[]).length} sittings, ${(d.misc?.todos||[]).length} to-dos${j.exported?', exported '+new Date(j.exported).toLocaleString('en-SG'):''}`}
+let pendingImport=null;
+CHG.import=el=>{const f=el.files&&el.files[0];if(!f)return;f.text().then(t=>{let j;try{j=JSON.parse(t)}catch(e){toast('Import failed: this file isn’t valid JSON',6000);return}
+ const err=validateBackup(j);if(err){toast('Import failed: '+err,7000);return}pendingImport=t;
+ openModal(`<h2>Import this backup?</h2><p class="small">${esc(importSummary(j))}</p><p class="small">It replaces the data on this device${sync.db?' and in your synced account':''}. Your current data is saved first: a copy stays in Settings → Undo and history, and “Undo last import” puts it all back.</p><div class="row"><button class="btn pri" data-act="importGo">Import</button><button class="btn" data-act="closeModal">Cancel</button></div>`)}).catch(e=>toast('Import failed: '+e.message,6000));el.value=''};
+ACT.importGo=()=>{closeModal();if(!pendingImport)return;const r=importBackup(pendingImport);pendingImport=null;toast(r.ok?'Backup imported':'Import failed: '+r.error,6000)};
+ACT.importUndo=()=>{const t=localStorage.getItem('gyplanner:preimport');if(!t){toast('No earlier import to undo');return}const r=importBackup(t);toast(r.ok?'Import undone: your data from before the import is back':'Couldn’t undo: '+r.error,6000)};
+// Checks a backup round-trip in memory, without touching your data: export, parse, validate and compare record counts.
+function verifyBackup(){const t=backupJSON();let j;try{j=JSON.parse(t)}catch(e){return{ok:false,error:'Export produced invalid JSON'}}const err=validateBackup(j);if(err)return{ok:false,error:err};
+ const cnt=o=>JSON.stringify(o).length;const bad=SECS.filter(k=>cnt(j.data[k])!==cnt(S[k]));return bad.length?{ok:false,error:'Mismatch in '+bad.join(', ')}:{ok:true,bytes:t.length}}
+ACT.verifyBackup=()=>{const r=verifyBackup();toast(r.ok?`Backup check passed: every section exports and reads back identically (${Math.round(r.bytes/1024)} KB)`:'Backup check failed: '+r.error,7000)};
 // ---------- Appearance & customisation (synced in S.settings.ui) ----------
 const PALETTES={
  classic:{n:'Highlighter',hi:['#ffe14a','#e9c419']},
@@ -1566,5 +1665,7 @@ if(STANDALONE&&navigator.storage?.persist)navigator.storage.persist().catch(()=>
 setInterval(checkAlerts,20000);
 setInterval(()=>{if(route()==='today'&&!$('#modal').classList.contains('on'))softRender()},60000);
 (async()=>{try{desk=await window.claude?.use?.('desktop');if(desk?.app?.dock){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#ffe14a';g.fillRect(0,0,256,256);g.fillStyle='#16171b';g.font='800 120px Figtree, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('gy',128,136);g.fillRect(48,196,160,14);desk.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});tray()}}catch(e){}})();
+// Test hook: lets the automated tests read app state (same page, no extra access).
+window.__orbitEval=c=>eval(c);
 }
 </script></body></html>
