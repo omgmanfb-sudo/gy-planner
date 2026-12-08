@@ -8,8 +8,9 @@ const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 let browser;
 // Boot a fresh app profile. data: sections to put in localStorage; now: ISO local time for the fixed clock.
-async function boot({ data, now = '2026-12-07T09:00:00', extra = {}, init } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Singapore' });
+async function boot({ data, now = '2026-12-07T09:00:00', extra = {}, init, url, block } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Singapore', serviceWorkers: url ? 'allow' : 'block' });
+  if (block) await ctx.route(block, r => r.abort());
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -21,7 +22,7 @@ async function boot({ data, now = '2026-12-07T09:00:00', extra = {}, init } = {}
     for (const k in d) localStorage.setItem('gyplanner:' + k, JSON.stringify(d[k]));
     for (const k in x) localStorage.setItem(k, typeof x[k] === 'string' ? x[k] : JSON.stringify(x[k]));
   }, [data || {}, extra]);
-  await page.goto(APP);
+  await page.goto(url || APP);
   await page.waitForFunction(() => typeof window.__orbitEval === 'function', null, { timeout: 8000 }).catch(() => { throw new Error('app did not boot: ' + errors.join('; ')) });
   const ev = (code) => page.evaluate(c => { const r = window.__orbitEval(c); return r === undefined ? null : JSON.parse(JSON.stringify(r)); }, code);
   return { page, ctx, ev, errors, close: () => ctx.close() };
@@ -40,4 +41,11 @@ async function run(filter) {
   console.log(`\n${pass} passed, ${fail} failed (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   process.exitCode = fail ? 1 : 0;
 }
-module.exports = { test, boot, assert, eq, run, fixture: require('./fixture') };
+// Serve the repo root over http on a random port (for service worker tests).
+function serve() {
+  const http = require('http'); const root = path.resolve(__dirname, '..');
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f.endsWith('/')) f += 'index.html'; const p = path.join(root, f); if (!p.startsWith(root) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
+  return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}/`, close: () => srv.close() })));
+}
+module.exports = { test, boot, assert, eq, run, serve, fixture: require('./fixture') };

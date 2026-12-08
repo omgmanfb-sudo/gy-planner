@@ -1,7 +1,7 @@
 // ---------- start ----------
 if(!location.hash){const st=ui().start;if(st&&st!=='today'&&VIEWS[st])try{history.replaceState(null,'','#'+st)}catch(e){}}
 render();startSync();
-if(STANDALONE&&'serviceWorker'in navigator&&location.protocol==='https:'){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}
+if(STANDALONE&&'serviceWorker'in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}
 if(STANDALONE&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 setInterval(checkAlerts,20000);
 setInterval(()=>{if(route()==='today'&&!$('#modal').classList.contains('on'))softRender()},60000);
