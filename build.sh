@@ -8,24 +8,62 @@ V=$(tr -d '[:space:]' < src/VERSION)
 # The app's files, in load order. ORDER MATTERS: while the page loads, a file can only use
 # things defined in files above it. Add new files here.
 FILES="
-  core.js
+  logic/helpers.js
+  app/standalone.js
   data/store.js
   data/sync.js
+  data/push-source.js
+  logic/study.js
+  logic/day-plan.js
+  logic/alerts.js
+  logic/trading.js
+  logic/money.js
+  logic/theme.js
+  logic/projection.js
+  logic/recap.js
+  logic/patterns.js
+  logic/grades.js
+  logic/exams.js
+  logic/planner.js
+  logic/evidence.js
+  logic/term.js
+  logic/homework.js
+  logic/ai.js
+  app/core.js
+  data/health.js
+  data/backup.js
+  data/conflicts.js
+  data/history.js
+  data/push-alerts.js
+  data/google-sync.js
+  app/events.js
   components/toast.js
-  views1.js
   components/icons.js
   components/nav.js
-  pages/study/index.js
-  components/charts.js
-  views4.js
-  pages/trading/index.js
-  pages/trading/stats.js
-  pages/more.js
-  actions_a.js
-  data/health.js
   components/layout.js
   components/block-row.js
+  components/charts.js
+  components/modal.js
+  components/log-session.js
+  components/checkin.js
+  components/quick-add.js
+  components/projection-card.js
+  components/recap-card.js
+  components/patterns-card.js
+  components/exam-card.js
+  components/calendar-card.js
+  components/push-card.js
+  components/google-card.js
+  components/push-back.js
+  components/replan.js
+  components/week-card.js
+  components/chapter-panel.js
+  components/a11y.js
+  components/storage-warning.js
+  pages/today.js
+  components/focus-trap.js
   pages/schedule.js
+  pages/study/index.js
   pages/study/chapters.js
   pages/study/left.js
   pages/study/time.js
@@ -37,54 +75,25 @@ FILES="
   pages/gp.js
   pages/sleep.js
   pages/habits.js
+  pages/trading/index.js
   pages/trading/trades.js
   pages/trading/nightly.js
   pages/trading/learn.js
+  pages/trading/stats.js
   pages/trading/rules.js
   pages/capital.js
   pages/driving.js
   pages/settings.js
-  components/modal.js
-  pages/today.js
-  components/log-session.js
-  components/checkin.js
-  data/backup.js
-  components/quick-add.js
-  data/conflicts.js
-  ui.js
+  pages/more.js
   pages/appearance.js
-  features.js
-  components/projection-card.js
-  components/recap-card.js
-  components/patterns-card.js
-  data/history.js
-  components/exam-card.js
-  components/calendar-card.js
-  data/push-source.js
-  data/push-alerts.js
-  components/push-card.js
-  data/google-sync.js
-  components/google-card.js
-  components/push-back.js
-  features5.js
-  planner.js
-  components/replan.js
-  components/week-card.js
-  academic.js
-  components/chapter-panel.js
-  term.js
   pages/school/index.js
   pages/school/week.js
   pages/school/timetable.js
   pages/school/dates.js
   pages/school/homework.js
-  components/a11y.js
-  components/focus-trap.js
   pages/today-glance.js
-  components/storage-warning.js
-  ai.js
   pages/ai.js
-  actions_b.js
+  app/start.js
 "
 
 # Turn the server code in src/push/ into strings the Settings page can show and copy.
