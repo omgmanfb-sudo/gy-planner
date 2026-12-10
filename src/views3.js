@@ -1,4 +1,3 @@
-
 // ---------- charts ----------
 const ROS=[];
 function lineChart(el,series,o){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const pl=W<520?40:56,pr=12,pt=12,pb=26;

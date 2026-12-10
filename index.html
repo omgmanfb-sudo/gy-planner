@@ -280,108 +280,10 @@ const clockNow=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMin
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 const weekStart=s=>{const d=pYmd(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)};
 const STANDALONE=!window.claude;
-const SECS=['settings','study','sched','logs','trading','capital','misc'];
 const STAT={todo:'Not started',prog:'In progress',done:'Done',check:'Done? Please confirm'};
 const KIND={study:['Study','var(--ink)'],gp:['GP reading','#e5484d'],trade:['Trading','#0891b2'],journal:['Journal','#0e7490'],meal:['Meal','#c9a227'],routine:['Routine','#9a9ca3'],break:['Break','#b8bac0'],exercise:['Exercise','#16a34a'],sleep:['Sleep','#4b4f8a'],review:['Check-in','#d97706'],school:['School','#0f766e'],other:['Other','#7b7d85']};
 const KL={lec:'lectures',ws:'tutorial worksheet',tys:'TYS',paper:'promo paper',recap:'recap'};
 const UNIT={lec:'pages',ws:'questions',tys:'questions'};
-
-// ---------- state & storage ----------
-const S={};
-const lsGet=k=>{try{return JSON.parse(localStorage.getItem('gyplanner:'+k))}catch(e){return null}};
-// Saving never fails silently: if the device's storage is full, older undo-history copies are trimmed first (they are only copies),
-// and if it still can't save, a warning stays on screen until it can.
-let storeFull=false;
-const lsSet=(k,v)=>{const key='gyplanner:'+k,val=JSON.stringify(v);for(let i=0;i<6;i++){try{localStorage.setItem(key,val);if(storeFull){storeFull=false;try{render()}catch(e){}}return true}catch(e){
- try{const H=JSON.parse(localStorage.getItem('gyplanner:hist')||'{}');let cut=false;for(const s in H)if(H[s].length>(i<3?2:0)){H[s].splice(0,Math.max(1,Math.ceil(H[s].length/2)));cut=true}
-  if(i>=4)localStorage.removeItem('gyplanner:hist');else localStorage.setItem('gyplanner:hist',JSON.stringify(H));if(!cut&&i<4)i=3}catch(x){try{localStorage.removeItem('gyplanner:hist')}catch(y){}}}}
- if(!storeFull){storeFull=true;try{toast('This device’s storage is full, so the last change could not be saved here. Export a backup now (Settings).',12000)}catch(e){}}return false};
-for(const k of SECS){S[k]=lsGet(k)||Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])),{_u:0})}
-const sync={db:null,state:'local',writing:{},again:{},timers:{},ro:false,confirmed:false};
-function setSync(st,msg){sync.state=st;sync.msg=msg||'';document.querySelectorAll('.sync').forEach(el=>el.outerHTML=syncHtml())}
-function syncHtml(){const m={ok:['ok','Synced to your account'],busy:['busy','Saving…'],err:['err',sync.msg||'Could not save — will retry'],local:['',STANDALONE?'Saved on this device':'Saved on this device only'],wait:['busy','Connecting…']}[sync.state]||['','']; return `<span class="sync ${m[0]}"><i></i>${esc(m[1])}</span>`}
-function save(sec,norender){S[sec]._u=Date.now();lsSet(sec,S[sec]);if(!norender)render();push(sec)}
-function push(sec){if(!sync.db||sync.ro)return;clearTimeout(sync.timers[sec]);sync.timers[sec]=setTimeout(()=>write(sec),600)}
-async function write(sec){
- if(conflictOf(sec))return;
- if(sync.writing[sec]){sync.again[sec]=true;return}
- sync.writing[sec]=true;setSync('busy');
- const base=baseOf(sec);let u=S[sec]._u||Date.now();if(base!=null&&u<=base){u=base+1;S[sec]._u=u;lsSet(sec,S[sec])}
- try{await sync.db.doc('gy/'+sec).set({json:JSON.stringify(S[sec]),u,base});smSet(sec,{base:u,at:Date.now()});setSync('ok')}
- catch(e){if(e&&e.code==='conflict'){if(e.server)storeConflict(sec,e.server.json,e.server.u);setSync('err','Changes on two devices: review needed')}else if(e&&e.code==='invalid_argument'){sync.ro=true;setSync('err','Read-only here — changes stay on this device')}else if(e&&e.code==='quota_exceeded'){setSync('err','Storage full — export a backup and clear old logs')}else{setSync('err');setTimeout(()=>push(sec),4000)}}
- sync.writing[sec]=false;if(sync.again[sec]){sync.again[sec]=false;write(sec)}
-}
-// Apple Health bridge: an iPhone Shortcut reads Health and hands the app a line like
-// gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123 (by clipboard, or as ?health=1&... in the URL).
-// Queued until sync has confirmed, so a stale device copy never overwrites newer synced data.
-const HQ='gyplanner:healthq';
-const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
-// One date-time as Shortcuts may print it: ISO 8601 (2026-12-05T01:20:00+08:00), "5 Dec 2026 at 1:20 AM", "Dec 5, 2026 at 01:20", "05/12/2026, 1:20 am"
-function parseDT(t){t=String(t).trim();if(!t)return null;let y,mo,d;let m=t.match(/(\d{4})-(\d{2})-(\d{2})/);
- if(m){y=+m[1];mo=+m[2];d=+m[3]}else if(m=t.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/)){d=+m[1];mo=MON[m[2].toLowerCase()];y=+m[3]}
- else if(m=t.match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/)){mo=MON[m[1].toLowerCase()];d=+m[2];y=+m[3]}
- else if(m=t.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/)){d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000;if(mo>12){[d,mo]=[mo,d]}}
- const tm=t.replace(/^\d{4}-\d{2}-\d{2}T?/,' ').match(/(\d{1,2})[:.](\d{2})(?::(\d{2}))?\s*([ap])?\.?\s*m?/i);if(!tm)return null;let h=+tm[1];const ap=(tm[4]||'').toLowerCase();if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;
- if(!y){const n=new Date();y=n.getFullYear();mo=n.getMonth()+1;d=n.getDate()}if(!mo)return null;
- return new Date(y,mo-1,d,h,+tm[2],+(tm[3]||0))}
-const hmOf=dt=>pad(dt.getHours())+':'+pad(dt.getMinutes());
-const ymdOf=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-function parseHealth(txt){txt=String(txt||'').trim();const i=txt.search(/gyhealth:|[?&]health=/i);if(i<0)return null;let q=txt.slice(i).replace(/^gyhealth:/i,'').replace(/^[?&]/,'');
- // Split into key=value parts; a value may run over several lines (a list from Shortcuts)
- const F={};const re=/(?:^|[&\n\r]|\s)(date|bed|wake|asleep|steps|rhr|start|end|value|health)\s*=/gi;let mm,last=null,pos=0;const parts=[];
- while((mm=re.exec(q))){if(last)parts.push([last,q.slice(pos,mm.index)]);last=mm[1].toLowerCase();pos=re.lastIndex}if(last)parts.push([last,q.slice(pos)]);
- for(const[k,v]of parts)F[k]=(F[k]?F[k]+'\n':'')+decodeURIComponent(v.replace(/\+/g,' ')).trim();
- const r={};const hm=v=>{const m=String(v||'').match(/(\d{1,2})[:.](\d{2})\s*([ap])?/i);if(!m)return'';let h=+m[1];const ap=(m[3]||'').toLowerCase();if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;return pad(h)+':'+m[2]};
- // Raw sleep samples: start/end lists. Merge overlaps (Watch + iPhone both record) and sum.
- if(F.start&&!/\d{1,2}[:.]\d{2}/.test(F.start)&&/\d{4}-\d{2}-\d{2}|\d{4}/.test(F.start))r._dateOnly=true;
- if(F.start&&F.end){const S0=F.start.split(/\n|,(?=\s*\d{4}-)/).map(parseDT),E0=F.end.split(/\n|,(?=\s*\d{4}-)/).map(parseDT);const iv=[];
-  const V0=F.value?F.value.split('\n').map(v=>v.trim().toLowerCase()):[];const cls=v=>!v?'?':/awake/.test(v)?'awake':/in ?bed/.test(v)?'bed':'asleep';
-  const all=[];for(let j=0;j<Math.min(S0.length,E0.length);j++)if(S0[j]&&E0[j]&&E0[j]>S0[j]&&E0[j]-S0[j]<16*3600e3)all.push([+S0[j],+E0[j],cls(V0[j])]);
-  // Prefer real sleep stages; an iPhone without a Watch only records In Bed, so fall back to that
-  const pick=all.some(x=>x[2]==='asleep'||x[2]==='?')?all.filter(x=>x[2]==='asleep'||x[2]==='?'):all.filter(x=>x[2]==='bed');
-  for(const x of pick)iv.push([x[0],x[1]]);r._n=all.length;
-  if(iv.length){iv.sort((x,y)=>x[0]-y[0]);// keep the main night: the last block of samples with gaps under 3 h
-   let blocks=[[iv[0]]];for(const x of iv.slice(1)){const bl=blocks[blocks.length-1];const endMax=Math.max(...bl.map(z=>z[1]));if(x[0]-endMax>3*3600e3)blocks.push([x]);else bl.push(x)}
-   const night=blocks.reduce((best,bl)=>{const len=Math.max(...bl.map(z=>z[1]))-bl[0][0];return!best||len>best.len?{bl,len}:best},null).bl;
-   let tot=0,cs=null,ce=null;for(const[a0,b0]of night){if(cs==null){cs=a0;ce=b0}else if(a0<=ce)ce=Math.max(ce,b0);else{tot+=ce-cs;cs=a0;ce=b0}}tot+=ce-cs;
-   const st=new Date(night[0][0]),en=new Date(Math.max(...night.map(z=>z[1])));if(en-st>=2*3600e3){r.bed=hmOf(st);r.wake=hmOf(en);r.asleep=Math.round(tot/60000);r.date=ymdOf(en)}}r._sleepTried=true}
- const date=(F.date||'').match(/\d{4}-\d{2}-\d{2}/);if(!r.date)r.date=date?date[0]:(F.date&&parseDT(F.date+' 00:00')?ymdOf(parseDT(F.date+' 00:00')):today());
- if(!r.bed&&hm(F.bed))r.bed=hm(F.bed);if(!r.wake&&hm(F.wake))r.wake=hm(F.wake);
- if(r.asleep==null&&F.asleep){const a=parseFloat(String(F.asleep).replace(',','.'));if(a>0)r.asleep=Math.round(a>1440?a/60:a<=24?a*60:a)}
- if(F.steps!=null){const st=parseInt(String(F.steps).split('\n')[0].replace(/[^\d]/g,''));if(!isNaN(st))r.steps=st}
- const hr=parseInt(F.rhr);if(hr>20&&hr<200)r.rhr=hr;
- r._raw=txt.slice(0,600);return(r.bed||r.wake||r.asleep||r.steps!=null)?r:null}
-function queueHealth(r){const q=lsGet('healthq')||[];r=Object.fromEntries(Object.entries(r).filter(([k])=>k[0]!=='_'));q.push(r);lsSet('healthq',q)}
-function applyHealth(){const q=lsGet('healthq');if(!q||!q.length)return 0;for(const r of q){let x=S.logs.sleep.find(s=>s.date===r.date);if(!x){x={date:r.date};S.logs.sleep.push(x)}for(const k of['bed','wake','asleep','steps','rhr'])if(r[k]!=null&&r[k]!=='')x[k]=r[k];x.src='health'}
- localStorage.removeItem(HQ);save('logs');toast(q.length>1?`Added ${q.length} days from Apple Health`:'Added from Apple Health');return q.length}
-(function(){const r=parseHealth(location.search);if(r){queueHealth(r);try{history.replaceState(null,'',location.pathname+'#sleep')}catch(e){}}})();
-async function startSync(){
- setSync('wait');
- let db=null;try{db=window.PLANNER_DB?await window.PLANNER_DB():await window.claude?.use?.('db')}catch(e){console.warn(e)}
- if(!db){setSync('local');applyHealth();return}
- sync.db=db;window.PLANNER_DB_ON=true;
- const timer=setTimeout(()=>{if(!sync.confirmed)setSync('err',(window.PlannerSB&&PlannerSB.diag.pullError)?'Sync error: '+PlannerSB.diag.pullError:'Can’t reach your synced data yet — showing this device’s copy')},10000);
- db.collection('gy').onSnapshot(snap=>{
-  let changed=false;const seen=new Set();
-  for(const d of snap.docs){
-   if(!SECS.includes(d.id))continue;seen.add(d.id);
-   if(d.metadata.hasPendingWrites)continue;
-   const v=d.data()||{};const u=v.u||0,sec=d.id,base=baseOf(sec),lu=S[sec]._u||0,live=!snap.metadata.fromCache;
-   const apply=()=>{try{S[sec]=migrate(sec,JSON.parse(v.json));S[sec]._u=u;lsSet(sec,S[sec]);smSet(sec,{base:u});changed=true}catch(e){}};
-   if(base==null){ // first sync on this device: newest wins, but keep a copy of what gets replaced
-    if(u>lu){if(lu>1)keepCopy(sec,S[sec],'before first sync');apply()}else if(live){smSet(sec,{base:u});if(u<lu)push(sec)}}
-   else if(u===base){if(isDirty(sec)&&live)push(sec)}
-   else if(!isDirty(sec))apply(); // cloud moved on and this device has nothing unsent
-   else if(live)storeConflict(sec,v.json,u); // both changed: keep both, ask
-  }
-  if(!snap.metadata.fromCache){
-   if(!sync.confirmed){sync.confirmed=true;clearTimeout(timer);for(const k of SECS)if(!seen.has(k)){if(!S[k]._u)S[k]._u=1;push(k)}setTimeout(applyHealth,0)}
-   if(sync.state==='wait'||sync.state==='err')setSync('ok');
-  }
-  if(changed)softRender();
- },e=>{clearTimeout(timer);setSync('err',e&&e.code==='revoked'?'Sync stopped — changes stay on this device':'Sync unavailable — changes stay on this device')});
-}
-function migrate(sec,v){const d=DEFAULTS[sec];if(d&&typeof d==='object')for(const k in d)if(!(k in v))v[k]=JSON.parse(JSON.stringify(d[k]));return v}
 let deferred=false;
 function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest('#main,#mbox')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){deferred=true;return}render()}
 document.addEventListener('focusout',()=>{if(deferred)setTimeout(()=>{const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){deferred=false;render()}},50)});
@@ -503,6 +405,243 @@ function checkAlerts(){
 async function tray(){try{if(!desk?.tray||await desk.permissions.state('menu-bar')!=='granted')return;const n=nextBlock();await desk.tray.set({title:n?(fT(n.start)+' '+n.title).slice(0,30):'Planner',toolTip:n?('Next: '+n.title).slice(0,100):'',click:()=>desk.window.show()})}catch(e){}}
 function curBlock(){const d=today(),nm=nowMin();return dayBlocks(d).find(b=>{const s=tmin(b.start);return nm>=s&&nm<s+dur(b.start,b.end)})}
 function nextBlock(){const d=today(),nm=nowMin();return dayBlocks(d).find(b=>tmin(b.start)>nm)}
+
+// Loads every section of your data from this device when the app opens, and saves it again after each change.
+
+const SECS = ['settings', 'study', 'sched', 'logs', 'trading', 'capital', 'misc'];
+
+// ---------- state & storage ----------
+const S = {};
+const lsGet = k => {
+  try {
+    return JSON.parse(localStorage.getItem('gyplanner:' + k));
+  } catch (e) {
+    return null;
+  }
+};
+// Saving never fails silently: if the device's storage is full, older undo-history copies are trimmed first (they are only copies),
+// and if it still can't save, a warning stays on screen until it can.
+let storeFull = false;
+const lsSet = (k, v) => {
+  const key = 'gyplanner:' + k,
+    val = JSON.stringify(v);
+  for (let i = 0; i < 6; i++) {
+    try {
+      localStorage.setItem(key, val);
+      if (storeFull) {
+        storeFull = false;
+        try {
+          render();
+        } catch (e) {}
+      }
+      return true;
+    } catch (e) {
+      try {
+        const H = JSON.parse(localStorage.getItem('gyplanner:hist') || '{}');
+        let cut = false;
+        for (const s in H)
+          if (H[s].length > (i < 3 ? 2 : 0)) {
+            H[s].splice(0, Math.max(1, Math.ceil(H[s].length / 2)));
+            cut = true;
+          }
+        if (i >= 4) localStorage.removeItem('gyplanner:hist');
+        else localStorage.setItem('gyplanner:hist', JSON.stringify(H));
+        if (!cut && i < 4) i = 3;
+      } catch (x) {
+        try {
+          localStorage.removeItem('gyplanner:hist');
+        } catch (y) {}
+      }
+    }
+  }
+  if (!storeFull) {
+    storeFull = true;
+    try {
+      toast(
+        'This device’s storage is full, so the last change could not be saved here. Export a backup now (Settings).',
+        12000,
+      );
+    } catch (e) {}
+  }
+  return false;
+};
+for (const k of SECS) {
+  S[k] = lsGet(k) || Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])), { _u: 0 });
+}
+function save(sec, norender) {
+  S[sec]._u = Date.now();
+  lsSet(sec, S[sec]);
+  if (!norender) render();
+  push(sec);
+}
+function push(sec) {
+  if (!sync.db || sync.ro) return;
+  clearTimeout(sync.timers[sec]);
+  sync.timers[sec] = setTimeout(() => write(sec), 600);
+}
+async function write(sec) {
+  if (conflictOf(sec)) return;
+  if (sync.writing[sec]) {
+    sync.again[sec] = true;
+    return;
+  }
+  sync.writing[sec] = true;
+  setSync('busy');
+  const base = baseOf(sec);
+  let u = S[sec]._u || Date.now();
+  if (base != null && u <= base) {
+    u = base + 1;
+    S[sec]._u = u;
+    lsSet(sec, S[sec]);
+  }
+  try {
+    await sync.db.doc('gy/' + sec).set({ json: JSON.stringify(S[sec]), u, base });
+    smSet(sec, { base: u, at: Date.now() });
+    setSync('ok');
+  } catch (e) {
+    if (e && e.code === 'conflict') {
+      if (e.server) storeConflict(sec, e.server.json, e.server.u);
+      setSync('err', 'Changes on two devices: review needed');
+    } else if (e && e.code === 'invalid_argument') {
+      sync.ro = true;
+      setSync('err', 'Read-only here — changes stay on this device');
+    } else if (e && e.code === 'quota_exceeded') {
+      setSync('err', 'Storage full — export a backup and clear old logs');
+    } else {
+      setSync('err');
+      setTimeout(() => push(sec), 4000);
+    }
+  }
+  sync.writing[sec] = false;
+  if (sync.again[sec]) {
+    sync.again[sec] = false;
+    write(sec);
+  }
+}
+function migrate(sec, v) {
+  const d = DEFAULTS[sec];
+  if (d && typeof d === 'object')
+    for (const k in d) if (!(k in v)) v[k] = JSON.parse(JSON.stringify(d[k]));
+  return v;
+}
+
+// Keeps your data in step between devices through your own Supabase project.
+
+const sync = {
+  db: null,
+  state: 'local',
+  writing: {},
+  again: {},
+  timers: {},
+  ro: false,
+  confirmed: false,
+};
+function setSync(st, msg) {
+  sync.state = st;
+  sync.msg = msg || '';
+  document.querySelectorAll('.sync').forEach(el => (el.outerHTML = syncHtml()));
+}
+function syncHtml() {
+  const m = {
+    ok: ['ok', 'Synced to your account'],
+    busy: ['busy', 'Saving…'],
+    err: ['err', sync.msg || 'Could not save — will retry'],
+    local: ['', STANDALONE ? 'Saved on this device' : 'Saved on this device only'],
+    wait: ['busy', 'Connecting…'],
+  }[sync.state] || ['', ''];
+  return `<span class="sync ${m[0]}"><i></i>${esc(m[1])}</span>`;
+}
+async function startSync() {
+  setSync('wait');
+  let db = null;
+  try {
+    db = window.PLANNER_DB ? await window.PLANNER_DB() : await window.claude?.use?.('db');
+  } catch (e) {
+    console.warn(e);
+  }
+  if (!db) {
+    setSync('local');
+    applyHealth();
+    return;
+  }
+  sync.db = db;
+  window.PLANNER_DB_ON = true;
+  const timer = setTimeout(() => {
+    if (!sync.confirmed)
+      setSync(
+        'err',
+        window.PlannerSB && PlannerSB.diag.pullError
+          ? 'Sync error: ' + PlannerSB.diag.pullError
+          : 'Can’t reach your synced data yet — showing this device’s copy',
+      );
+  }, 10000);
+  db.collection('gy').onSnapshot(
+    snap => {
+      let changed = false;
+      const seen = new Set();
+      for (const d of snap.docs) {
+        if (!SECS.includes(d.id)) continue;
+        seen.add(d.id);
+        if (d.metadata.hasPendingWrites) continue;
+        const v = d.data() || {};
+        const u = v.u || 0,
+          sec = d.id,
+          base = baseOf(sec),
+          lu = S[sec]._u || 0,
+          live = !snap.metadata.fromCache;
+        const apply = () => {
+          try {
+            S[sec] = migrate(sec, JSON.parse(v.json));
+            S[sec]._u = u;
+            lsSet(sec, S[sec]);
+            smSet(sec, { base: u });
+            changed = true;
+          } catch (e) {}
+        };
+        if (base == null) {
+          // first sync on this device: newest wins, but keep a copy of what gets replaced
+          if (u > lu) {
+            if (lu > 1) keepCopy(sec, S[sec], 'before first sync');
+            apply();
+          } else if (live) {
+            smSet(sec, { base: u });
+            if (u < lu) push(sec);
+          }
+        } else if (u === base) {
+          if (isDirty(sec) && live) push(sec);
+        } else if (!isDirty(sec))
+          apply(); // cloud moved on and this device has nothing unsent
+        else if (live) storeConflict(sec, v.json, u); // both changed: keep both, ask
+      }
+      if (!snap.metadata.fromCache) {
+        if (!sync.confirmed) {
+          sync.confirmed = true;
+          clearTimeout(timer);
+          for (const k of SECS)
+            if (!seen.has(k)) {
+              if (!S[k]._u) S[k]._u = 1;
+              push(k);
+            }
+          setTimeout(applyHealth, 0);
+        }
+        if (sync.state === 'wait' || sync.state === 'err') setSync('ok');
+      }
+      if (changed) softRender();
+    },
+    e => {
+      clearTimeout(timer);
+      setSync(
+        'err',
+        e && e.code === 'revoked'
+          ? 'Sync stopped — changes stay on this device'
+          : 'Sync unavailable — changes stay on this device',
+      );
+    },
+  );
+}
+window.addEventListener('plannersync', () => {
+  if (route() === 'settings' && !document.activeElement?.closest?.('#main input')) MOUNT.settings();
+});
 
 const VIEWS={},MOUNT={};
 const ORBIT_ICON='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="h4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24203f"/><stop offset="1" stop-color="#110f22"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#h4)"/><ellipse cx="256" cy="256" rx="170" ry="80" fill="none" stroke="#a9b4ff" stroke-width="16" transform="rotate(-24 256 256)"/><circle cx="256" cy="256" r="62" fill="#f3efe6"/><circle cx="398" cy="196" r="24" fill="#ffe14a"/></svg>`);
@@ -938,30 +1077,9 @@ ACT.chMove=ds=>{const sub=subj(ds.s);const a=sub.chapters.slice();const i=a.find
 ACT.subjDelAsk=ds=>{const sub=subj(ds.s);openModal(`<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`)};
 ACT.subjDel=ds=>{const sub=subj(ds.s);chRenum(sub,[]);S.study.subjects=S.study.subjects.filter(x=>x.id!==ds.s);save('study');closeModal();toast('Subject removed')};
 ACT.chFilt=ds=>{chFilter=ds.v;localStorage.setItem('gyplanner:chf',ds.v);render()};
-ACT.healthPaste=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
- const r=parseHealth(t);if(r){healthPreview(r);return}
- openModal(`<h2>Paste from Apple Health</h2><p class="small">Paste the line your Health shortcut copied (it starts with <b>gyhealth:</b>).</p><form data-form="healthText" class="grid" style="gap:8px"><textarea name="t" rows="3" placeholder="gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123"></textarea><button class="btn pri">Add</button></form>`)};
-FORM.healthText=o=>{const r=parseHealth(o.t);if(!r){toast(/\[[A-Za-z ]+\]/.test(o.t)?'The shortcut copied [names] instead of values. Insert them as variable tokens (see Set up)':'That doesn’t look like a Health line. It should start with gyhealth:',6000);return}healthPreview(r)};
-let healthPending=null;
-function healthPreview(r){healthPending=r;openModal(`<h2>From Apple Health</h2><table><tbody><tr><td>Morning of</td><td class="b">${fD(r.date)}</td></tr>${r.bed?`<tr><td>Fell asleep</td><td class="b">${fT(r.bed)}</td></tr>`:''}${r.wake?`<tr><td>Woke up</td><td class="b">${fT(r.wake)}</td></tr>`:''}${r.asleep?`<tr><td>Time asleep</td><td class="b">${fM(r.asleep)}</td></tr>`:''}${r.steps!=null?`<tr><td>Steps</td><td class="b">${Number(r.steps).toLocaleString()}</td></tr>`:''}</tbody></table>${!r.bed&&!r.wake?`<div class="card flat small" style="margin-top:10px"><b>No sleep found.</b> ${r._dateOnly?`The sleep dates came through <b>without times</b>. In the Text action, tap the Start Date token → Date Format ISO 8601 → turn on <b>Include ISO 8601 Time</b> (same for End Date), or choose Custom <code>yyyy-MM-dd HH:mm</code>.`:r._sleepTried?`The shortcut sent ${r._n||0} date pairs but none looked like a night’s sleep, so the Start/End Date tokens are probably reading the <i>Steps</i> samples. In Set up, see “Fix: only steps show”.`:'The pasted text has no start= / end= lines with dates.'} What the app received:<pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0;max-height:140px;overflow:auto">${esc(r._raw||'')}</pre></div>`:''}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="healthSave">Save</button></div>`)}
-ACT.healthSave=()=>{const r=healthPending;if(!r)return;healthPending=null;queueHealth(r);closeModal();if(!sync.db||sync.confirmed)applyHealth();else toast('Saved. It will be added once sync has loaded');render()};
-ACT.healthHelp=()=>openModal(`<h2>Connect Apple Health</h2><p class="small">Web apps can’t read Apple Health directly, so a short Shortcut on your iPhone copies last night’s sleep and today’s steps, and the planner does the maths. It needs just 5 actions:</p>
-<ol class="small" style="padding-left:18px;line-height:1.65">
-<li><b>Find Health Samples</b> where Type is <i>Steps</i>, Start Date <i>is today</i>.</li>
-<li><b>Calculate Statistics</b> → <i>Sum</i> of the Steps samples.</li>
-<li><b>Find Health Samples</b> where Type is <i>Sleep</i>, Start Date <i>is in the last 1 day</i>, Sort by <i>Start Date</i>, Oldest First. No Value filters: the app sorts out asleep, awake and in-bed itself. Keep this action <b>directly above Text</b>, so its samples are the ones the Text reads.</li>
-<li><b>Text</b>. Type the words below, but each <span class="pill">blue part</span> must be a <b>variable token</b>, not typed text: put the cursor there, tap <b>Health Samples</b> (from step 1) in the bar above the keyboard, then tap the inserted token and pick <i>Start Date</i> (or <i>End Date</i>), Date Format <i>ISO 8601</i>, and turn on <b>Include ISO 8601 Time</b>.
-<div style="margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px;line-height:1.8">gyhealth:<br>start=<span class="pill">Health Samples · Start Date</span><br>end=<span class="pill">Health Samples · End Date</span><br>value=<span class="pill">Health Samples · Value</span><br>steps=<span class="pill">Statistics Result</span></div></li>
-<li><b>Copy to Clipboard</b> → Text.</li>
-</ol>
-<p class="small">Test it: run the shortcut, then tap <b>Paste from Apple Health</b>. The planner shows you what it read before saving. If you see words like “[Bed]” or “Health Samples” in the pasted text, that part was typed instead of inserted as a variable.</p>
-<p class="small"><b>Fix: only steps show.</b> Shortcuts links each token to one action. If you tap the <i>Start Date</i> token and the Steps action lights up, delete the token and insert it again while the Sleep action is the one just above Text. (Or long-press the token → <i>Select Variable</i> → tap the Sleep action.) Also: without an Apple Watch, iPhone only records <i>In Bed</i> time from your Sleep schedule; that’s why there are no Value filters now.</p>
-<p class="small">Make it automatic: Shortcuts → <b>Automation</b> → <b>+</b> → <i>Alarm is stopped</i> (or a time like 8:00am) → <i>Run Immediately</i> → your shortcut. Steps “today” are small in the morning, so add a second automation at 11pm if you want full-day steps (it updates the same day).</p>
-<p class="small mute">Health data goes only into your planner and your own Supabase project.</p>`);
 ACT.closeModal=()=>closeModal();
 ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};
 ACT.notifPerm=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications were not allowed');render()}catch(e){toast('Not supported in this browser')}};
-ACT.importClick=()=>{const i=document.getElementById('impFile');if(i)i.click()};
 ACT.startBlank=()=>{S.study.subjects.push({id:'s'+uid(),name:'New subject',code:'',color:'#2f6bff',low:false,chapters:[]});save('study');location.hash='settings'};
 ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
  <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
@@ -971,18 +1089,9 @@ ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px"
 ACT.qaErr=()=>{tabs.study='errors';closeModal();if(route()==='study')render()};
 FORM.qa=o=>{if(o.t==='todo')S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',done:false}),save('misc');else if(o.t==='left')S.misc.leftovers.push({id:'l'+uid(),text:o.text,date:today(),done:false}),save('misc');else S.sched.events.push({id:'e'+uid(),date:o.due||today(),start:o.time,end:o.time,title:o.text,kind:'other'}),save('sched');closeModal();toast('Added')};
 ACT.syncNow=async()=>{if(!sync.db){toast('Sync isn\u2019t connected yet — reloading');setTimeout(()=>location.reload(),500);return}for(const k of SECS){S[k]._u=S[k]._u||Date.now();await write(k)}toast(sync.state==='ok'?'Uploaded. Other devices update within a minute (or reopen them).':'Upload had a problem — see the status lines');render()};
-window.addEventListener('plannersync',()=>{if(route()==='settings'&&!document.activeElement?.closest?.('#main input'))MOUNT.settings()});
 ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
 ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
 ACT.deskInstall=async()=>{try{const d=await window.claude.use('desktop');const s=await d.install.state();await(s==='installed'?d.install.open():d.install.request())}catch(e){toast('Install not available here')}};
-ACT.export=async()=>{const data=backupJSON();const fn='orbit-backup-'+today()+'.json';
- if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);lsSet('lastBackup',Date.now());toast('Backup downloaded');render();return}
- let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
- if(dl){try{await dl.save({filename:fn,data});toast('Backup saved');return}catch(e){}}
- openModal(`<h2>Backup</h2><p class="small mute">Copy this text and keep it somewhere safe (Notes, Drive). Paste it into Import to restore.</p><textarea id="bk" style="min-height:220px" readonly>${esc(data)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="copyBk">Copy</button><button class="btn" data-act="modalClose">Close</button></div>`)};
-ACT.copyBk=async()=>{try{await navigator.clipboard.writeText($('#bk').value);toast('Copied')}catch(e){$('#bk').select();toast('Select all and copy')}};
-ACT.resetAsk=()=>openModal(`<h2>Reset all data?</h2><p>This replaces everything on every device with the starting data. It can't be undone unless you have a backup.</p><div class="row"><button class="btn danger" data-act="resetDo">Yes, reset</button><button class="btn" data-act="modalClose">Cancel</button></div>`);
-ACT.resetDo=()=>{for(const k of SECS){S[k]=clone(DEFAULTS[k]);save(k,1)}closeModal();render();toast('Reset done')};
 
 CHG.pickDate=el=>{if(el.value){viewDate=el.value;render()}};
 CHG.blk=el=>{const ds=el.dataset;const r=dayOv(ds.d);const b=r.blocks.find(x=>x.id===ds.b);if(!b)return;b[ds.f]=el.value;save('sched',ds.f==='title')};
@@ -1040,91 +1149,683 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(el&&CHG[el.dataset.ch])CHG[el.dataset.ch](el)});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const o=Object.fromEntries(new FormData(f).entries());o._btn=e.submitter?.value||'';const fn=FORM[f.dataset.form];if(fn)fn(o,f)});
 
-// ---------- Data safety: backups, validated import, sync conflict protection ----------
-const SCHEMA_VERSION=2;
-// Sync bookkeeping per section (this device only): base = the server version this device last saw or wrote.
-const SM_KEY='gyplanner:syncmeta';
-const smGet=()=>{try{return JSON.parse(localStorage.getItem(SM_KEY))||{}}catch(e){return{}}};
-const smSet=(sec,o)=>{const m=smGet();m[sec]=Object.assign(m[sec]||{},o);try{localStorage.setItem(SM_KEY,JSON.stringify(m))}catch(e){}};
-const baseOf=sec=>smGet()[sec]?.base;
-// A section has unsent local edits when its local version differs from the server version it was based on.
-const isDirty=sec=>{const b=baseOf(sec);return b!=null&&(S[sec]._u||0)!==b};
-const pendingSecs=()=>SECS.filter(isDirty);
-const CF_KEY=sec=>'gyplanner:conflict:'+sec;
-const conflictOf=sec=>{try{return JSON.parse(localStorage.getItem(CF_KEY(sec)))}catch(e){return null}};
-const conflictSecs=()=>SECS.filter(s=>conflictOf(s));
-function keepCopy(sec,obj,label){ // a copy in local history before anything replaces a version
- try{const H=histGet();(H[sec]=H[sec]||[]).push({t:Date.now(),j:JSON.stringify(obj),why:label||''});localStorage.setItem(HK,JSON.stringify(H))}catch(e){}}
-function storeConflict(sec,json,u){
- if(conflictOf(sec)?.u===u)return;
- try{localStorage.setItem(CF_KEY(sec),JSON.stringify({u,json,at:Date.now()}))}catch(e){}
- try{keepCopy(sec,JSON.parse(json),'other device')}catch(e){}
- setTimeout(()=>{try{render()}catch(e){}},0)}
-// Merge two versions of a section without losing records: lists of records with ids are combined (this device wins
-// on the same id), keyed maps are combined (this device wins on the same key), plain values keep this device's.
-function mergeSection(mine,theirs){
- const isRecList=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object'&&x.id!=null);
- const m=(a,b,depth)=>{
-  if(Array.isArray(a)&&Array.isArray(b)){if((isRecList(a)||!a.length)&&(isRecList(b)||!b.length)&&(a.length||b.length)&&[...a,...b].every(x=>x&&typeof x==='object'&&x.id!=null)){
-    const ids=new Set(a.map(x=>String(x.id)));const byId=Object.fromEntries(b.map(x=>[String(x.id),x]));
-    return a.map(x=>byId[String(x.id)]&&depth<4?m(x,byId[String(x.id)],depth+1):x).concat(b.filter(x=>!ids.has(String(x.id))))}
-   return a}
-  if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){const o={...a};for(const k in b){if(!(k in a))o[k]=b[k];else if(depth<4)o[k]=m(a[k],b[k],depth+1)}return o}
-  return a===undefined?b:a};
- return m(mine,theirs,0)}
-function resolveConflict(sec,how){
- const c=conflictOf(sec);if(!c)return;let theirs;try{theirs=JSON.parse(c.json)}catch(e){localStorage.removeItem(CF_KEY(sec));return}
- keepCopy(sec,S[sec],'this device before resolving');
- localStorage.removeItem(CF_KEY(sec));
- if(how==='theirs'){S[sec]=migrate(sec,theirs);S[sec]._u=c.u;lsSet(sec,S[sec]);smSet(sec,{base:c.u});render();toast('Using the other device’s version');return}
- if(how==='merge'){const keepU=S[sec]._u;S[sec]=migrate(sec,mergeSection(S[sec],theirs));S[sec]._u=keepU}
- smSet(sec,{base:c.u}); // we now build on the server's version, so the next upload is accepted
- save(sec);toast(how==='merge'?'Combined both versions':'Keeping this device’s version')}
-const SEC_NAME={settings:'Settings',study:'Revision',sched:'Schedule',logs:'Logs',trading:'Trading',capital:'Capital',misc:'To-dos and other'};
-function conflictBanner(){const cs=conflictSecs();if(!cs.length)return '';
- return `<div class="card" role="alert" style="border-color:var(--warn);margin-bottom:16px"><div class="row"><span class="b" style="flex:1">${cs.map(s=>SEC_NAME[s]).join(', ')} changed on another device while this one had unsent changes. Nothing has been overwritten.</span><button class="btn sm hi" data-act="cfOpen" data-s="${cs[0]}">Review</button></div></div>`}
-function summarise(o){if(!o||typeof o!=='object')return '';const parts=[];for(const k in o){if(k[0]==='_')continue;const v=o[k];if(Array.isArray(v))parts.push(`${v.length} ${k}`);else if(v&&typeof v==='object'&&!Array.isArray(v)){const n=Object.keys(v).length;if(n>3)parts.push(`${n} ${k}`)}}return parts.slice(0,6).join(' · ')}
-ACT.cfOpen=ds=>{const sec=ds.s,c=conflictOf(sec);if(!c)return;let theirs={};try{theirs=JSON.parse(c.json)}catch(e){}
- const t=x=>x?new Date(x).toLocaleString('en-SG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'unknown';
- openModal(`<h2>Two versions of ${esc(SEC_NAME[sec])}</h2><p class="small">This device has changes that weren’t uploaded yet, and another device uploaded different changes. Both versions are kept in Settings → Undo and history whatever you choose.</p>
- <div class="grid g2" style="gap:8px"><div class="card"><div class="b">This device</div><div class="small mute">Last change ${esc(t(S[sec]._u))}</div><div class="small">${esc(summarise(S[sec]))}</div></div><div class="card"><div class="b">Other device</div><div class="small mute">Uploaded ${esc(t(c.u))}</div><div class="small">${esc(summarise(theirs))}</div></div></div>
- <div class="grid" style="gap:8px;margin-top:12px"><button class="btn pri" data-act="cfDo" data-s="${sec}" data-h="merge">Combine both (recommended)</button><p class="small mute" style="margin:0">Keeps every record from both. Where the same item was edited on both, this device’s edit wins. Items deleted on one device may come back.</p>
- <button class="btn" data-act="cfDo" data-s="${sec}" data-h="mine">Keep this device’s version</button><button class="btn" data-act="cfDo" data-s="${sec}" data-h="theirs">Use the other device’s version</button></div>`)};
-ACT.cfDo=ds=>{closeModal();resolveConflict(ds.s,ds.h);const next=conflictSecs()[0];if(next)setTimeout(()=>ACT.cfOpen({s:next}),300)};
+// Apple Health import: reads sleep and steps pasted from the iPhone Shortcut and saves them to the sleep log.
+
+// Apple Health bridge: an iPhone Shortcut reads Health and hands the app a line like
+// gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123 (by clipboard, or as ?health=1&... in the URL).
+// Queued until sync has confirmed, so a stale device copy never overwrites newer synced data.
+const HQ = 'gyplanner:healthq';
+const MON = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+// One date-time as Shortcuts may print it: ISO 8601 (2026-12-05T01:20:00+08:00), "5 Dec 2026 at 1:20 AM", "Dec 5, 2026 at 01:20", "05/12/2026, 1:20 am"
+function parseDT(t) {
+  t = String(t).trim();
+  if (!t) return null;
+  let y, mo, d;
+  let m = t.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    y = +m[1];
+    mo = +m[2];
+    d = +m[3];
+  } else if ((m = t.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/))) {
+    d = +m[1];
+    mo = MON[m[2].toLowerCase()];
+    y = +m[3];
+  } else if ((m = t.match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/))) {
+    mo = MON[m[1].toLowerCase()];
+    d = +m[2];
+    y = +m[3];
+  } else if ((m = t.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/))) {
+    d = +m[1];
+    mo = +m[2];
+    y = +m[3];
+    if (y < 100) y += 2000;
+    if (mo > 12) {
+      [d, mo] = [mo, d];
+    }
+  }
+  const tm = t
+    .replace(/^\d{4}-\d{2}-\d{2}T?/, ' ')
+    .match(/(\d{1,2})[:.](\d{2})(?::(\d{2}))?\s*([ap])?\.?\s*m?/i);
+  if (!tm) return null;
+  let h = +tm[1];
+  const ap = (tm[4] || '').toLowerCase();
+  if (ap === 'p' && h < 12) h += 12;
+  if (ap === 'a' && h === 12) h = 0;
+  if (!y) {
+    const n = new Date();
+    y = n.getFullYear();
+    mo = n.getMonth() + 1;
+    d = n.getDate();
+  }
+  if (!mo) return null;
+  return new Date(y, mo - 1, d, h, +tm[2], +(tm[3] || 0));
+}
+const hmOf = dt => pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+const ymdOf = dt => dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+function parseHealth(txt) {
+  txt = String(txt || '').trim();
+  const i = txt.search(/gyhealth:|[?&]health=/i);
+  if (i < 0) return null;
+  let q = txt
+    .slice(i)
+    .replace(/^gyhealth:/i, '')
+    .replace(/^[?&]/, '');
+  // Split into key=value parts; a value may run over several lines (a list from Shortcuts)
+  const F = {};
+  const re = /(?:^|[&\n\r]|\s)(date|bed|wake|asleep|steps|rhr|start|end|value|health)\s*=/gi;
+  let mm,
+    last = null,
+    pos = 0;
+  const parts = [];
+  while ((mm = re.exec(q))) {
+    if (last) parts.push([last, q.slice(pos, mm.index)]);
+    last = mm[1].toLowerCase();
+    pos = re.lastIndex;
+  }
+  if (last) parts.push([last, q.slice(pos)]);
+  for (const [k, v] of parts)
+    F[k] = (F[k] ? F[k] + '\n' : '') + decodeURIComponent(v.replace(/\+/g, ' ')).trim();
+  const r = {};
+  const hm = v => {
+    const m = String(v || '').match(/(\d{1,2})[:.](\d{2})\s*([ap])?/i);
+    if (!m) return '';
+    let h = +m[1];
+    const ap = (m[3] || '').toLowerCase();
+    if (ap === 'p' && h < 12) h += 12;
+    if (ap === 'a' && h === 12) h = 0;
+    return pad(h) + ':' + m[2];
+  };
+  // Raw sleep samples: start/end lists. Merge overlaps (Watch + iPhone both record) and sum.
+  if (F.start && !/\d{1,2}[:.]\d{2}/.test(F.start) && /\d{4}-\d{2}-\d{2}|\d{4}/.test(F.start))
+    r._dateOnly = true;
+  if (F.start && F.end) {
+    const S0 = F.start.split(/\n|,(?=\s*\d{4}-)/).map(parseDT),
+      E0 = F.end.split(/\n|,(?=\s*\d{4}-)/).map(parseDT);
+    const iv = [];
+    const V0 = F.value ? F.value.split('\n').map(v => v.trim().toLowerCase()) : [];
+    const cls = v => (!v ? '?' : /awake/.test(v) ? 'awake' : /in ?bed/.test(v) ? 'bed' : 'asleep');
+    const all = [];
+    for (let j = 0; j < Math.min(S0.length, E0.length); j++)
+      if (S0[j] && E0[j] && E0[j] > S0[j] && E0[j] - S0[j] < 16 * 3600e3)
+        all.push([+S0[j], +E0[j], cls(V0[j])]);
+    // Prefer real sleep stages; an iPhone without a Watch only records In Bed, so fall back to that
+    const pick = all.some(x => x[2] === 'asleep' || x[2] === '?')
+      ? all.filter(x => x[2] === 'asleep' || x[2] === '?')
+      : all.filter(x => x[2] === 'bed');
+    for (const x of pick) iv.push([x[0], x[1]]);
+    r._n = all.length;
+    if (iv.length) {
+      iv.sort((x, y) => x[0] - y[0]); // keep the main night: the last block of samples with gaps under 3 h
+      let blocks = [[iv[0]]];
+      for (const x of iv.slice(1)) {
+        const bl = blocks[blocks.length - 1];
+        const endMax = Math.max(...bl.map(z => z[1]));
+        if (x[0] - endMax > 3 * 3600e3) blocks.push([x]);
+        else bl.push(x);
+      }
+      const night = blocks.reduce((best, bl) => {
+        const len = Math.max(...bl.map(z => z[1])) - bl[0][0];
+        return !best || len > best.len ? { bl, len } : best;
+      }, null).bl;
+      let tot = 0,
+        cs = null,
+        ce = null;
+      for (const [a0, b0] of night) {
+        if (cs == null) {
+          cs = a0;
+          ce = b0;
+        } else if (a0 <= ce) ce = Math.max(ce, b0);
+        else {
+          tot += ce - cs;
+          cs = a0;
+          ce = b0;
+        }
+      }
+      tot += ce - cs;
+      const st = new Date(night[0][0]),
+        en = new Date(Math.max(...night.map(z => z[1])));
+      if (en - st >= 2 * 3600e3) {
+        r.bed = hmOf(st);
+        r.wake = hmOf(en);
+        r.asleep = Math.round(tot / 60000);
+        r.date = ymdOf(en);
+      }
+    }
+    r._sleepTried = true;
+  }
+  const date = (F.date || '').match(/\d{4}-\d{2}-\d{2}/);
+  if (!r.date)
+    r.date = date
+      ? date[0]
+      : F.date && parseDT(F.date + ' 00:00')
+        ? ymdOf(parseDT(F.date + ' 00:00'))
+        : today();
+  if (!r.bed && hm(F.bed)) r.bed = hm(F.bed);
+  if (!r.wake && hm(F.wake)) r.wake = hm(F.wake);
+  if (r.asleep == null && F.asleep) {
+    const a = parseFloat(String(F.asleep).replace(',', '.'));
+    if (a > 0) r.asleep = Math.round(a > 1440 ? a / 60 : a <= 24 ? a * 60 : a);
+  }
+  if (F.steps != null) {
+    const st = parseInt(String(F.steps).split('\n')[0].replace(/[^\d]/g, ''));
+    if (!isNaN(st)) r.steps = st;
+  }
+  const hr = parseInt(F.rhr);
+  if (hr > 20 && hr < 200) r.rhr = hr;
+  r._raw = txt.slice(0, 600);
+  return r.bed || r.wake || r.asleep || r.steps != null ? r : null;
+}
+function queueHealth(r) {
+  const q = lsGet('healthq') || [];
+  r = Object.fromEntries(Object.entries(r).filter(([k]) => k[0] !== '_'));
+  q.push(r);
+  lsSet('healthq', q);
+}
+function applyHealth() {
+  const q = lsGet('healthq');
+  if (!q || !q.length) return 0;
+  for (const r of q) {
+    let x = S.logs.sleep.find(s => s.date === r.date);
+    if (!x) {
+      x = { date: r.date };
+      S.logs.sleep.push(x);
+    }
+    for (const k of ['bed', 'wake', 'asleep', 'steps', 'rhr'])
+      if (r[k] != null && r[k] !== '') x[k] = r[k];
+    x.src = 'health';
+  }
+  localStorage.removeItem(HQ);
+  save('logs');
+  toast(q.length > 1 ? `Added ${q.length} days from Apple Health` : 'Added from Apple Health');
+  return q.length;
+}
+(function () {
+  const r = parseHealth(location.search);
+  if (r) {
+    queueHealth(r);
+    try {
+      history.replaceState(null, '', location.pathname + '#sleep');
+    } catch (e) {}
+  }
+})();
+ACT.healthPaste = async () => {
+  let t = '';
+  try {
+    t = await navigator.clipboard.readText();
+  } catch (e) {}
+  const r = parseHealth(t);
+  if (r) {
+    healthPreview(r);
+    return;
+  }
+  openModal(
+    `<h2>Paste from Apple Health</h2><p class="small">Paste the line your Health shortcut copied (it starts with <b>gyhealth:</b>).</p><form data-form="healthText" class="grid" style="gap:8px"><textarea name="t" rows="3" placeholder="gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123"></textarea><button class="btn pri">Add</button></form>`,
+  );
+};
+FORM.healthText = o => {
+  const r = parseHealth(o.t);
+  if (!r) {
+    toast(
+      /\[[A-Za-z ]+\]/.test(o.t)
+        ? 'The shortcut copied [names] instead of values. Insert them as variable tokens (see Set up)'
+        : 'That doesn’t look like a Health line. It should start with gyhealth:',
+      6000,
+    );
+    return;
+  }
+  healthPreview(r);
+};
+let healthPending = null;
+function healthPreview(r) {
+  healthPending = r;
+  openModal(
+    `<h2>From Apple Health</h2><table><tbody><tr><td>Morning of</td><td class="b">${fD(r.date)}</td></tr>${r.bed ? `<tr><td>Fell asleep</td><td class="b">${fT(r.bed)}</td></tr>` : ''}${r.wake ? `<tr><td>Woke up</td><td class="b">${fT(r.wake)}</td></tr>` : ''}${r.asleep ? `<tr><td>Time asleep</td><td class="b">${fM(r.asleep)}</td></tr>` : ''}${r.steps != null ? `<tr><td>Steps</td><td class="b">${Number(r.steps).toLocaleString()}</td></tr>` : ''}</tbody></table>${!r.bed && !r.wake ? `<div class="card flat small" style="margin-top:10px"><b>No sleep found.</b> ${r._dateOnly ? `The sleep dates came through <b>without times</b>. In the Text action, tap the Start Date token → Date Format ISO 8601 → turn on <b>Include ISO 8601 Time</b> (same for End Date), or choose Custom <code>yyyy-MM-dd HH:mm</code>.` : r._sleepTried ? `The shortcut sent ${r._n || 0} date pairs but none looked like a night’s sleep, so the Start/End Date tokens are probably reading the <i>Steps</i> samples. In Set up, see “Fix: only steps show”.` : 'The pasted text has no start= / end= lines with dates.'} What the app received:<pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0;max-height:140px;overflow:auto">${esc(r._raw || '')}</pre></div>` : ''}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="healthSave">Save</button></div>`,
+  );
+}
+ACT.healthSave = () => {
+  const r = healthPending;
+  if (!r) return;
+  healthPending = null;
+  queueHealth(r);
+  closeModal();
+  if (!sync.db || sync.confirmed) applyHealth();
+  else toast('Saved. It will be added once sync has loaded');
+  render();
+};
+ACT.healthHelp = () =>
+  openModal(`<h2>Connect Apple Health</h2><p class="small">Web apps can’t read Apple Health directly, so a short Shortcut on your iPhone copies last night’s sleep and today’s steps, and the planner does the maths. It needs just 5 actions:</p>
+<ol class="small" style="padding-left:18px;line-height:1.65">
+<li><b>Find Health Samples</b> where Type is <i>Steps</i>, Start Date <i>is today</i>.</li>
+<li><b>Calculate Statistics</b> → <i>Sum</i> of the Steps samples.</li>
+<li><b>Find Health Samples</b> where Type is <i>Sleep</i>, Start Date <i>is in the last 1 day</i>, Sort by <i>Start Date</i>, Oldest First. No Value filters: the app sorts out asleep, awake and in-bed itself. Keep this action <b>directly above Text</b>, so its samples are the ones the Text reads.</li>
+<li><b>Text</b>. Type the words below, but each <span class="pill">blue part</span> must be a <b>variable token</b>, not typed text: put the cursor there, tap <b>Health Samples</b> (from step 1) in the bar above the keyboard, then tap the inserted token and pick <i>Start Date</i> (or <i>End Date</i>), Date Format <i>ISO 8601</i>, and turn on <b>Include ISO 8601 Time</b>.
+<div style="margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px;line-height:1.8">gyhealth:<br>start=<span class="pill">Health Samples · Start Date</span><br>end=<span class="pill">Health Samples · End Date</span><br>value=<span class="pill">Health Samples · Value</span><br>steps=<span class="pill">Statistics Result</span></div></li>
+<li><b>Copy to Clipboard</b> → Text.</li>
+</ol>
+<p class="small">Test it: run the shortcut, then tap <b>Paste from Apple Health</b>. The planner shows you what it read before saving. If you see words like “[Bed]” or “Health Samples” in the pasted text, that part was typed instead of inserted as a variable.</p>
+<p class="small"><b>Fix: only steps show.</b> Shortcuts links each token to one action. If you tap the <i>Start Date</i> token and the Steps action lights up, delete the token and insert it again while the Sleep action is the one just above Text. (Or long-press the token → <i>Select Variable</i> → tap the Sleep action.) Also: without an Apple Watch, iPhone only records <i>In Bed</i> time from your Sleep schedule; that’s why there are no Value filters now.</p>
+<p class="small">Make it automatic: Shortcuts → <b>Automation</b> → <b>+</b> → <i>Alarm is stopped</i> (or a time like 8:00am) → <i>Run Immediately</i> → your shortcut. Steps “today” are small in the morning, so add a second automation at 11pm if you want full-day steps (it updates the same day).</p>
+<p class="small mute">Health data goes only into your planner and your own Supabase project.</p>`);
+
+// Backups: export, import (with checks and undo), copy and full reset.
+
+ACT.importClick = () => {
+  const i = document.getElementById('impFile');
+  if (i) i.click();
+};
+ACT.export = async () => {
+  const data = backupJSON();
+  const fn = 'orbit-backup-' + today() + '.json';
+  if (STANDALONE) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = fn;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+    lsSet('lastBackup', Date.now());
+    toast('Backup downloaded');
+    render();
+    return;
+  }
+  let dl = null;
+  try {
+    dl = await window.claude?.use?.('downloads');
+  } catch (e) {}
+  if (dl) {
+    try {
+      await dl.save({ filename: fn, data });
+      toast('Backup saved');
+      return;
+    } catch (e) {}
+  }
+  openModal(
+    `<h2>Backup</h2><p class="small mute">Copy this text and keep it somewhere safe (Notes, Drive). Paste it into Import to restore.</p><textarea id="bk" style="min-height:220px" readonly>${esc(data)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="copyBk">Copy</button><button class="btn" data-act="modalClose">Close</button></div>`,
+  );
+};
+ACT.copyBk = async () => {
+  try {
+    await navigator.clipboard.writeText($('#bk').value);
+    toast('Copied');
+  } catch (e) {
+    $('#bk').select();
+    toast('Select all and copy');
+  }
+};
+ACT.resetAsk = () =>
+  openModal(
+    `<h2>Reset all data?</h2><p>This replaces everything on every device with the starting data. It can't be undone unless you have a backup.</p><div class="row"><button class="btn danger" data-act="resetDo">Yes, reset</button><button class="btn" data-act="modalClose">Cancel</button></div>`,
+  );
+ACT.resetDo = () => {
+  for (const k of SECS) {
+    S[k] = clone(DEFAULTS[k]);
+    save(k, 1);
+  }
+  closeModal();
+  render();
+  toast('Reset done');
+};
 
 // ---------- Backup and import ----------
-function backupObj(){return{app:'gy-planner',schemaVersion:SCHEMA_VERSION,version:SCHEMA_VERSION,appVersion:'29',exported:new Date().toISOString(),data:Object.fromEntries(SECS.map(k=>[k,S[k]]))}}
-function backupJSON(){return JSON.stringify(backupObj(),null,1)}
-const SHAPE={settings:{},study:{subjects:'array',sessions:'array?',papers:'array?',errors:'array?',hw:'array?'},sched:{templates:'object',days:'object?',events:'array?',term:'object?'},logs:{sleep:'array?',habits:'object?'},trading:{trades:'array?'},capital:{months:'array?'},misc:{todos:'array?',countdowns:'array?'}};
-function validateBackup(j){
- if(!j||typeof j!=='object')return 'This file isn’t an Orbit backup.';
- const d=j.data;if(!d||typeof d!=='object')return 'This file has no planner data in it.';
- if(!d.study)return 'This file has no Revision data, so it doesn’t look like an Orbit backup.';
- if((j.schemaVersion||j.version||1)>SCHEMA_VERSION)return 'This backup is from a newer version of Orbit. Update the app first (reopen it), then import again.';
- for(const sec in SHAPE){if(d[sec]==null)continue;if(typeof d[sec]!=='object'||Array.isArray(d[sec]))return `The ${sec} part of this file is damaged.`;
-  for(const k in SHAPE[sec]){const want=SHAPE[sec][k].replace('?',''),opt=SHAPE[sec][k].endsWith('?'),v=d[sec][k];if(v==null){if(!opt)return `The ${sec} part is missing ${k}.`;continue}
-   if(want==='array'&&!Array.isArray(v))return `The ${sec} part has a damaged ${k} list.`;if(want==='object'&&(typeof v!=='object'||Array.isArray(v)))return `The ${sec} part has damaged ${k}.`}}
- for(const s of d.study.subjects){if(!s||!s.id||!Array.isArray(s.chapters))return 'A subject in this file is damaged.'}
- return ''}
-function importBackup(text,opt={}){
- let j;try{j=JSON.parse(text)}catch(e){return{ok:false,error:'This file isn’t valid JSON.'}}
- const err=validateBackup(j);if(err)return{ok:false,error:err};
- try{localStorage.setItem('gyplanner:preimport',JSON.stringify(backupObj()))}catch(e){}
- for(const k of SECS)if(S[k])keepCopy(k,S[k],'before import');
- let n=0;for(const k of SECS)if(j.data[k]){S[k]=migrate(k,JSON.parse(JSON.stringify(j.data[k])));save(k,1);n++}
- render();return{ok:true,sections:n}}
-function importSummary(j){const d=j.data||{};const ch=(d.study?.subjects||[]).reduce((a,s)=>a+(s.chapters||[]).length,0);
- return `${(d.study?.subjects||[]).length} subjects, ${ch} chapters, ${(d.study?.papers||[]).length} papers, ${(d.study?.sessions||[]).length} sittings, ${(d.misc?.todos||[]).length} to-dos${j.exported?', exported '+new Date(j.exported).toLocaleString('en-SG'):''}`}
-let pendingImport=null;
-CHG.import=el=>{const f=el.files&&el.files[0];if(!f)return;f.text().then(t=>{let j;try{j=JSON.parse(t)}catch(e){toast('Import failed: this file isn’t valid JSON',6000);return}
- const err=validateBackup(j);if(err){toast('Import failed: '+err,7000);return}pendingImport=t;
- openModal(`<h2>Import this backup?</h2><p class="small">${esc(importSummary(j))}</p><p class="small">It replaces the data on this device${sync.db?' and in your synced account':''}. Your current data is saved first: a copy stays in Settings → Undo and history, and “Undo last import” puts it all back.</p><div class="row"><button class="btn pri" data-act="importGo">Import</button><button class="btn" data-act="closeModal">Cancel</button></div>`)}).catch(e=>toast('Import failed: '+e.message,6000));el.value=''};
-ACT.importGo=()=>{closeModal();if(!pendingImport)return;const r=importBackup(pendingImport);pendingImport=null;toast(r.ok?'Backup imported':'Import failed: '+r.error,6000)};
-ACT.importUndo=()=>{const t=localStorage.getItem('gyplanner:preimport');if(!t){toast('No earlier import to undo');return}const r=importBackup(t);toast(r.ok?'Import undone: your data from before the import is back':'Couldn’t undo: '+r.error,6000)};
+function backupObj() {
+  return {
+    app: 'gy-planner',
+    schemaVersion: SCHEMA_VERSION,
+    version: SCHEMA_VERSION,
+    appVersion: '29',
+    exported: new Date().toISOString(),
+    data: Object.fromEntries(SECS.map(k => [k, S[k]])),
+  };
+}
+function backupJSON() {
+  return JSON.stringify(backupObj(), null, 1);
+}
+const SHAPE = {
+  settings: {},
+  study: {
+    subjects: 'array',
+    sessions: 'array?',
+    papers: 'array?',
+    errors: 'array?',
+    hw: 'array?',
+  },
+  sched: { templates: 'object', days: 'object?', events: 'array?', term: 'object?' },
+  logs: { sleep: 'array?', habits: 'object?' },
+  trading: { trades: 'array?' },
+  capital: { months: 'array?' },
+  misc: { todos: 'array?', countdowns: 'array?' },
+};
+function validateBackup(j) {
+  if (!j || typeof j !== 'object') return 'This file isn’t an Orbit backup.';
+  const d = j.data;
+  if (!d || typeof d !== 'object') return 'This file has no planner data in it.';
+  if (!d.study) return 'This file has no Revision data, so it doesn’t look like an Orbit backup.';
+  if ((j.schemaVersion || j.version || 1) > SCHEMA_VERSION)
+    return 'This backup is from a newer version of Orbit. Update the app first (reopen it), then import again.';
+  for (const sec in SHAPE) {
+    if (d[sec] == null) continue;
+    if (typeof d[sec] !== 'object' || Array.isArray(d[sec]))
+      return `The ${sec} part of this file is damaged.`;
+    for (const k in SHAPE[sec]) {
+      const want = SHAPE[sec][k].replace('?', ''),
+        opt = SHAPE[sec][k].endsWith('?'),
+        v = d[sec][k];
+      if (v == null) {
+        if (!opt) return `The ${sec} part is missing ${k}.`;
+        continue;
+      }
+      if (want === 'array' && !Array.isArray(v)) return `The ${sec} part has a damaged ${k} list.`;
+      if (want === 'object' && (typeof v !== 'object' || Array.isArray(v)))
+        return `The ${sec} part has damaged ${k}.`;
+    }
+  }
+  for (const s of d.study.subjects) {
+    if (!s || !s.id || !Array.isArray(s.chapters)) return 'A subject in this file is damaged.';
+  }
+  return '';
+}
+function importBackup(text, opt = {}) {
+  let j;
+  try {
+    j = JSON.parse(text);
+  } catch (e) {
+    return { ok: false, error: 'This file isn’t valid JSON.' };
+  }
+  const err = validateBackup(j);
+  if (err) return { ok: false, error: err };
+  try {
+    localStorage.setItem('gyplanner:preimport', JSON.stringify(backupObj()));
+  } catch (e) {}
+  for (const k of SECS) if (S[k]) keepCopy(k, S[k], 'before import');
+  let n = 0;
+  for (const k of SECS)
+    if (j.data[k]) {
+      S[k] = migrate(k, JSON.parse(JSON.stringify(j.data[k])));
+      save(k, 1);
+      n++;
+    }
+  render();
+  return { ok: true, sections: n };
+}
+function importSummary(j) {
+  const d = j.data || {};
+  const ch = (d.study?.subjects || []).reduce((a, s) => a + (s.chapters || []).length, 0);
+  return `${(d.study?.subjects || []).length} subjects, ${ch} chapters, ${(d.study?.papers || []).length} papers, ${(d.study?.sessions || []).length} sittings, ${(d.misc?.todos || []).length} to-dos${j.exported ? ', exported ' + new Date(j.exported).toLocaleString('en-SG') : ''}`;
+}
+let pendingImport = null;
+CHG.import = el => {
+  const f = el.files && el.files[0];
+  if (!f) return;
+  f.text()
+    .then(t => {
+      let j;
+      try {
+        j = JSON.parse(t);
+      } catch (e) {
+        toast('Import failed: this file isn’t valid JSON', 6000);
+        return;
+      }
+      const err = validateBackup(j);
+      if (err) {
+        toast('Import failed: ' + err, 7000);
+        return;
+      }
+      pendingImport = t;
+      openModal(
+        `<h2>Import this backup?</h2><p class="small">${esc(importSummary(j))}</p><p class="small">It replaces the data on this device${sync.db ? ' and in your synced account' : ''}. Your current data is saved first: a copy stays in Settings → Undo and history, and “Undo last import” puts it all back.</p><div class="row"><button class="btn pri" data-act="importGo">Import</button><button class="btn" data-act="closeModal">Cancel</button></div>`,
+      );
+    })
+    .catch(e => toast('Import failed: ' + e.message, 6000));
+  el.value = '';
+};
+ACT.importGo = () => {
+  closeModal();
+  if (!pendingImport) return;
+  const r = importBackup(pendingImport);
+  pendingImport = null;
+  toast(r.ok ? 'Backup imported' : 'Import failed: ' + r.error, 6000);
+};
+ACT.importUndo = () => {
+  const t = localStorage.getItem('gyplanner:preimport');
+  if (!t) {
+    toast('No earlier import to undo');
+    return;
+  }
+  const r = importBackup(t);
+  toast(
+    r.ok ? 'Import undone: your data from before the import is back' : 'Couldn’t undo: ' + r.error,
+    6000,
+  );
+};
 // Checks a backup round-trip in memory, without touching your data: export, parse, validate and compare record counts.
-function verifyBackup(){const t=backupJSON();let j;try{j=JSON.parse(t)}catch(e){return{ok:false,error:'Export produced invalid JSON'}}const err=validateBackup(j);if(err)return{ok:false,error:err};
- const cnt=o=>JSON.stringify(o).length;const bad=SECS.filter(k=>cnt(j.data[k])!==cnt(S[k]));return bad.length?{ok:false,error:'Mismatch in '+bad.join(', ')}:{ok:true,bytes:t.length}}
-ACT.verifyBackup=()=>{const r=verifyBackup();toast(r.ok?`Backup check passed: every section exports and reads back identically (${Math.round(r.bytes/1024)} KB)`:'Backup check failed: '+r.error,7000)};
+function verifyBackup() {
+  const t = backupJSON();
+  let j;
+  try {
+    j = JSON.parse(t);
+  } catch (e) {
+    return { ok: false, error: 'Export produced invalid JSON' };
+  }
+  const err = validateBackup(j);
+  if (err) return { ok: false, error: err };
+  const cnt = o => JSON.stringify(o).length;
+  const bad = SECS.filter(k => cnt(j.data[k]) !== cnt(S[k]));
+  return bad.length
+    ? { ok: false, error: 'Mismatch in ' + bad.join(', ') }
+    : { ok: true, bytes: t.length };
+}
+ACT.verifyBackup = () => {
+  const r = verifyBackup();
+  toast(
+    r.ok
+      ? `Backup check passed: every section exports and reads back identically (${Math.round(r.bytes / 1024)} KB)`
+      : 'Backup check failed: ' + r.error,
+    7000,
+  );
+};
+
+// Sync bookkeeping and conflicts: notices when two devices changed the same section and lets you choose.
+
+// ---------- Data safety: backups, validated import, sync conflict protection ----------
+const SCHEMA_VERSION = 2;
+// Sync bookkeeping per section (this device only): base = the server version this device last saw or wrote.
+const SM_KEY = 'gyplanner:syncmeta';
+const smGet = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SM_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+};
+const smSet = (sec, o) => {
+  const m = smGet();
+  m[sec] = Object.assign(m[sec] || {}, o);
+  try {
+    localStorage.setItem(SM_KEY, JSON.stringify(m));
+  } catch (e) {}
+};
+const baseOf = sec => smGet()[sec]?.base;
+// A section has unsent local edits when its local version differs from the server version it was based on.
+const isDirty = sec => {
+  const b = baseOf(sec);
+  return b != null && (S[sec]._u || 0) !== b;
+};
+const pendingSecs = () => SECS.filter(isDirty);
+const CF_KEY = sec => 'gyplanner:conflict:' + sec;
+const conflictOf = sec => {
+  try {
+    return JSON.parse(localStorage.getItem(CF_KEY(sec)));
+  } catch (e) {
+    return null;
+  }
+};
+const conflictSecs = () => SECS.filter(s => conflictOf(s));
+function keepCopy(sec, obj, label) {
+  // a copy in local history before anything replaces a version
+  try {
+    const H = histGet();
+    (H[sec] = H[sec] || []).push({ t: Date.now(), j: JSON.stringify(obj), why: label || '' });
+    localStorage.setItem(HK, JSON.stringify(H));
+  } catch (e) {}
+}
+function storeConflict(sec, json, u) {
+  if (conflictOf(sec)?.u === u) return;
+  try {
+    localStorage.setItem(CF_KEY(sec), JSON.stringify({ u, json, at: Date.now() }));
+  } catch (e) {}
+  try {
+    keepCopy(sec, JSON.parse(json), 'other device');
+  } catch (e) {}
+  setTimeout(() => {
+    try {
+      render();
+    } catch (e) {}
+  }, 0);
+}
+// Merge two versions of a section without losing records: lists of records with ids are combined (this device wins
+// on the same id), keyed maps are combined (this device wins on the same key), plain values keep this device's.
+function mergeSection(mine, theirs) {
+  const isRecList = a =>
+    Array.isArray(a) && a.length && a.every(x => x && typeof x === 'object' && x.id != null);
+  const m = (a, b, depth) => {
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (
+        (isRecList(a) || !a.length) &&
+        (isRecList(b) || !b.length) &&
+        (a.length || b.length) &&
+        [...a, ...b].every(x => x && typeof x === 'object' && x.id != null)
+      ) {
+        const ids = new Set(a.map(x => String(x.id)));
+        const byId = Object.fromEntries(b.map(x => [String(x.id), x]));
+        return a
+          .map(x => (byId[String(x.id)] && depth < 4 ? m(x, byId[String(x.id)], depth + 1) : x))
+          .concat(b.filter(x => !ids.has(String(x.id))));
+      }
+      return a;
+    }
+    if (
+      a &&
+      b &&
+      typeof a === 'object' &&
+      typeof b === 'object' &&
+      !Array.isArray(a) &&
+      !Array.isArray(b)
+    ) {
+      const o = { ...a };
+      for (const k in b) {
+        if (!(k in a)) o[k] = b[k];
+        else if (depth < 4) o[k] = m(a[k], b[k], depth + 1);
+      }
+      return o;
+    }
+    return a === undefined ? b : a;
+  };
+  return m(mine, theirs, 0);
+}
+function resolveConflict(sec, how) {
+  const c = conflictOf(sec);
+  if (!c) return;
+  let theirs;
+  try {
+    theirs = JSON.parse(c.json);
+  } catch (e) {
+    localStorage.removeItem(CF_KEY(sec));
+    return;
+  }
+  keepCopy(sec, S[sec], 'this device before resolving');
+  localStorage.removeItem(CF_KEY(sec));
+  if (how === 'theirs') {
+    S[sec] = migrate(sec, theirs);
+    S[sec]._u = c.u;
+    lsSet(sec, S[sec]);
+    smSet(sec, { base: c.u });
+    render();
+    toast('Using the other device’s version');
+    return;
+  }
+  if (how === 'merge') {
+    const keepU = S[sec]._u;
+    S[sec] = migrate(sec, mergeSection(S[sec], theirs));
+    S[sec]._u = keepU;
+  }
+  smSet(sec, { base: c.u }); // we now build on the server's version, so the next upload is accepted
+  save(sec);
+  toast(how === 'merge' ? 'Combined both versions' : 'Keeping this device’s version');
+}
+const SEC_NAME = {
+  settings: 'Settings',
+  study: 'Revision',
+  sched: 'Schedule',
+  logs: 'Logs',
+  trading: 'Trading',
+  capital: 'Capital',
+  misc: 'To-dos and other',
+};
+function conflictBanner() {
+  const cs = conflictSecs();
+  if (!cs.length) return '';
+  return `<div class="card" role="alert" style="border-color:var(--warn);margin-bottom:16px"><div class="row"><span class="b" style="flex:1">${cs.map(s => SEC_NAME[s]).join(', ')} changed on another device while this one had unsent changes. Nothing has been overwritten.</span><button class="btn sm hi" data-act="cfOpen" data-s="${cs[0]}">Review</button></div></div>`;
+}
+function summarise(o) {
+  if (!o || typeof o !== 'object') return '';
+  const parts = [];
+  for (const k in o) {
+    if (k[0] === '_') continue;
+    const v = o[k];
+    if (Array.isArray(v)) parts.push(`${v.length} ${k}`);
+    else if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const n = Object.keys(v).length;
+      if (n > 3) parts.push(`${n} ${k}`);
+    }
+  }
+  return parts.slice(0, 6).join(' · ');
+}
+ACT.cfOpen = ds => {
+  const sec = ds.s,
+    c = conflictOf(sec);
+  if (!c) return;
+  let theirs = {};
+  try {
+    theirs = JSON.parse(c.json);
+  } catch (e) {}
+  const t = x =>
+    x
+      ? new Date(x).toLocaleString('en-SG', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : 'unknown';
+  openModal(`<h2>Two versions of ${esc(SEC_NAME[sec])}</h2><p class="small">This device has changes that weren’t uploaded yet, and another device uploaded different changes. Both versions are kept in Settings → Undo and history whatever you choose.</p>
+ <div class="grid g2" style="gap:8px"><div class="card"><div class="b">This device</div><div class="small mute">Last change ${esc(t(S[sec]._u))}</div><div class="small">${esc(summarise(S[sec]))}</div></div><div class="card"><div class="b">Other device</div><div class="small mute">Uploaded ${esc(t(c.u))}</div><div class="small">${esc(summarise(theirs))}</div></div></div>
+ <div class="grid" style="gap:8px;margin-top:12px"><button class="btn pri" data-act="cfDo" data-s="${sec}" data-h="merge">Combine both (recommended)</button><p class="small mute" style="margin:0">Keeps every record from both. Where the same item was edited on both, this device’s edit wins. Items deleted on one device may come back.</p>
+ <button class="btn" data-act="cfDo" data-s="${sec}" data-h="mine">Keep this device’s version</button><button class="btn" data-act="cfDo" data-s="${sec}" data-h="theirs">Use the other device’s version</button></div>`);
+};
+ACT.cfDo = ds => {
+  closeModal();
+  resolveConflict(ds.s, ds.h);
+  const next = conflictSecs()[0];
+  if (next) setTimeout(() => ACT.cfOpen({ s: next }), 300);
+};
+
 // ---------- Appearance & customisation (synced in S.settings.ui) ----------
 const PALETTES={
  classic:{n:'Highlighter',hi:['#ffe14a','#e9c419']},
@@ -1184,6 +1885,7 @@ CHG.uiStart=el=>{ui().start=el.value;save('settings')};
 CHG.uiTab=el=>{const u=ui();u.tabs[+el.dataset.i]=el.value;save('settings')};
 CHG.subjColor=el=>{const s=subj(el.dataset.s);if(s){s.color=el.value;save('study')}};
 ACT.uiReset=()=>{S.settings.ui=JSON.parse(JSON.stringify(UI_DEF));applyUI();save('settings');toast('Appearance reset')};
+
 // ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets, $10k plan,
 // trading checklist & limits, patterns, driving lessons, GP bank, history, exam mode, calendar export =================
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
@@ -1304,23 +2006,6 @@ FORM.gpBankAdd=o=>{(S.logs.gpBank=S.logs.gpBank||[]).push({id:'gb'+uid(),date:to
 ACT.gpBankDel=ds=>{S.logs.gpBank=(S.logs.gpBank||[]).filter(x=>x.id!==ds.id);save('logs')};
 CHG.gpFilt=el=>{gpFilter=el.value;render()};CHG.gpFiltT=el=>{gpFilter=el.value;render()};
 
-// ---------- 3. Undo and history (on this device) ----------
-const HK='gyplanner:hist';
-const histGet=()=>{try{return JSON.parse(localStorage.getItem(HK))||{}}catch(e){return{}}};
-function snap(sec){if(sec==='logs'&&S.logs.timer)return; // timer ticks would flood history
- const H=histGet();const a=H[sec]||(H[sec]=[]);const j=JSON.stringify(S[sec]);const now=Date.now();if(a.length&&a[a.length-1].j===j)return;
- if(a.length&&now-a[a.length-1].t<30*60e3&&a.length>1)a[a.length-1]={t:now,j};else a.push({t:now,j});
- // keep the last 12 snapshots plus one a day for two weeks
- const keep=[];const days=new Set();for(let i=a.length-1;i>=0;i--){const x=a[i];const d=new Date(x.t).toDateString();if(keep.length<12||(!days.has(d)&&now-x.t<14*864e5)){keep.unshift(x)}days.add(d)}H[sec]=keep;
- // keep history within about 1.5 MB in total so it never crowds out your real data (iPhone allows about 5 MB)
- const size=()=>Object.values(H).reduce((n,a)=>n+a.reduce((m,x)=>m+x.j.length,0),0);for(let g=0;g<200&&size()>1.5e6;g++){let big=null;for(const s in H)if(H[s].length>2&&(!big||H[s].length>H[big].length))big=s;if(!big)break;H[big].shift()}
- for(let k=0;k<5;k++){try{localStorage.setItem(HK,JSON.stringify(H));break}catch(e){for(const s in H)if(H[s].length>3)H[s].splice(0,Math.ceil(H[s].length/3))}}}
-const _save=save;save=function(sec,nr){try{snap(sec)}catch(e){}return _save(sec,nr)};
-const SEC_L={settings:'Settings',study:'Revision (chapters, sittings, papers)',sched:'Schedule',logs:'Logs (sleep, GP, habits)',trading:'Trading',capital:'Capital',misc:'To-dos, driving, countdowns'};
-function historyCard(){const H=histGet();return `<div class="card"><h2>Undo and history</h2><p class="small mute" style="margin-top:0">Orbit keeps earlier copies of each section on this device. Restoring a copy replaces that section everywhere you’re signed in.</p>${SECS.map(s=>{const a=(H[s]||[]).slice(0,-1).reverse();return a.length?`<div class="row" style="margin-bottom:6px"><span style="flex:1">${SEC_L[s]}</span>${sel('h',a.map(x=>[x.t,new Date(x.t).toLocaleString('en-SG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})]),'',`id="h-${s}" style="width:auto;min-height:34px"`)}<button class="btn sm" data-act="histRestore" data-s="${s}">Restore</button></div>`:''}).join('')||'<p class="small mute">History builds up as you use the app.</p>'}</div>`}
-ACT.histRestore=ds=>{const el=document.getElementById('h-'+ds.s);const H=histGet();const x=(H[ds.s]||[]).find(y=>String(y.t)===el.value);if(!x)return;openModal(`<h2>Restore ${SEC_L[ds.s]}?</h2><p class="small">This puts back the copy from ${new Date(x.t).toLocaleString('en-SG')}. Changes made since then in this section are replaced (the current version is kept in history, so you can undo this).</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="modalClose">Cancel</button><button class="btn pri" data-act="histDo" data-s="${ds.s}" data-t="${x.t}">Restore</button></div>`)};
-ACT.histDo=ds=>{const x=(histGet()[ds.s]||[]).find(y=>String(y.t)===ds.t);if(!x)return;snap(ds.s);S[ds.s]=JSON.parse(x.j);closeModal();save(ds.s);toast('Restored')};
-
 // ---------- 7. Exam mode ----------
 function examCard(){const E=(S.settings.exams||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));const t=today();return `<div class="card"><h2>Exams</h2><p class="small mute" style="margin-top:0">Add promo and A Level papers. Within 4 weeks of an exam its subject gets steadily more time (each item’s “Why” says so); class tests on the School page count too. Exam mode also lifts chapters you rated 1–3 even when no exam is near.</p><label class="row"><input type="checkbox" data-ch="examMode" ${S.settings.examMode?'checked':''} style="width:auto;min-height:0"> Exam mode</label>
  <div class="list" style="margin-top:8px">${E.map(e=>`<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(sname(e.subj))} ${esc(e.paper||'')}</span><span class="num small">${fD(e.date)} · ${diffDays(t,e.date)>=0?diffDays(t,e.date)+' days':'done'}</span><button class="btn sm ghost danger" data-act="examDel" data-id="${e.id}" aria-label="Delete">✕</button></div>`).join('')||'<div class="small mute">No exams added.</div>'}</div>
@@ -1346,61 +2031,378 @@ function calCard(){return `<div class="card"><h2>Calendar export</h2><p class="s
 ACT.icsDl=ds=>{dl('orbit-'+today()+'.ics',icsText(14,ds.o==='study'),'text/calendar');toast('Calendar file downloaded')};
 
 const _settings=VIEWS.settings;VIEWS.settings=()=>_settings()+`<div class="grid g2" style="margin-top:16px"><div class="grid" style="align-content:start">${examCard()}${calCard()}</div><div class="grid" style="align-content:start">${historyCard()}</div></div>`;
+
+// Undo and history: keeps earlier copies of each section on this device so you can restore them.
+
+// ---------- 3. Undo and history (on this device) ----------
+const HK = 'gyplanner:hist';
+const histGet = () => {
+  try {
+    return JSON.parse(localStorage.getItem(HK)) || {};
+  } catch (e) {
+    return {};
+  }
+};
+function snap(sec) {
+  if (sec === 'logs' && S.logs.timer) return; // timer ticks would flood history
+  const H = histGet();
+  const a = H[sec] || (H[sec] = []);
+  const j = JSON.stringify(S[sec]);
+  const now = Date.now();
+  if (a.length && a[a.length - 1].j === j) return;
+  if (a.length && now - a[a.length - 1].t < 30 * 60e3 && a.length > 1)
+    a[a.length - 1] = { t: now, j };
+  else a.push({ t: now, j });
+  // keep the last 12 snapshots plus one a day for two weeks
+  const keep = [];
+  const days = new Set();
+  for (let i = a.length - 1; i >= 0; i--) {
+    const x = a[i];
+    const d = new Date(x.t).toDateString();
+    if (keep.length < 12 || (!days.has(d) && now - x.t < 14 * 864e5)) {
+      keep.unshift(x);
+    }
+    days.add(d);
+  }
+  H[sec] = keep;
+  // keep history within about 1.5 MB in total so it never crowds out your real data (iPhone allows about 5 MB)
+  const size = () =>
+    Object.values(H).reduce((n, a) => n + a.reduce((m, x) => m + x.j.length, 0), 0);
+  for (let g = 0; g < 200 && size() > 1.5e6; g++) {
+    let big = null;
+    for (const s in H) if (H[s].length > 2 && (!big || H[s].length > H[big].length)) big = s;
+    if (!big) break;
+    H[big].shift();
+  }
+  for (let k = 0; k < 5; k++) {
+    try {
+      localStorage.setItem(HK, JSON.stringify(H));
+      break;
+    } catch (e) {
+      for (const s in H) if (H[s].length > 3) H[s].splice(0, Math.ceil(H[s].length / 3));
+    }
+  }
+}
+const _save = save;
+save = function (sec, nr) {
+  try {
+    snap(sec);
+  } catch (e) {}
+  return _save(sec, nr);
+};
+const SEC_L = {
+  settings: 'Settings',
+  study: 'Revision (chapters, sittings, papers)',
+  sched: 'Schedule',
+  logs: 'Logs (sleep, GP, habits)',
+  trading: 'Trading',
+  capital: 'Capital',
+  misc: 'To-dos, driving, countdowns',
+};
+function historyCard() {
+  const H = histGet();
+  return `<div class="card"><h2>Undo and history</h2><p class="small mute" style="margin-top:0">Orbit keeps earlier copies of each section on this device. Restoring a copy replaces that section everywhere you’re signed in.</p>${
+    SECS.map(s => {
+      const a = (H[s] || []).slice(0, -1).reverse();
+      return a.length
+        ? `<div class="row" style="margin-bottom:6px"><span style="flex:1">${SEC_L[s]}</span>${sel(
+            'h',
+            a.map(x => [
+              x.t,
+              new Date(x.t).toLocaleString('en-SG', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                hour: 'numeric',
+                minute: '2-digit',
+              }),
+            ]),
+            '',
+            `id="h-${s}" style="width:auto;min-height:34px"`,
+          )}<button class="btn sm" data-act="histRestore" data-s="${s}">Restore</button></div>`
+        : '';
+    }).join('') || '<p class="small mute">History builds up as you use the app.</p>'
+  }</div>`;
+}
+ACT.histRestore = ds => {
+  const el = document.getElementById('h-' + ds.s);
+  const H = histGet();
+  const x = (H[ds.s] || []).find(y => String(y.t) === el.value);
+  if (!x) return;
+  openModal(
+    `<h2>Restore ${SEC_L[ds.s]}?</h2><p class="small">This puts back the copy from ${new Date(x.t).toLocaleString('en-SG')}. Changes made since then in this section are replaced (the current version is kept in history, so you can undo this).</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="modalClose">Cancel</button><button class="btn pri" data-act="histDo" data-s="${ds.s}" data-t="${x.t}">Restore</button></div>`,
+  );
+};
+ACT.histDo = ds => {
+  const x = (histGet()[ds.s] || []).find(y => String(y.t) === ds.t);
+  if (!x) return;
+  snap(ds.s);
+  S[ds.s] = JSON.parse(x.j);
+  closeModal();
+  save(ds.s);
+  toast('Restored');
+};
+
+// Built by build.sh from src/push/. Do not edit.
 const PUSH_SQL="-- Orbit alerts when the app is closed. Run once in Supabase → SQL Editor.\ncreate table if not exists public.push_subs(\n  endpoint text primary key,\n  user_id uuid not null default auth.uid() references auth.users on delete cascade,\n  sub jsonb not null,\n  device text,\n  u timestamptz not null default now()\n);\ncreate table if not exists public.alerts(\n  id bigserial primary key,\n  user_id uuid not null default auth.uid() references auth.users on delete cascade,\n  at timestamptz not null,\n  title text not null,\n  body text,\n  tag text,\n  sent boolean not null default false\n);\ncreate index if not exists alerts_due on public.alerts(sent, at);\ncreate table if not exists public.push_keys(id int primary key, pub text not null, priv text not null);\n\nalter table public.push_subs enable row level security;\nalter table public.alerts enable row level security;\nalter table public.push_keys enable row level security; -- no policies: only the function can read it\n\ndrop policy if exists \"own subs\" on public.push_subs;\ncreate policy \"own subs\" on public.push_subs for all to authenticated\n  using (user_id = auth.uid()) with check (user_id = auth.uid());\ndrop policy if exists \"own alerts\" on public.alerts;\ncreate policy \"own alerts\" on public.alerts for all to authenticated\n  using (user_id = auth.uid()) with check (user_id = auth.uid());\n\ngrant select, insert, update, delete on public.push_subs, public.alerts to authenticated;\ngrant usage, select on sequence public.alerts_id_seq to authenticated;\n-- The function uses the service role; new Supabase tables don't grant it access automatically.\ngrant select, insert, update, delete on public.push_subs, public.alerts, public.push_keys to service_role;\ngrant usage, select on sequence public.alerts_id_seq to service_role;\n\n-- Call the function every minute.\ncreate extension if not exists pg_cron;\ncreate extension if not exists pg_net;\nselect cron.unschedule('orbit-push') where exists (select 1 from cron.job where jobname = 'orbit-push');\nselect cron.schedule('orbit-push', '* * * * *', $$\n  select net.http_post(\n    url := '__URL__/functions/v1/orbit-push',\n    headers := '{\"Content-Type\":\"application/json\"}'::jsonb,\n    body := '{\"op\":\"send\"}'::jsonb\n  );\n$$);\n";
 const PUSH_TS="// Orbit alerts: sends your planned reminders as push notifications, even when the app is closed.\n// Deploy as a Supabase Edge Function named orbit-push (Verify JWT turned off). A cron job calls it every minute.\nimport webpush from \"npm:web-push@3.6.7\";\nimport { createClient } from \"npm:@supabase/supabase-js@2\";\n\nconst firstSecret = () => {\n  try { return Object.values(JSON.parse(Deno.env.get(\"SUPABASE_SECRET_KEYS\") || \"{}\"))[0] as string; } catch { return \"\"; }\n};\nconst KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\") || firstSecret();\nconst sb = createClient(Deno.env.get(\"SUPABASE_URL\")!, KEY, { auth: { persistSession: false } });\nconst CORS = {\n  \"Access-Control-Allow-Origin\": \"*\",\n  \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\",\n  \"Access-Control-Allow-Methods\": \"POST, OPTIONS\",\n};\nconst out = (o: unknown, status = 200) =>\n  new Response(JSON.stringify(o), { status, headers: { ...CORS, \"Content-Type\": \"application/json\" } });\n\nasync function vapid() {\n  const { data, error } = await sb.from(\"push_keys\").select(\"pub,priv\").eq(\"id\", 1).maybeSingle();\n  if (error) throw new Error(\"push_keys: \" + error.message);\n  if (data) return data;\n  const k = webpush.generateVAPIDKeys();\n  const { error: e2 } = await sb.from(\"push_keys\").insert({ id: 1, pub: k.publicKey, priv: k.privateKey });\n  if (e2 && !/duplicate/i.test(e2.message)) throw new Error(\"push_keys: \" + e2.message);\n  const { data: d2 } = await sb.from(\"push_keys\").select(\"pub,priv\").eq(\"id\", 1).single();\n  return d2!;\n}\n\nasync function sendTo(userId: string, payload: object) {\n  const { data: subs } = await sb.from(\"push_subs\").select(\"endpoint,sub\").eq(\"user_id\", userId);\n  let ok = 0; const errors: string[] = [];\n  for (const s of subs || []) {\n    try { await webpush.sendNotification(s.sub, JSON.stringify(payload), { TTL: 600, urgency: \"high\" }); ok++; }\n    catch (e) {\n      const code = (e as { statusCode?: number }).statusCode;\n      if (code === 404 || code === 410) await sb.from(\"push_subs\").delete().eq(\"endpoint\", s.endpoint);\n      errors.push((code || \"\") + \" \" + String((e as Error).message || e).slice(0, 160));\n    }\n  }\n  return { devices: (subs || []).length, ok, errors };\n}\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: CORS });\n  try {\n    if (!KEY) return out({ error: \"No service key found in the function environment\" }, 500);\n    const body = await req.json().catch(() => ({}));\n    const k = await vapid();\n    if (body.op === \"key\") return out({ key: k.pub });\n    webpush.setVapidDetails(\"https://omgmanfb-sudo.github.io/gy-planner/\", k.pub, k.priv);\n\n    if (body.op === \"test\") {\n      const token = (req.headers.get(\"Authorization\") || \"\").replace(/^Bearer\\s+/i, \"\");\n      const { data: u } = await sb.auth.getUser(token);\n      if (!u?.user) return out({ error: \"Sign in to Orbit first\" }, 401);\n      return out(await sendTo(u.user.id, { title: \"Orbit\", body: \"Test alert: alerts reach this device even when Orbit is closed.\", tag: \"orbit-test\" }));\n    }\n\n    // Default: send every alert that is due now (missed ones up to 15 min late), then tidy up.\n    const now = Date.now();\n    const { data: due, error } = await sb.from(\"alerts\").select(\"id,user_id,title,body,tag\")\n      .eq(\"sent\", false).lte(\"at\", new Date(now + 20000).toISOString()).gte(\"at\", new Date(now - 15 * 60000).toISOString()).limit(200);\n    if (error) return out({ error: \"alerts: \" + error.message }, 500);\n    let sent = 0;\n    for (const a of due || []) {\n      // Claim the alert first, so two overlapping cron runs can never send it twice.\n      const { data: claimed } = await sb.from(\"alerts\").update({ sent: true }).eq(\"id\", a.id).eq(\"sent\", false).select(\"id\");\n      if (!claimed || !claimed.length) continue;\n      const r = await sendTo(a.user_id, { title: a.title, body: a.body || \"\", tag: a.tag || String(a.id) });\n      sent += r.ok;\n    }\n    await sb.from(\"alerts\").delete().lt(\"at\", new Date(now - 2 * 86400000).toISOString());\n    return out({ due: (due || []).length, sent });\n  } catch (e) {\n    return out({ error: String((e as Error).message || e) }, 500);\n  }\n});\n";
 const GOOGLE_SQL="-- Orbit → Google Calendar and Tasks. Run once in Supabase → SQL Editor.\ncreate table if not exists public.google_link(\n  user_id uuid primary key references auth.users on delete cascade,\n  refresh text not null,\n  email text,\n  cal_id text,\n  list_id text,\n  u timestamptz not null default now()\n);\n-- Holds your Google sign-in token, so only the orbit-google function may read it (no policies for the app).\nalter table public.google_link enable row level security;\nrevoke all on public.google_link from anon, authenticated;\ngrant select, insert, update, delete on public.google_link to service_role;\n";
 const GOOGLE_TS="// Orbit → Google Calendar and Google Tasks (one way). Deploy as a Supabase Edge Function named orbit-google\n// with Verify JWT turned off. Needs two secrets: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.\n// Orbit only ever writes to its own \"Orbit\" calendar and \"Orbit\" task list; your other calendars are never touched.\nimport { createClient } from \"npm:@supabase/supabase-js@2\";\n\nconst firstSecret = () => {\n  try { return Object.values(JSON.parse(Deno.env.get(\"SUPABASE_SECRET_KEYS\") || \"{}\"))[0] as string; } catch { return \"\"; }\n};\nconst KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\") || firstSecret();\nconst sb = createClient(Deno.env.get(\"SUPABASE_URL\")!, KEY, { auth: { persistSession: false } });\nconst CID = Deno.env.get(\"GOOGLE_CLIENT_ID\") || \"\", CSEC = Deno.env.get(\"GOOGLE_CLIENT_SECRET\") || \"\";\nconst CORS = {\n  \"Access-Control-Allow-Origin\": \"*\",\n  \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\",\n  \"Access-Control-Allow-Methods\": \"POST, OPTIONS\",\n};\nconst out = (o: unknown, status = 200) =>\n  new Response(JSON.stringify(o), { status, headers: { ...CORS, \"Content-Type\": \"application/json\" } });\nclass Oops extends Error {}\n\ntype Link = { user_id: string; refresh: string; email?: string; cal_id?: string; list_id?: string };\n\nasync function token(refresh: string) {\n  const r = await fetch(\"https://oauth2.googleapis.com/token\", {\n    method: \"POST\", headers: { \"Content-Type\": \"application/x-www-form-urlencoded\" },\n    body: new URLSearchParams({ client_id: CID, client_secret: CSEC, refresh_token: refresh, grant_type: \"refresh_token\" }),\n  });\n  const j = await r.json();\n  if (!r.ok) throw new Oops(j.error === \"invalid_grant\" ? \"Google access was removed or expired. Press Connect Google again.\" : \"Google token: \" + (j.error_description || j.error));\n  return j.access_token as string;\n}\n\nfunction api(at: string) {\n  return async (method: string, url: string, body?: unknown) => {\n    for (let attempt = 0; ; attempt++) {\n      const r = await fetch(url, {\n        method, headers: { Authorization: \"Bearer \" + at, ...(body ? { \"Content-Type\": \"application/json\" } : {}) },\n        body: body ? JSON.stringify(body) : undefined,\n      });\n      if ((r.status === 403 || r.status === 429 || r.status >= 500) && attempt < 4) {\n        const t = await r.text();\n        if (r.status !== 403 || /rate|quota|limit/i.test(t)) { await new Promise((s) => setTimeout(s, 600 * 2 ** attempt)); continue; }\n        throw new Oops(`Google ${r.status}: ${t.slice(0, 200)}`);\n      }\n      if (r.status === 204) return {};\n      const j = await r.json().catch(() => ({}));\n      if (!r.ok) { const e = new Oops(`Google ${r.status}: ${j?.error?.message || \"\"}`); (e as any).status = r.status; throw e; }\n      return j;\n    }\n  };\n}\n\nasync function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {\n  let i = 0; const errs: string[] = [];\n  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {\n    while (i < items.length) { const x = items[i++]; try { await fn(x); } catch (e) { errs.push(String((e as Error).message)); } }\n  }));\n  return errs;\n}\n\nasync function ensureCal(g: ReturnType<typeof api>, link: Link, tz: string) {\n  if (link.cal_id) {\n    try { await g(\"GET\", `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(link.cal_id)}`); return link.cal_id; }\n    catch (e) { if ((e as any).status !== 404 && (e as any).status !== 403) throw e; }\n  }\n  const c = await g(\"POST\", \"https://www.googleapis.com/calendar/v3/calendars\", { summary: \"Orbit\", description: \"Your Orbit study plan. Orbit keeps this calendar up to date; changes made here are overwritten.\", timeZone: tz });\n  await sb.from(\"google_link\").update({ cal_id: c.id }).eq(\"user_id\", link.user_id);\n  return c.id as string;\n}\nasync function ensureList(g: ReturnType<typeof api>, link: Link) {\n  if (link.list_id) {\n    try { await g(\"GET\", `https://tasks.googleapis.com/tasks/v1/users/@me/lists/${link.list_id}`); return link.list_id; }\n    catch (e) { if ((e as any).status !== 404) throw e; }\n  }\n  const l = await g(\"POST\", \"https://tasks.googleapis.com/tasks/v1/users/@me/lists\", { title: \"Orbit\" });\n  await sb.from(\"google_link\").update({ list_id: l.id }).eq(\"user_id\", link.user_id);\n  return l.id as string;\n}\n\ntype Ev = { k: string; summary: string; description?: string; start: string; end: string; colorId?: string };\ntype Tk = { k: string; title: string; notes?: string; due?: string; done?: boolean };\nconst evHash = (e: Ev) => [e.summary, e.description || \"\", e.start, e.end, e.colorId || \"\"].join(\"|\");\nconst MARK = /\\n?\\[orbit:([^\\]]+)\\]\\s*$/;\n\nasync function syncCal(g: ReturnType<typeof api>, cal: string, tz: string, from: string, to: string, want: Ev[]) {\n  const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events`;\n  const have: any[] = []; let page = \"\";\n  do {\n    const q = new URLSearchParams({ timeMin: from, timeMax: to, singleEvents: \"true\", maxResults: \"2500\", showDeleted: \"false\" });\n    if (page) q.set(\"pageToken\", page);\n    const r = await g(\"GET\", base + \"?\" + q); have.push(...(r.items || [])); page = r.nextPageToken || \"\";\n  } while (page);\n  const byK = new Map<string, any>();\n  const dupes: any[] = [];\n  const fromT = new Date(from).getTime();\n  for (const h of have) { const k = h.extendedProperties?.private?.k; if (!k) continue; if (new Date(h.start?.dateTime || h.start?.date).getTime() < fromT) continue; if (byK.has(k)) dupes.push(h); else byK.set(k, h); }\n  const body = (e: Ev) => ({\n    summary: e.summary, description: e.description || \"\", colorId: e.colorId || undefined,\n    start: { dateTime: e.start, timeZone: tz }, end: { dateTime: e.end, timeZone: tz },\n    reminders: { useDefault: false, overrides: [] }, transparency: \"opaque\",\n    extendedProperties: { private: { k: e.k, h: evHash(e) } },\n  });\n  const ins: Ev[] = [], upd: [any, Ev][] = [];\n  const wantK = new Set(want.map((e) => e.k));\n  for (const e of want) { const h = byK.get(e.k); if (!h) ins.push(e); else if (h.extendedProperties.private.h !== evHash(e)) upd.push([h, e]); }\n  const del = [...dupes, ...[...byK.values()].filter((h) => !wantK.has(h.extendedProperties.private.k))];\n  const errs = [\n    ...(await pool(ins, 4, async (e) => { await g(\"POST\", base, body(e)); })),\n    ...(await pool(upd, 4, async ([h, e]) => { await g(\"PUT\", `${base}/${h.id}`, body(e)); })),\n    ...(await pool(del, 4, async (h) => { try { await g(\"DELETE\", `${base}/${h.id}`); } catch (x) { if ((x as any).status !== 410 && (x as any).status !== 404) throw x; } })),\n  ];\n  return { added: ins.length, changed: upd.length, removed: del.length, errors: errs.slice(0, 3) };\n}\n\nasync function syncTasks(g: ReturnType<typeof api>, list: string, want: Tk[]) {\n  const base = `https://tasks.googleapis.com/tasks/v1/lists/${list}/tasks`;\n  const have: any[] = []; let page = \"\";\n  do {\n    const q = new URLSearchParams({ maxResults: \"100\", showCompleted: \"true\", showHidden: \"true\" });\n    if (page) q.set(\"pageToken\", page);\n    const r = await g(\"GET\", base + \"?\" + q); have.push(...(r.items || [])); page = r.nextPageToken || \"\";\n  } while (page);\n  const byK = new Map<string, any>(); const dupes: any[] = [];\n  for (const h of have) { const m = (h.notes || \"\").match(MARK); if (!m) continue; if (byK.has(m[1])) dupes.push(h); else byK.set(m[1], h); }\n  const body = (t: Tk) => ({\n    title: t.title, notes: ((t.notes || \"\") + \"\\n[orbit:\" + t.k + \"]\").trim(),\n    due: t.due ? t.due + \"T00:00:00.000Z\" : null, status: t.done ? \"completed\" : \"needsAction\",\n    ...(t.done ? {} : { completed: null }),\n  });\n  const same = (h: any, t: Tk) => {\n    const b = body(t);\n    return h.title === b.title && (h.notes || \"\") === b.notes && (h.due || \"\").slice(0, 10) === (t.due || \"\") && h.status === b.status;\n  };\n  const ins: Tk[] = [], upd: [any, Tk][] = []; const wantK = new Set(want.map((t) => t.k));\n  for (const t of want) { const h = byK.get(t.k); if (!h) ins.push(t); else if (!same(h, t)) upd.push([h, t]); }\n  const del = [...dupes, ...[...byK.values()].filter((h) => !wantK.has((h.notes || \"\").match(MARK)[1]))];\n  const errs = [\n    ...(await pool(ins, 3, async (t) => { await g(\"POST\", base, body(t)); })),\n    ...(await pool(upd, 3, async ([h, t]) => { await g(\"PATCH\", `${base}/${h.id}`, body(t)); })),\n    ...(await pool(del, 3, async (h) => { try { await g(\"DELETE\", `${base}/${h.id}`); } catch (x) { if ((x as any).status !== 404) throw x; } })),\n  ];\n  return { added: ins.length, changed: upd.length, removed: del.length, errors: errs.slice(0, 3) };\n}\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: CORS });\n  try {\n    if (!KEY) return out({ error: \"No service key found in the function environment\" }, 500);\n    if (!CID || !CSEC) return out({ error: \"Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET under Edge Functions → Secrets\" }, 500);\n    const body = await req.json().catch(() => ({}));\n    if (body.op === \"config\") return out({ clientId: CID });\n    const jwt = (req.headers.get(\"Authorization\") || \"\").replace(/^Bearer\\s+/i, \"\");\n    const { data: u } = await sb.auth.getUser(jwt);\n    if (!u?.user) return out({ error: \"Sign in to Orbit (Settings → Sync) first\" }, 401);\n    const me = u.user.id;\n\n    if (body.op === \"connect\") {\n      let r: Response | null = null, j: any = {};\n      for (const ru of [body.origin, \"postmessage\"].filter(Boolean)) {\n        r = await fetch(\"https://oauth2.googleapis.com/token\", {\n          method: \"POST\", headers: { \"Content-Type\": \"application/x-www-form-urlencoded\" },\n          body: new URLSearchParams({ code: body.code, client_id: CID, client_secret: CSEC, redirect_uri: ru, grant_type: \"authorization_code\" }),\n        });\n        j = await r.json();\n        if (r.ok || j.error !== \"redirect_uri_mismatch\") break;\n      }\n      if (!r!.ok) return out({ error: \"Google sign-in: \" + (j.error_description || j.error) }, 400);\n      let email = \"\";\n      try { email = JSON.parse(atob(j.id_token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))).email || \"\"; } catch { /* no id token */ }\n      const { data: old } = await sb.from(\"google_link\").select(\"refresh\").eq(\"user_id\", me).maybeSingle();\n      const refresh = j.refresh_token || old?.refresh;\n      if (!refresh) return out({ error: \"Google didn't send a long-term token. Remove Orbit's access at myaccount.google.com/permissions, then connect again.\" }, 400);\n      const { error } = await sb.from(\"google_link\").upsert({ user_id: me, refresh, email, u: new Date().toISOString() });\n      if (error) return out({ error: \"google_link: \" + error.message }, 500);\n      return out({ ok: true, email });\n    }\n\n    const { data: link, error: le } = await sb.from(\"google_link\").select(\"*\").eq(\"user_id\", me).maybeSingle();\n    if (le) return out({ error: \"google_link: \" + le.message }, 500);\n    if (body.op === \"status\") return out({ connected: !!link, email: link?.email || \"\" });\n    if (!link) return out({ error: \"Not connected to Google yet\" }, 400);\n\n    if (body.op === \"disconnect\") {\n      await fetch(\"https://oauth2.googleapis.com/revoke?token=\" + encodeURIComponent(link.refresh), { method: \"POST\" }).catch(() => {});\n      await sb.from(\"google_link\").delete().eq(\"user_id\", me);\n      return out({ ok: true });\n    }\n\n    if (body.op === \"sync\") {\n      const g = api(await token(link.refresh));\n      const tz = body.tz || \"Asia/Singapore\";\n      const res: Record<string, unknown> = {};\n      if (body.calendar) {\n        const cal = await ensureCal(g, link, tz);\n        res.calendar = await syncCal(g, cal, tz, body.from, body.to, body.events || []);\n      }\n      if (body.tasks) {\n        const list = await ensureList(g, link);\n        res.tasks = await syncTasks(g, list, body.taskList || []);\n      }\n      await sb.from(\"google_link\").update({ u: new Date().toISOString() }).eq(\"user_id\", me);\n      return out(res);\n    }\n    return out({ error: \"Unknown request\" }, 400);\n  } catch (e) {\n    return out({ error: String((e as Error).message || e) }, e instanceof Oops ? 400 : 500);\n  }\n});\n";
+
+// Phone alerts when the app is closed: sends your upcoming blocks to your Supabase alert function.
+
 // #2 Alerts when the app is closed: Web Push sent by a small function in the user's own Supabase project.
 // The app works out the next 3 days of reminders and uploads them; the function sends each one on time.
-const PUSH_LS='gyplanner:push';
-async function fnErr(error,data){if(!error)return data?.error||'';let st='',txt='';try{const r=error.context;if(r&&typeof r.status==='number'){st=r.status;txt=await r.text()}}catch(e){}
- try{const j=JSON.parse(txt);txt=j.error||j.msg||j.message||txt}catch(e){}
- const hint=st===404?' — the function isn\u2019t found: check it is deployed and named exactly orbit-push':st===401||st===403?' — turn off Verify JWT in the function\u2019s Details':/push_keys|alerts|push_subs|relation|does not exist|schema cache/i.test(txt)?' — run step 1 (the SQL) first':'';
- return `HTTP ${st||'?'}: ${String(txt||error.message).slice(0,300)}${hint}`}
-const pushOn=()=>localStorage.getItem(PUSH_LS)==='1';
-const pushUp=()=>STANDALONE&&pushOn()||STANDALONE&&!!S.settings.pushAcct; // any signed-in device keeps the account's reminders fresh
-const pushOk=()=>STANDALONE&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
-const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const isHome=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-let pushInfo={state:'',msg:''};
-function upcomingAlerts(){
- const a=+S.settings.alertMins||10,now=Date.now(),out=[],seen=new Set();
- for(let i=0;i<3;i++){const d=addDays(today(),i),r=peekDay(d);
-  const items=dayBlocks(d).filter(b=>b.kind!=='sleep').concat(dayEvents(d).filter(e=>e.start&&!(e.effect&&e.effect!=='none')));
-  for(const b of items){const s=tmin(b.start);if(s==null||b.quiet)continue;
-   const [y,m,dd]=d.split('-').map(Number);const at=new Date(y,m-1,dd,0,s-a).getTime();
-   if(at<now-30000)continue;const tag=d+(b.id||'')+b.start;if(seen.has(tag))continue;seen.add(tag);
-   const as=(r.assign||{})[b.id];
-   out.push({at:new Date(at).toISOString(),title:`${fT(b.start)} ${b.title}`.slice(0,80),body:(as?as.label+' · ':'')+`starts in ${a} min`,tag})}}
- return out.sort((x,y)=>x.at<y.at?-1:1).slice(0,200)}
-async function pushSb(){if(!window.PlannerSB)throw new Error('Alerts when closed need the installed app with sync set up');const sb=await PlannerSB.client();if(!sb)throw new Error('Set up sync in Settings first');const{data}=await sb.auth.getSession();if(!data.session)throw new Error('Sign in under Sync first');return{sb,me:data.session.user.id}}
-let pushT=null;
-function pushSoon(ms){if(!pushUp())return;clearTimeout(pushT);pushT=setTimeout(pushUpload,ms??4000)}
-async function pushUpload(){if(!pushUp())return;try{const{sb,me}=await pushSb();const rows=upcomingAlerts().map(x=>({...x,user_id:me}));
- const d1=await sb.from('alerts').delete().eq('user_id',me).eq('sent',false);if(d1.error)throw d1.error;
- if(rows.length){const r=await sb.from('alerts').insert(rows);if(r.error)throw r.error}
- localStorage.setItem(PUSH_LS+':at',String(Date.now()));pushInfo={state:'ok',msg:`${rows.length} reminders for the next 3 days are queued`}}
- catch(e){pushInfo={state:'err',msg:String(e.message||e)+(/does not exist|schema cache|permission/i.test(e.message||'')?' (run step 1 of the setup)':'')}}
- const el=document.getElementById('pushstate');if(el)el.innerHTML=pushStateHtml()}
-async function pushEnable(){
- if(!pushOk())throw new Error(isIOS()&&!isHome()?'On iPhone and iPad, open Orbit from its Home Screen icon first (Share → Add to Home Screen)':'This browser can’t receive push alerts');
- const{sb,me}=await pushSb();
- const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('Notifications are blocked. Allow them for Orbit in your device settings, then try again');
- const{data,error}=await sb.functions.invoke('orbit-push',{body:{op:'key'}});
- if(error||!data?.key)throw new Error('The orbit-push function said: '+(await fnErr(error,data)||'no key returned'));
- const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
- if(sub){const k=sub.options?.applicationServerKey;const cur=k?btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';if(cur&&cur!==data.key){await sub.unsubscribe();sub=null}}
- if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(data.key)});
- const dev=(isIOS()?'iPhone/iPad':/Mac/.test(navigator.userAgent)?'Mac':/Windows/.test(navigator.userAgent)?'PC':'Device')+' · '+new Date().toLocaleDateString();
- const r=await sb.from('push_subs').upsert({endpoint:sub.endpoint,user_id:me,sub:sub.toJSON(),device:dev});if(r.error)throw new Error(r.error.message+' (run step 1 of the setup)');
- localStorage.setItem(PUSH_LS,'1');if(!S.settings.pushAcct){S.settings.pushAcct=true;save('settings',true)}await pushUpload()}
-async function pushDisable(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){try{const{sb}=await pushSb();await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(e){}await sub.unsubscribe()}}catch(e){}localStorage.removeItem(PUSH_LS);pushInfo={state:'',msg:''}}
-function pushStateHtml(){if(!pushOn())return `<span class="small mute">Off on this device.</span>`;const at=+localStorage.getItem(PUSH_LS+':at')||0;
- return `<span class="small ${pushInfo.state==='err'?'badc':'okc'}">${pushInfo.state==='err'?'Problem: '+esc(pushInfo.msg):'On for this device. '+esc(pushInfo.msg||'')}${at&&pushInfo.state!=='err'?' (updated '+new Date(at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+')':''}</span>`}
-function sbUrl(){try{return JSON.parse(localStorage.getItem('gyplanner:supabase')).url}catch(e){return 'https://YOUR-PROJECT.supabase.co'}}
-function sbKey(){try{return JSON.parse(localStorage.getItem('gyplanner:supabase')).key}catch(e){return ''}}
-function pushSQL(){let s=PUSH_SQL.replace('__URL__',sbUrl());const k=sbKey();if(/^eyJ/.test(k))s=s.replace(`'{"Content-Type":"application/json"}'::jsonb`,`'{"Content-Type":"application/json","Authorization":"Bearer ${k}"}'::jsonb`);return s}
+const PUSH_LS = 'gyplanner:push';
+async function fnErr(error, data) {
+  if (!error) return data?.error || '';
+  let st = '',
+    txt = '';
+  try {
+    const r = error.context;
+    if (r && typeof r.status === 'number') {
+      st = r.status;
+      txt = await r.text();
+    }
+  } catch (e) {}
+  try {
+    const j = JSON.parse(txt);
+    txt = j.error || j.msg || j.message || txt;
+  } catch (e) {}
+  const hint =
+    st === 404
+      ? ' — the function isn\u2019t found: check it is deployed and named exactly orbit-push'
+      : st === 401 || st === 403
+        ? ' — turn off Verify JWT in the function\u2019s Details'
+        : /push_keys|alerts|push_subs|relation|does not exist|schema cache/i.test(txt)
+          ? ' — run step 1 (the SQL) first'
+          : '';
+  return `HTTP ${st || '?'}: ${String(txt || error.message).slice(0, 300)}${hint}`;
+}
+const pushOn = () => localStorage.getItem(PUSH_LS) === '1';
+const pushUp = () => (STANDALONE && pushOn()) || (STANDALONE && !!S.settings.pushAcct); // any signed-in device keeps the account's reminders fresh
+const pushOk = () =>
+  STANDALONE && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isHome = () =>
+  matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const b64u = s => {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+};
+let pushInfo = { state: '', msg: '' };
+function upcomingAlerts() {
+  const a = +S.settings.alertMins || 10,
+    now = Date.now(),
+    out = [],
+    seen = new Set();
+  for (let i = 0; i < 3; i++) {
+    const d = addDays(today(), i),
+      r = peekDay(d);
+    const items = dayBlocks(d)
+      .filter(b => b.kind !== 'sleep')
+      .concat(dayEvents(d).filter(e => e.start && !(e.effect && e.effect !== 'none')));
+    for (const b of items) {
+      const s = tmin(b.start);
+      if (s == null || b.quiet) continue;
+      const [y, m, dd] = d.split('-').map(Number);
+      const at = new Date(y, m - 1, dd, 0, s - a).getTime();
+      if (at < now - 30000) continue;
+      const tag = d + (b.id || '') + b.start;
+      if (seen.has(tag)) continue;
+      seen.add(tag);
+      const as = (r.assign || {})[b.id];
+      out.push({
+        at: new Date(at).toISOString(),
+        title: `${fT(b.start)} ${b.title}`.slice(0, 80),
+        body: (as ? as.label + ' · ' : '') + `starts in ${a} min`,
+        tag,
+      });
+    }
+  }
+  return out.sort((x, y) => (x.at < y.at ? -1 : 1)).slice(0, 200);
+}
+async function pushSb() {
+  if (!window.PlannerSB)
+    throw new Error('Alerts when closed need the installed app with sync set up');
+  const sb = await PlannerSB.client();
+  if (!sb) throw new Error('Set up sync in Settings first');
+  const { data } = await sb.auth.getSession();
+  if (!data.session) throw new Error('Sign in under Sync first');
+  return { sb, me: data.session.user.id };
+}
+let pushT = null;
+function pushSoon(ms) {
+  if (!pushUp()) return;
+  clearTimeout(pushT);
+  pushT = setTimeout(pushUpload, ms ?? 4000);
+}
+async function pushUpload() {
+  if (!pushUp()) return;
+  try {
+    const { sb, me } = await pushSb();
+    const rows = upcomingAlerts().map(x => ({ ...x, user_id: me }));
+    const d1 = await sb.from('alerts').delete().eq('user_id', me).eq('sent', false);
+    if (d1.error) throw d1.error;
+    if (rows.length) {
+      const r = await sb.from('alerts').insert(rows);
+      if (r.error) throw r.error;
+    }
+    localStorage.setItem(PUSH_LS + ':at', String(Date.now()));
+    pushInfo = { state: 'ok', msg: `${rows.length} reminders for the next 3 days are queued` };
+  } catch (e) {
+    pushInfo = {
+      state: 'err',
+      msg:
+        String(e.message || e) +
+        (/does not exist|schema cache|permission/i.test(e.message || '')
+          ? ' (run step 1 of the setup)'
+          : ''),
+    };
+  }
+  const el = document.getElementById('pushstate');
+  if (el) el.innerHTML = pushStateHtml();
+}
+async function pushEnable() {
+  if (!pushOk())
+    throw new Error(
+      isIOS() && !isHome()
+        ? 'On iPhone and iPad, open Orbit from its Home Screen icon first (Share → Add to Home Screen)'
+        : 'This browser can’t receive push alerts',
+    );
+  const { sb, me } = await pushSb();
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted')
+    throw new Error(
+      'Notifications are blocked. Allow them for Orbit in your device settings, then try again',
+    );
+  const { data, error } = await sb.functions.invoke('orbit-push', { body: { op: 'key' } });
+  if (error || !data?.key)
+    throw new Error(
+      'The orbit-push function said: ' + ((await fnErr(error, data)) || 'no key returned'),
+    );
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    const k = sub.options?.applicationServerKey;
+    const cur = k
+      ? btoa(String.fromCharCode(...new Uint8Array(k)))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '')
+      : '';
+    if (cur && cur !== data.key) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+  }
+  if (!sub)
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: b64u(data.key),
+    });
+  const dev =
+    (isIOS()
+      ? 'iPhone/iPad'
+      : /Mac/.test(navigator.userAgent)
+        ? 'Mac'
+        : /Windows/.test(navigator.userAgent)
+          ? 'PC'
+          : 'Device') +
+    ' · ' +
+    new Date().toLocaleDateString();
+  const r = await sb
+    .from('push_subs')
+    .upsert({ endpoint: sub.endpoint, user_id: me, sub: sub.toJSON(), device: dev });
+  if (r.error) throw new Error(r.error.message + ' (run step 1 of the setup)');
+  localStorage.setItem(PUSH_LS, '1');
+  if (!S.settings.pushAcct) {
+    S.settings.pushAcct = true;
+    save('settings', true);
+  }
+  await pushUpload();
+}
+async function pushDisable() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      try {
+        const { sb } = await pushSb();
+        await sb.from('push_subs').delete().eq('endpoint', sub.endpoint);
+      } catch (e) {}
+      await sub.unsubscribe();
+    }
+  } catch (e) {}
+  localStorage.removeItem(PUSH_LS);
+  pushInfo = { state: '', msg: '' };
+}
+function pushStateHtml() {
+  if (!pushOn()) return `<span class="small mute">Off on this device.</span>`;
+  const at = +localStorage.getItem(PUSH_LS + ':at') || 0;
+  return `<span class="small ${pushInfo.state === 'err' ? 'badc' : 'okc'}">${pushInfo.state === 'err' ? 'Problem: ' + esc(pushInfo.msg) : 'On for this device. ' + esc(pushInfo.msg || '')}${at && pushInfo.state !== 'err' ? ' (updated ' + new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ')' : ''}</span>`;
+}
+function sbUrl() {
+  try {
+    return JSON.parse(localStorage.getItem('gyplanner:supabase')).url;
+  } catch (e) {
+    return 'https://YOUR-PROJECT.supabase.co';
+  }
+}
+function sbKey() {
+  try {
+    return JSON.parse(localStorage.getItem('gyplanner:supabase')).key;
+  } catch (e) {
+    return '';
+  }
+}
+function pushSQL() {
+  let s = PUSH_SQL.replace('__URL__', sbUrl());
+  const k = sbKey();
+  if (/^eyJ/.test(k))
+    s = s.replace(
+      `'{"Content-Type":"application/json"}'::jsonb`,
+      `'{"Content-Type":"application/json","Authorization":"Bearer ${k}"}'::jsonb`,
+    );
+  return s;
+}
+// When push is on, the server sends the alert, so the open app only shows its in-app toast (no double banner).
+{
+  const _notify = notify;
+  notify = async function (msg) {
+    if (pushOn() && /^In \d+ min/.test(msg)) {
+      toast(msg, 8000);
+      try {
+        chime();
+      } catch (e) {}
+      return;
+    }
+    return _notify(msg);
+  };
+}
+{
+  const _save2 = save;
+  save = function (sec, nr) {
+    const r = _save2(sec, nr);
+    if (sec === 'sched' || sec === 'study' || sec === 'settings') pushSoon();
+    return r;
+  };
+}
+if (STANDALONE) {
+  setTimeout(() => pushSoon(0), 8000);
+  setInterval(() => pushSoon(0), 3 * 3600000);
+  document.addEventListener('visibilitychange', () => {
+    if (
+      document.visibilityState === 'visible' &&
+      Date.now() - (+localStorage.getItem(PUSH_LS + ':at') || 0) > 3600000
+    )
+      pushSoon(1000);
+  });
+}
+
 function pushCard(){
  if(!STANDALONE)return '';
  const ios=isIOS()&&!isHome();
@@ -1420,49 +2422,231 @@ ACT.pushOff=async()=>{await pushDisable();toast('Alerts off for this device');re
 ACT.pushSync=async()=>{await pushUpload();toast(pushInfo.state==='err'?'Couldn’t update':'Reminders updated')};
 ACT.pushTest=async()=>{try{const{sb}=await pushSb();const{data,error}=await sb.functions.invoke('orbit-push',{body:{op:'test'}});if(error||data?.error)throw new Error(await fnErr(error,data));
  toast(data.ok?`Test sent to ${data.ok} of ${data.devices} device${data.devices===1?'':'s'}`:`Not delivered${data.errors?.[0]?': '+data.errors[0]:''}`,8000)}catch(e){toast('Test failed: '+(e.message||e),8000)}};
-// When push is on, the server sends the alert, so the open app only shows its in-app toast (no double banner).
-{const _notify=notify;notify=async function(msg){if(pushOn()&&/^In \d+ min/.test(msg)){toast(msg,8000);try{chime()}catch(e){}return}return _notify(msg)}}
-{const _save2=save;save=function(sec,nr){const r=_save2(sec,nr);if(sec==='sched'||sec==='study'||sec==='settings')pushSoon();return r}}
-if(STANDALONE){setTimeout(()=>pushSoon(0),8000);setInterval(()=>pushSoon(0),3*3600000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(+localStorage.getItem(PUSH_LS+':at')||0)>3600000)pushSoon(1000)})}
 {const _settings2=VIEWS.settings;VIEWS.settings=()=>{const h=_settings2();return STANDALONE?h+`<div style="margin-top:16px">${pushCard()}</div>`:h}}
+
+// Google Calendar and Tasks: sends your plan one way to Google.
+
 // Google Calendar + Google Tasks, one way: Orbit → Google. Done by the orbit-google function in the user's own Supabase,
 // which keeps a long-term Google token so every signed-in device can update Google without signing in again.
-const GS_DEF={cal:'all',days:14,tasks:true,studyTasks:true};
-const gs=()=>Object.assign({},GS_DEF,S.settings.gsync||{});
-const gsLS='gyplanner:gsync';
-let gsInfo=(()=>{try{return JSON.parse(localStorage.getItem(gsLS))||{}}catch(e){return{}}})();
-const gsNote=o=>{Object.assign(gsInfo,o);localStorage.setItem(gsLS,JSON.stringify(gsInfo));const el=document.getElementById('gsstate');if(el)el.innerHTML=gsStateHtml()};
-function gsLocal(d,m){let dd=d;while(m>=1440){m-=1440;dd=addDays(dd,1)}return dd+'T'+pad(Math.floor(m/60))+':'+pad(m%60)+':00'}
-function gsStart(d){const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toISOString()}
-function gsPayload(){
- const o=gs(),t=today(),events=[],taskList=[];
- if(o.cal!=='off')for(let i=0;i<o.days;i++){const d=addDays(t,i),r=peekDay(d);
-  for(const b of dayBlocks(d)){if(b.kind==='sleep'||b.ev)continue;if(o.cal==='study'&&b.kind!=='study')continue;
-   const s=tmin(b.start);if(s==null)continue;const e=s+Math.max(5,dur(b.start,b.end||b.start));const a=(r.assign||{})[b.id];
-   events.push({k:'b:'+d+':'+b.id,summary:a?`${a.label}`:b.title,description:a?`${b.title}${(r.ticks||{})[b.id]?' · done ✓':''}`:'',start:gsLocal(d,s),end:gsLocal(d,e),colorId:b.kind==='study'?'9':'8'})}
-  for(const e of dayEvents(d)){if(!e.start)continue;const s=tmin(e.start),en=s+Math.max(5,dur(e.start,e.end||e.start));
-   events.push({k:'e:'+d+':'+e.id,summary:e.title,description:e.note||'',start:gsLocal(d,s),end:gsLocal(d,en),colorId:'5'})}}
- if(o.tasks){const done=S.misc.todos.filter(x=>x.done).slice(-50);
-  for(const x of S.misc.todos.filter(x=>!x.done).concat(done))taskList.push({k:'t:'+x.id,title:x.text,notes:x.subj?sname(x.subj):'',due:x.due||'',done:!!x.done})}
- if(o.tasks&&S.study.hw){const hd=S.study.hw.filter(h=>h.status==='done').slice(-30);for(const h of S.study.hw.filter(h=>h.status!=='done').concat(hd))taskList.push({k:'h:'+h.id,title:(h.kind==='test'?'Test: ':'Homework: ')+h.title,notes:[h.subj?sname(h.subj):'',h.ch?'Ch '+h.ch:'',h.kind!=='test'&&h.est?'about '+fM(h.est):''].filter(Boolean).join(' · '),due:h.due||'',done:h.status==='done'})}
- if(o.tasks&&o.studyTasks)for(let i=0;i<2;i++){const d=addDays(t,i),r=peekDay(d);
-  for(const b of dayBlocks(d)){const a=(r.assign||{})[b.id];if(!a||b.kind!=='study')continue;
-   taskList.push({k:'s:'+d+':'+b.id,title:a.label,notes:`${fT(b.start)} · ${b.title}`,due:d,done:!!(r.ticks||{})[b.id]})}}
- return{op:'sync',tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Singapore',from:gsStart(t),to:gsStart(addDays(t,o.days)),calendar:o.cal!=='off',events,tasks:!!o.tasks,taskList}}
-async function gsCall(body){const{sb}=await pushSb();const{data,error}=await sb.functions.invoke('orbit-google',{body});if(error||data?.error)throw new Error(await fnErr(error,data));return data}
-let gsT=null,gsBusy=false,gsAgain=false;
-function gsSoon(ms){if(!STANDALONE||!S.settings.gsyncOn)return;clearTimeout(gsT);gsT=setTimeout(gsSync,ms??12000)}
-async function gsSync(){if(!S.settings.gsyncOn)return;if(gsBusy){gsAgain=true;return}gsBusy=true;gsNote({state:'busy'});
- try{const r=await gsCall(gsPayload());const c=r.calendar,t=r.tasks,f=x=>x?`+${x.added} ~${x.changed} −${x.removed}`:'';
-  const errs=[...(c?.errors||[]),...(t?.errors||[])];
-  gsNote({state:errs.length?'err':'ok',at:Date.now(),day:today(),msg:(c?`Calendar ${f(c)}`:'')+(c&&t?' · ':'')+(t?`Tasks ${f(t)}`:'')+(errs.length?' · Some items failed: '+errs[0]:'')})}
- catch(e){gsNote({state:'err',msg:String(e.message||e)})}
- gsBusy=false;if(gsAgain){gsAgain=false;gsSoon(2000)}}
-function gsStateHtml(){if(!S.settings.gsyncOn)return '<span class="small mute">Not connected.</span>';
- const when=gsInfo.at?new Date(gsInfo.at).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}):'';
- if(gsInfo.state==='busy')return '<span class="small mute">Updating Google…</span>';
- return `<span class="small ${gsInfo.state==='err'?'badc':'okc'}">${gsInfo.state==='err'?'Problem: ':'Connected'+(S.settings.gsyncEmail?' as '+esc(S.settings.gsyncEmail):'')+'. '}${esc(gsInfo.msg||'')}${when&&gsInfo.state!=='err'?' (last update '+esc(when)+')':''}</span>`}
-function gsLoadGIS(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('Couldn’t load Google sign-in (offline?)'));document.head.appendChild(s)})}
+const GS_DEF = { cal: 'all', days: 14, tasks: true, studyTasks: true };
+const gs = () => Object.assign({}, GS_DEF, S.settings.gsync || {});
+const gsLS = 'gyplanner:gsync';
+let gsInfo = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(gsLS)) || {};
+  } catch (e) {
+    return {};
+  }
+})();
+const gsNote = o => {
+  Object.assign(gsInfo, o);
+  localStorage.setItem(gsLS, JSON.stringify(gsInfo));
+  const el = document.getElementById('gsstate');
+  if (el) el.innerHTML = gsStateHtml();
+};
+function gsLocal(d, m) {
+  let dd = d;
+  while (m >= 1440) {
+    m -= 1440;
+    dd = addDays(dd, 1);
+  }
+  return dd + 'T' + pad(Math.floor(m / 60)) + ':' + pad(m % 60) + ':00';
+}
+function gsStart(d) {
+  const [y, m, x] = d.split('-').map(Number);
+  return new Date(y, m - 1, x).toISOString();
+}
+function gsPayload() {
+  const o = gs(),
+    t = today(),
+    events = [],
+    taskList = [];
+  if (o.cal !== 'off')
+    for (let i = 0; i < o.days; i++) {
+      const d = addDays(t, i),
+        r = peekDay(d);
+      for (const b of dayBlocks(d)) {
+        if (b.kind === 'sleep' || b.ev) continue;
+        if (o.cal === 'study' && b.kind !== 'study') continue;
+        const s = tmin(b.start);
+        if (s == null) continue;
+        const e = s + Math.max(5, dur(b.start, b.end || b.start));
+        const a = (r.assign || {})[b.id];
+        events.push({
+          k: 'b:' + d + ':' + b.id,
+          summary: a ? `${a.label}` : b.title,
+          description: a ? `${b.title}${(r.ticks || {})[b.id] ? ' · done ✓' : ''}` : '',
+          start: gsLocal(d, s),
+          end: gsLocal(d, e),
+          colorId: b.kind === 'study' ? '9' : '8',
+        });
+      }
+      for (const e of dayEvents(d)) {
+        if (!e.start) continue;
+        const s = tmin(e.start),
+          en = s + Math.max(5, dur(e.start, e.end || e.start));
+        events.push({
+          k: 'e:' + d + ':' + e.id,
+          summary: e.title,
+          description: e.note || '',
+          start: gsLocal(d, s),
+          end: gsLocal(d, en),
+          colorId: '5',
+        });
+      }
+    }
+  if (o.tasks) {
+    const done = S.misc.todos.filter(x => x.done).slice(-50);
+    for (const x of S.misc.todos.filter(x => !x.done).concat(done))
+      taskList.push({
+        k: 't:' + x.id,
+        title: x.text,
+        notes: x.subj ? sname(x.subj) : '',
+        due: x.due || '',
+        done: !!x.done,
+      });
+  }
+  if (o.tasks && S.study.hw) {
+    const hd = S.study.hw.filter(h => h.status === 'done').slice(-30);
+    for (const h of S.study.hw.filter(h => h.status !== 'done').concat(hd))
+      taskList.push({
+        k: 'h:' + h.id,
+        title: (h.kind === 'test' ? 'Test: ' : 'Homework: ') + h.title,
+        notes: [
+          h.subj ? sname(h.subj) : '',
+          h.ch ? 'Ch ' + h.ch : '',
+          h.kind !== 'test' && h.est ? 'about ' + fM(h.est) : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        due: h.due || '',
+        done: h.status === 'done',
+      });
+  }
+  if (o.tasks && o.studyTasks)
+    for (let i = 0; i < 2; i++) {
+      const d = addDays(t, i),
+        r = peekDay(d);
+      for (const b of dayBlocks(d)) {
+        const a = (r.assign || {})[b.id];
+        if (!a || b.kind !== 'study') continue;
+        taskList.push({
+          k: 's:' + d + ':' + b.id,
+          title: a.label,
+          notes: `${fT(b.start)} · ${b.title}`,
+          due: d,
+          done: !!(r.ticks || {})[b.id],
+        });
+      }
+    }
+  return {
+    op: 'sync',
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Singapore',
+    from: gsStart(t),
+    to: gsStart(addDays(t, o.days)),
+    calendar: o.cal !== 'off',
+    events,
+    tasks: !!o.tasks,
+    taskList,
+  };
+}
+async function gsCall(body) {
+  const { sb } = await pushSb();
+  const { data, error } = await sb.functions.invoke('orbit-google', { body });
+  if (error || data?.error) throw new Error(await fnErr(error, data));
+  return data;
+}
+let gsT = null,
+  gsBusy = false,
+  gsAgain = false;
+function gsSoon(ms) {
+  if (!STANDALONE || !S.settings.gsyncOn) return;
+  clearTimeout(gsT);
+  gsT = setTimeout(gsSync, ms ?? 12000);
+}
+async function gsSync() {
+  if (!S.settings.gsyncOn) return;
+  if (gsBusy) {
+    gsAgain = true;
+    return;
+  }
+  gsBusy = true;
+  gsNote({ state: 'busy' });
+  try {
+    const r = await gsCall(gsPayload());
+    const c = r.calendar,
+      t = r.tasks,
+      f = x => (x ? `+${x.added} ~${x.changed} −${x.removed}` : '');
+    const errs = [...(c?.errors || []), ...(t?.errors || [])];
+    gsNote({
+      state: errs.length ? 'err' : 'ok',
+      at: Date.now(),
+      day: today(),
+      msg:
+        (c ? `Calendar ${f(c)}` : '') +
+        (c && t ? ' · ' : '') +
+        (t ? `Tasks ${f(t)}` : '') +
+        (errs.length ? ' · Some items failed: ' + errs[0] : ''),
+    });
+  } catch (e) {
+    gsNote({ state: 'err', msg: String(e.message || e) });
+  }
+  gsBusy = false;
+  if (gsAgain) {
+    gsAgain = false;
+    gsSoon(2000);
+  }
+}
+function gsStateHtml() {
+  if (!S.settings.gsyncOn) return '<span class="small mute">Not connected.</span>';
+  const when = gsInfo.at
+    ? new Date(gsInfo.at).toLocaleString([], {
+        weekday: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : '';
+  if (gsInfo.state === 'busy') return '<span class="small mute">Updating Google…</span>';
+  return `<span class="small ${gsInfo.state === 'err' ? 'badc' : 'okc'}">${gsInfo.state === 'err' ? 'Problem: ' : 'Connected' + (S.settings.gsyncEmail ? ' as ' + esc(S.settings.gsyncEmail) : '') + '. '}${esc(gsInfo.msg || '')}${when && gsInfo.state !== 'err' ? ' (last update ' + esc(when) + ')' : ''}</span>`;
+}
+function gsLoadGIS() {
+  return new Promise((res, rej) => {
+    if (window.google?.accounts?.oauth2) return res();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = () => res();
+    s.onerror = () => rej(new Error('Couldn’t load Google sign-in (offline?)'));
+    document.head.appendChild(s);
+  });
+}
+{
+  const _save3 = save;
+  save = function (sec, nr) {
+    const r = _save3(sec, nr);
+    if (sec === 'sched' || sec === 'study' || sec === 'misc') gsSoon();
+    return r;
+  };
+}
+if (STANDALONE) {
+  setTimeout(() => {
+    if (S.settings.gsyncOn && Date.now() - (gsInfo.at || 0) > 3 * 3600000) gsSoon(0);
+  }, 10000);
+  document.addEventListener('visibilitychange', () => {
+    if (
+      document.visibilityState === 'visible' &&
+      S.settings.gsyncOn &&
+      Date.now() - (gsInfo.at || 0) > 3 * 3600000
+    )
+      gsSoon(1500);
+  });
+  setInterval(() => {
+    if (S.settings.gsyncOn && gsInfo.day !== today()) {
+      gsInfo.day = today();
+      gsSoon(0);
+    }
+  }, 600000);
+}
+
 ACT.gsConnect=async()=>{try{toast('Opening Google sign-in…');const cfg=await gsCall({op:'config'});await gsLoadGIS();
  const code=await new Promise((res,rej)=>{const c=google.accounts.oauth2.initCodeClient({client_id:cfg.clientId,scope:'openid email https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/tasks',ux_mode:'popup',
   callback:r=>r.code?res(r.code):rej(new Error(r.error_description||r.error||'Google sign-in was cancelled')),error_callback:e=>rej(new Error(e.type==='popup_closed'?'Google sign-in window was closed':e.message||e.type||'Google sign-in failed'))});c.requestCode()});
@@ -1492,11 +2676,8 @@ function gsCard(){if(!STANDALONE)return '';const o=gs(),on=S.settings.gsyncOn;
  <label class="small"><input type="checkbox" data-ch="gsOpt" data-k="studyTasks"${o.studyTasks?' checked':''}> Also today's and tomorrow's study sittings as tasks</label></div>
  <p class="small mute">Google Calendar events have no alerts of their own, so you won't get double reminders alongside Orbit's. Past days are left as they were, so Google keeps a record of what you planned.</p></div>`}
 ACT.gsCopy=async ds=>{const t=ds.o==='sql'?GOOGLE_SQL:GOOGLE_TS;try{await navigator.clipboard.writeText(t);toast(ds.o==='sql'?'SQL copied':'Function code copied')}catch(e){dl(ds.o==='sql'?'orbit-google.sql':'orbit-google.ts',t,'text/plain');toast('Saved as a file instead')}};
-{const _save3=save;save=function(sec,nr){const r=_save3(sec,nr);if(sec==='sched'||sec==='study'||sec==='misc')gsSoon();return r}}
-if(STANDALONE){setTimeout(()=>{if(S.settings.gsyncOn&&Date.now()-(gsInfo.at||0)>3*3600000)gsSoon(0)},10000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.settings.gsyncOn&&Date.now()-(gsInfo.at||0)>3*3600000)gsSoon(1500)});
- setInterval(()=>{if(S.settings.gsyncOn&&gsInfo.day!==today()){gsInfo.day=today();gsSoon(0)}},600000)}
 {const _settings3=VIEWS.settings;VIEWS.settings=()=>{const h=_settings3();return STANDALONE?h+`<div style="margin-top:16px">${gsCard()}</div>`:h}}
+
 // Today: browse other days. Push the schedule later (whole day or from a chosen block). Revision: subject bar.
 function tNav(d){const t=today(),n=diffDays(t,d);const rel=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
  return `<div class="row tnav" style="margin:-6px 0 14px;gap:6px"><button class="btn sm" data-act="tGo" data-n="-1" aria-label="Previous day" title="Previous day (←)">‹</button><input type="date" value="${d}" data-ch="tPick" style="width:auto"><button class="btn sm" data-act="tGo" data-n="1" aria-label="Next day" title="Next day (→)">›</button>${n!==0?`<button class="btn sm" data-act="tGo" data-n="0">Today</button>`:''}<span class="small mute" style="margin-left:4px">${rel}</span></div>`}
@@ -1560,6 +2741,7 @@ STUDY.chapters=()=>{const all=S.study.subjects;if(chSubj!=='all'&&!all.some(s=>s
  if(chSubj==='all')return bar+_chapters();
  S.study.subjects=all.filter(s=>s.id===chSubj);try{return bar+_chapters()}finally{S.study.subjects=all}};
 ACT.chSubj=ds=>{chSubj=ds.v;localStorage.setItem('gyplanner:chs',ds.v);render();scrollTo(0,0)};
+
 // Papers: Topical TYS, Yearly TYS, promos, prelims and more, with filters, timing, where marks went and topic strength.
 const PTYPES=[['topical','Topical TYS'],['yearly','Yearly TYS'],['promo','Promo'],['prelim','Prelim / mock'],['ws','Worksheet / quiz'],['other','Other']];
 const ptName=t=>(PTYPES.find(x=>x[0]===t)||PTYPES[2])[1];
@@ -1605,6 +2787,7 @@ ACT.paperRedo=ds=>{const p=S.study.papers.find(x=>x.id===ds.id);if(!p)return;S.m
 FORM.paperAdd=o=>{if(!o.title)return;S.study.papers.push({id:'p'+uid(),type:o.type||'topical',subj:o.subj,ch:o.ch?+o.ch:null,title:o.title,date:o.date||'',links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),allowed:num(o.allowed),score:null,status:'todo',note:''});save('study');toast('Paper added')};
 CHG.paper=el=>{const p=S.study.papers.find(x=>x.id===el.dataset.id);if(!p)return;const f=el.dataset.f;p[f]=['score','marks','taken','allowed','lostC','lostK','lostT'].includes(f)?num(el.value):el.value;
  if(f==='score'&&p.score!=null&&p.status!=='marked'){p.status='marked';save('study');return}save('study',['note','lostC','lostK','lostT'].includes(f))};
+
 // ---------- Stage 2: explainable priority scoring, weekly targets, capacity and missed-day recovery ----------
 // Scores replace the old fixed ordering. Each item carries the reasons behind its score so the app can say why.
 const PL_DEF={buffer:10,interleave:true,targets:{}}; // buffer = % of a day's study time kept free; targets = hours per subject per week
@@ -1711,6 +2894,7 @@ function weekCard(){const w=weekStats(),o=plc();const t=today();const capLeft=w.
  <div class="row" style="margin-top:8px;gap:12px"><label class="small">Keep free as buffer <select data-ch="plOpt" data-k="buffer" style="width:auto">${[0,5,10,15,20,25,30].map(v=>`<option value="${v}"${o.buffer===v?' selected':''}>${v}%</option>`).join('')}</select></label><label class="small"><input type="checkbox" data-ch="plOpt" data-k="interleave"${o.interleave?' checked':''}> Mix subjects between blocks</label></div>
  <div class="row" style="margin-top:8px"><button class="btn sm hi" data-act="replanAsk" data-n="7">Re-plan the next 7 days</button><button class="btn sm" data-act="replanAsk" data-n="3">Next 3 days</button></div></div>`}
 {const _left2=STUDY.left;STUDY.left=()=>`<div style="margin-bottom:16px">${weekCard()}</div>`+_left2()}
+
 // ---------- Stage 3: academic evidence — papers, mistakes, recall checks and chapters connected ----------
 const SKILLS=[['concept','Concept gap'],['method','Method / steps'],['interp','Misread the question'],['careless','Careless slip'],['time','Ran out of time']];
 const FOLLOW=[['review','Review the concept'],['redo','Redo this question'],['similar','Do a similar question'],['timed','Timed mini-set']];
@@ -1792,6 +2976,7 @@ STUDY.errors=()=>{const t=today();const all=S.study.errors;const due=all.filter(
 {const _pc=paperCard;paperCard=p=>_pc(p).replace('<a class="btn sm ghost" href="#study" data-act="tab" data-g="study" data-k="errors">Log a mistake</a>',`<button class="btn sm ghost" data-act="errNew" data-p="${p.id}">Log a mistake from this paper</button>${(()=>{const es=S.study.errors.filter(e=>e.paper===p.id);return es.length?`<span class="small mute">${es.length} mistake${es.length>1?'s':''} logged · ${es.filter(errOpen).length} unresolved</span>`:''})()}`)}
 // Chapters table: an evidence button on each chapter
 {const _ch=STUDY.chapters;STUDY.chapters=()=>_ch().replace(/<span class="chtools">(<button[^>]*data-act="chMove"[^>]*data-s="([^"]+)" data-n="([^"]+)")/g,(m,b,s,n)=>`<span class="chtools"><button class="btn sm ghost" data-act="chPanel" data-s="${s}" data-n="${n}" title="Evidence" aria-label="Chapter evidence">ⓘ</button>${b}`)}
+
 // ---------- Stage 4: school term — timetable, CCA and travel, homework and assessments, term breaks ----------
 // Data: S.sched.term = {weekly:[{id,day,start,end,title,subj,kind:'lesson'|'cca'|'travel'|'other',weeks:'all'|'A'|'B',hol}], changes:[{id,date,type:'cancel'|'extra'|'noschool',ref,start,end,title}], breaks:[{id,from,to,title}], weekA:'YYYY-MM-DD'}
 //       S.study.hw = [{id,kind:'hw'|'test',subj,ch,title,due,est,spent,status:'todo'|'doing'|'done',done,note}]
@@ -1931,6 +3116,7 @@ function schoolDates(){const T=termCfg();const t=today();const ch=T.changes.filt
 {const i=NAV.findIndex(n=>n[0]==='study');if(!NAV.some(n=>n[0]==='school'))NAV.splice(i+1,0,['school','School','Plan']);IC.school='M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5'}
 // Estimated blocks are labelled wherever the day is shown
 {const _br=blockRow;blockRow=function(d,b,o){const h=_br(d,b,o);return b.est?h.replace(`<div class="ttl">${esc(b.title)}</div>`,`<div class="ttl">${esc(b.title)} <span class="pill" title="No timetable for this day yet: school hours are an estimate">estimated</span></div>`):h}}
+
 // ---------- Stage 5: Today at a glance, quick add for everything, accessibility ----------
 // --- Accessibility: every form control gets an accessible name; the modal behaves as a dialog ---
 const A11Y_NAMES={subj:'Subject',type:'Type',kind:'Kind',date:'Date',due:'Due date',from:'From',to:'To',start:'Start time',end:'End time',time:'Time',paper:'Paper',skill:'Type of mistake',follow:'Follow-up',weeks:'Which weeks',ref:'Lesson',theme:'Theme',g:'Group',k:'Item',s:'Status',fitKey:'Item to fit',focusKey:'Item to focus on',start2:'Start',ch:'Chapter',title:'Title',text:'Text',note:'Note',est:'Minutes needed',score:'Score',marks:'Out of'};
@@ -2052,6 +3238,7 @@ ACT.aiSend=async()=>{const c=aiCfg();if(!c.key)return toast('Add your API key fi
 CHG.aiAsk=el=>{aiState.ask=el.value};
 CHG.aiReply=el=>{aiState.reply=el.value;render()};
 CHG.aiCfg=el=>{const c=aiCfg();c[el.dataset.f]=el.value;aiSet(c);if(el.dataset.f==='provider')render()};
+
 // ---------- start ----------
 if(!location.hash){const st=ui().start;if(st&&st!=='today'&&VIEWS[st])try{history.replaceState(null,'','#'+st)}catch(e){}}
 render();startSync();
@@ -2062,5 +3249,6 @@ setInterval(()=>{if(route()==='today'&&!$('#modal').classList.contains('on'))sof
 (async()=>{try{desk=await window.claude?.use?.('desktop');if(desk?.app?.dock){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#ffe14a';g.fillRect(0,0,256,256);g.fillStyle='#16171b';g.font='800 120px Figtree, system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('gy',128,136);g.fillRect(48,196,160,14);desk.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});tray()}}catch(e){}})();
 // Test hook: lets the automated tests read app state (same page, no extra access).
 if(location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__orbitEval=c=>eval(c); // test hook: never on the live site
+
 }
 </script></body></html>

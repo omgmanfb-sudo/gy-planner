@@ -1,4 +1,3 @@
-
 const VIEWS={},MOUNT={};
 const ORBIT_ICON='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="h4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24203f"/><stop offset="1" stop-color="#110f22"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#h4)"/><ellipse cx="256" cy="256" rx="170" ry="80" fill="none" stroke="#a9b4ff" stroke-width="16" transform="rotate(-24 256 256)"/><circle cx="256" cy="256" r="62" fill="#f3efe6"/><circle cx="398" cy="196" r="24" fill="#ffe14a"/></svg>`);
 // ---------- navigation ----------

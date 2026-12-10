@@ -1,4 +1,3 @@
-
 // ---------- Trading ----------
 const pl=t=>{const e=+t.entry,x=+t.exit,q=+t.size;if(!e||!x||!q)return null;return(t.dir==='Short'?e-x:x-e)*q-(+t.fees||0)};
 VIEWS.trading=()=>{const tb=tabs.trading;return top('Trading journal','Paper trades on IBKR / TradingView, nightly reviews and what you are learning')+`<div class="tabs">${tab('trading','trades','Trades')}${tab('trading','nightly','Nightly review')}${tab('trading','learn','Learning')}${tab('trading','stats','Stats')}${tab('trading','rules','My rules')}</div>`+(TR[tb]||TR.trades)()};

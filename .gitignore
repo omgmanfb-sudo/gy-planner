@@ -1,4 +1,6 @@
+src/data/personal.js
 src/data.js
+src/data/push-source.js
 src/push_src.js
 dist-claude/
 node_modules/

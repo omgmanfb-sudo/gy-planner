@@ -1,4 +1,3 @@
-
 // ---------- modals ----------
 const clone=x=>JSON.parse(JSON.stringify(x));
 function openModal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox').querySelector('input:not([type=hidden]),select,textarea');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
@@ -102,30 +101,9 @@ ACT.chMove=ds=>{const sub=subj(ds.s);const a=sub.chapters.slice();const i=a.find
 ACT.subjDelAsk=ds=>{const sub=subj(ds.s);openModal(`<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`)};
 ACT.subjDel=ds=>{const sub=subj(ds.s);chRenum(sub,[]);S.study.subjects=S.study.subjects.filter(x=>x.id!==ds.s);save('study');closeModal();toast('Subject removed')};
 ACT.chFilt=ds=>{chFilter=ds.v;localStorage.setItem('gyplanner:chf',ds.v);render()};
-ACT.healthPaste=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
- const r=parseHealth(t);if(r){healthPreview(r);return}
- openModal(`<h2>Paste from Apple Health</h2><p class="small">Paste the line your Health shortcut copied (it starts with <b>gyhealth:</b>).</p><form data-form="healthText" class="grid" style="gap:8px"><textarea name="t" rows="3" placeholder="gyhealth:date=2026-12-05&bed=01:20&wake=07:35&asleep=370&steps=8123"></textarea><button class="btn pri">Add</button></form>`)};
-FORM.healthText=o=>{const r=parseHealth(o.t);if(!r){toast(/\[[A-Za-z ]+\]/.test(o.t)?'The shortcut copied [names] instead of values. Insert them as variable tokens (see Set up)':'That doesn’t look like a Health line. It should start with gyhealth:',6000);return}healthPreview(r)};
-let healthPending=null;
-function healthPreview(r){healthPending=r;openModal(`<h2>From Apple Health</h2><table><tbody><tr><td>Morning of</td><td class="b">${fD(r.date)}</td></tr>${r.bed?`<tr><td>Fell asleep</td><td class="b">${fT(r.bed)}</td></tr>`:''}${r.wake?`<tr><td>Woke up</td><td class="b">${fT(r.wake)}</td></tr>`:''}${r.asleep?`<tr><td>Time asleep</td><td class="b">${fM(r.asleep)}</td></tr>`:''}${r.steps!=null?`<tr><td>Steps</td><td class="b">${Number(r.steps).toLocaleString()}</td></tr>`:''}</tbody></table>${!r.bed&&!r.wake?`<div class="card flat small" style="margin-top:10px"><b>No sleep found.</b> ${r._dateOnly?`The sleep dates came through <b>without times</b>. In the Text action, tap the Start Date token → Date Format ISO 8601 → turn on <b>Include ISO 8601 Time</b> (same for End Date), or choose Custom <code>yyyy-MM-dd HH:mm</code>.`:r._sleepTried?`The shortcut sent ${r._n||0} date pairs but none looked like a night’s sleep, so the Start/End Date tokens are probably reading the <i>Steps</i> samples. In Set up, see “Fix: only steps show”.`:'The pasted text has no start= / end= lines with dates.'} What the app received:<pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0;max-height:140px;overflow:auto">${esc(r._raw||'')}</pre></div>`:''}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="healthSave">Save</button></div>`)}
-ACT.healthSave=()=>{const r=healthPending;if(!r)return;healthPending=null;queueHealth(r);closeModal();if(!sync.db||sync.confirmed)applyHealth();else toast('Saved. It will be added once sync has loaded');render()};
-ACT.healthHelp=()=>openModal(`<h2>Connect Apple Health</h2><p class="small">Web apps can’t read Apple Health directly, so a short Shortcut on your iPhone copies last night’s sleep and today’s steps, and the planner does the maths. It needs just 5 actions:</p>
-<ol class="small" style="padding-left:18px;line-height:1.65">
-<li><b>Find Health Samples</b> where Type is <i>Steps</i>, Start Date <i>is today</i>.</li>
-<li><b>Calculate Statistics</b> → <i>Sum</i> of the Steps samples.</li>
-<li><b>Find Health Samples</b> where Type is <i>Sleep</i>, Start Date <i>is in the last 1 day</i>, Sort by <i>Start Date</i>, Oldest First. No Value filters: the app sorts out asleep, awake and in-bed itself. Keep this action <b>directly above Text</b>, so its samples are the ones the Text reads.</li>
-<li><b>Text</b>. Type the words below, but each <span class="pill">blue part</span> must be a <b>variable token</b>, not typed text: put the cursor there, tap <b>Health Samples</b> (from step 1) in the bar above the keyboard, then tap the inserted token and pick <i>Start Date</i> (or <i>End Date</i>), Date Format <i>ISO 8601</i>, and turn on <b>Include ISO 8601 Time</b>.
-<div style="margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:8px;line-height:1.8">gyhealth:<br>start=<span class="pill">Health Samples · Start Date</span><br>end=<span class="pill">Health Samples · End Date</span><br>value=<span class="pill">Health Samples · Value</span><br>steps=<span class="pill">Statistics Result</span></div></li>
-<li><b>Copy to Clipboard</b> → Text.</li>
-</ol>
-<p class="small">Test it: run the shortcut, then tap <b>Paste from Apple Health</b>. The planner shows you what it read before saving. If you see words like “[Bed]” or “Health Samples” in the pasted text, that part was typed instead of inserted as a variable.</p>
-<p class="small"><b>Fix: only steps show.</b> Shortcuts links each token to one action. If you tap the <i>Start Date</i> token and the Steps action lights up, delete the token and insert it again while the Sleep action is the one just above Text. (Or long-press the token → <i>Select Variable</i> → tap the Sleep action.) Also: without an Apple Watch, iPhone only records <i>In Bed</i> time from your Sleep schedule; that’s why there are no Value filters now.</p>
-<p class="small">Make it automatic: Shortcuts → <b>Automation</b> → <b>+</b> → <i>Alarm is stopped</i> (or a time like 8:00am) → <i>Run Immediately</i> → your shortcut. Steps “today” are small in the morning, so add a second automation at 11pm if you want full-day steps (it updates the same day).</p>
-<p class="small mute">Health data goes only into your planner and your own Supabase project.</p>`);
 ACT.closeModal=()=>closeModal();
 ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};
 ACT.notifPerm=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications were not allowed');render()}catch(e){toast('Not supported in this browser')}};
-ACT.importClick=()=>{const i=document.getElementById('impFile');if(i)i.click()};
 ACT.startBlank=()=>{S.study.subjects.push({id:'s'+uid(),name:'New subject',code:'',color:'#2f6bff',low:false,chapters:[]});save('study');location.hash='settings'};
 ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
  <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
@@ -135,18 +113,9 @@ ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px"
 ACT.qaErr=()=>{tabs.study='errors';closeModal();if(route()==='study')render()};
 FORM.qa=o=>{if(o.t==='todo')S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',done:false}),save('misc');else if(o.t==='left')S.misc.leftovers.push({id:'l'+uid(),text:o.text,date:today(),done:false}),save('misc');else S.sched.events.push({id:'e'+uid(),date:o.due||today(),start:o.time,end:o.time,title:o.text,kind:'other'}),save('sched');closeModal();toast('Added')};
 ACT.syncNow=async()=>{if(!sync.db){toast('Sync isn\u2019t connected yet — reloading');setTimeout(()=>location.reload(),500);return}for(const k of SECS){S[k]._u=S[k]._u||Date.now();await write(k)}toast(sync.state==='ok'?'Uploaded. Other devices update within a minute (or reopen them).':'Upload had a problem — see the status lines');render()};
-window.addEventListener('plannersync',()=>{if(route()==='settings'&&!document.activeElement?.closest?.('#main input'))MOUNT.settings()});
 ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
 ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
 ACT.deskInstall=async()=>{try{const d=await window.claude.use('desktop');const s=await d.install.state();await(s==='installed'?d.install.open():d.install.request())}catch(e){toast('Install not available here')}};
-ACT.export=async()=>{const data=backupJSON();const fn='orbit-backup-'+today()+'.json';
- if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);lsSet('lastBackup',Date.now());toast('Backup downloaded');render();return}
- let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
- if(dl){try{await dl.save({filename:fn,data});toast('Backup saved');return}catch(e){}}
- openModal(`<h2>Backup</h2><p class="small mute">Copy this text and keep it somewhere safe (Notes, Drive). Paste it into Import to restore.</p><textarea id="bk" style="min-height:220px" readonly>${esc(data)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-act="copyBk">Copy</button><button class="btn" data-act="modalClose">Close</button></div>`)};
-ACT.copyBk=async()=>{try{await navigator.clipboard.writeText($('#bk').value);toast('Copied')}catch(e){$('#bk').select();toast('Select all and copy')}};
-ACT.resetAsk=()=>openModal(`<h2>Reset all data?</h2><p>This replaces everything on every device with the starting data. It can't be undone unless you have a backup.</p><div class="row"><button class="btn danger" data-act="resetDo">Yes, reset</button><button class="btn" data-act="modalClose">Cancel</button></div>`);
-ACT.resetDo=()=>{for(const k of SECS){S[k]=clone(DEFAULTS[k]);save(k,1)}closeModal();render();toast('Reset done')};
 
 CHG.pickDate=el=>{if(el.value){viewDate=el.value;render()}};
 CHG.blk=el=>{const ds=el.dataset;const r=dayOv(ds.d);const b=r.blocks.find(x=>x.id===ds.b);if(!b)return;b[ds.f]=el.value;save('sched',ds.f==='title')};
@@ -203,4 +172,3 @@ FORM.linkAdd=o=>{if(!safeUrl(o.url))return toast('Links must start with https://
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const h=el.getAttribute('href');if(h==='#'||el.tagName==='BUTTON')e.preventDefault();const f=ACT[el.dataset.act];if(f)f(el.dataset,el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(el&&CHG[el.dataset.ch])CHG[el.dataset.ch](el)});
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const o=Object.fromEntries(new FormData(f).entries());o._btn=e.submitter?.value||'';const fn=FORM[f.dataset.form];if(fn)fn(o,f)});
-

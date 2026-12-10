@@ -1,4 +1,3 @@
-
 // ---------- Optional AI (the app never needs it) ----------
 const AIK='gyplanner:ai';
 const aiCfg=()=>Object.assign({provider:'paste',claudeModel:'claude-sonnet-5-5',openaiModel:'',compatUrl:'',compatModel:'',key:''},lsGet('ai')||{});
