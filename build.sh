@@ -15,21 +15,44 @@ FILES="
   views1.js
   components/icons.js
   components/nav.js
-  views2.js
-  views3.js
+  pages/study/index.js
   components/charts.js
   views4.js
+  pages/trading/index.js
+  pages/trading/stats.js
+  pages/more.js
   actions_a.js
   data/health.js
   components/layout.js
   components/block-row.js
+  pages/schedule.js
+  pages/study/chapters.js
+  pages/study/left.js
+  pages/study/time.js
+  pages/study/papers.js
+  pages/study/errors.js
+  pages/focus.js
+  pages/review.js
+  pages/todo.js
+  pages/gp.js
+  pages/sleep.js
+  pages/habits.js
+  pages/trading/trades.js
+  pages/trading/nightly.js
+  pages/trading/learn.js
+  pages/trading/rules.js
+  pages/capital.js
+  pages/driving.js
+  pages/settings.js
   components/modal.js
+  pages/today.js
   components/log-session.js
   components/checkin.js
   data/backup.js
   components/quick-add.js
   data/conflicts.js
   ui.js
+  pages/appearance.js
   features.js
   components/projection-card.js
   components/recap-card.js
@@ -40,11 +63,8 @@ FILES="
   data/push-source.js
   data/push-alerts.js
   components/push-card.js
-  features2.js
   data/google-sync.js
   components/google-card.js
-  features3.js
-  features4.js
   components/push-back.js
   features5.js
   planner.js
@@ -53,11 +73,17 @@ FILES="
   academic.js
   components/chapter-panel.js
   term.js
+  pages/school/index.js
+  pages/school/week.js
+  pages/school/timetable.js
+  pages/school/dates.js
+  pages/school/homework.js
   components/a11y.js
   components/focus-trap.js
-  quick.js
+  pages/today-glance.js
   components/storage-warning.js
   ai.js
+  pages/ai.js
   actions_b.js
 "
 

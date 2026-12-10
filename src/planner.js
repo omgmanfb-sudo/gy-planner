@@ -62,7 +62,3 @@ planDay=function(d,force,opt={}){
   r.assign[b.id]={key:cur.key,label:cur.label+(left<cur.est?' (continue)':''),subj:cur.subj,why:cur.why};left-=len;assigned+=len;n++;prevSubj=cur.subj;
   if(r.buffer)delete r.buffer[b.id]}
  return n};
-ACT.pin=ds=>{const P=pins();P[ds.key]=P[ds.key]==='pin'?undefined:'pin';if(!P[ds.key])delete P[ds.key];save('study')};
-ACT.skipItem=ds=>{const P=pins();P[ds.key]='skip';save('study');toast('Hidden from planning. Find it under “Hidden items” to bring it back')};
-ACT.unskip=ds=>{delete pins()[ds.key];save('study')};
-{const _left2=STUDY.left;STUDY.left=()=>`<div style="margin-bottom:16px">${weekCard()}</div>`+_left2()}
