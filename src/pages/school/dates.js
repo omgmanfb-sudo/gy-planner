@@ -14,7 +14,7 @@ FORM.chAdd = o => {
   save('sched');
   toast('Change saved for ' + fD(o.date));
 };
-ACT.chDel = ds => {
+ACT.termChangeDel = ds => {
   const T = termCfg();
   T.changes = T.changes.filter(c => c.id !== ds.id);
   save('sched');
@@ -53,7 +53,7 @@ function schoolDates() {
    ch
      .map(c => {
        const w = T.weekly.find(x => x.id === c.ref);
-       return `<div class="row small"><span style="flex:1"><b>${fD(c.date)}</b> ${c.type === 'noschool' ? 'No school' : c.type === 'cancel' ? 'Cancelled: ' + esc(w ? (w.title || sname(w.subj)) + ' ' + fT(w.start) : 'lesson') : 'Extra: ' + esc(c.title || 'lesson') + ' ' + fT(c.start) + '–' + fT(c.end)}</span><button class="btn sm ghost danger" data-act="chDel" data-id="${c.id}" aria-label="Remove">✕</button></div>`;
+       return `<div class="row small"><span style="flex:1"><b>${fD(c.date)}</b> ${c.type === 'noschool' ? 'No school' : c.type === 'cancel' ? 'Cancelled: ' + esc(w ? (w.title || sname(w.subj)) + ' ' + fT(w.start) : 'lesson') : 'Extra: ' + esc(c.title || 'lesson') + ' ' + fT(c.start) + '–' + fT(c.end)}</span><button class="btn sm ghost danger" data-act="termChangeDel" data-id="${c.id}" aria-label="Remove">✕</button></div>`;
      })
      .join('') || '<div class="small mute">None.</div>'
  }</div>

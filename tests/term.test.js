@@ -83,3 +83,17 @@ test('term: School pages and Today card render without errors; backup keeps term
   eq(a.errors.length, 0, 'no page errors: ' + a.errors.join('|'));
   await a.close();
 });
+
+test('term: deleting a chapter and removing a term change each do their own job', async () => {
+  const d = termData();
+  d.sched.term.changes = [{ id: 'x1', date: '2026-12-14', type: 'noschool' }];
+  const a = await boot({ data: d });
+  const before = await a.ev(`S.study.subjects[0].chapters.length`);
+  await a.ev(`ACT.chDel({s:S.study.subjects[0].id,n:'1'})`);
+  eq(await a.ev(`S.study.subjects[0].chapters.length`), before - 1, 'chapter removed');
+  eq(await a.ev(`S.sched.term.changes.length`), 1, 'term changes untouched');
+  await a.ev(`ACT.termChangeDel({id:'x1'})`);
+  eq(await a.ev(`S.sched.term.changes.length`), 0, 'term change removed');
+  eq(await a.ev(`S.study.subjects[0].chapters.length`), before - 1, 'chapters untouched');
+  await a.close();
+});

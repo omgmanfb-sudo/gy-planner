@@ -8,12 +8,15 @@ Concise log of stages, decisions, tests and deployments. Newest first.
 - `src/data/personal.js` (personal seed) is never committed; if present, the build also makes `dist-claude/index.html`.
 - Code rules (folders, one job per file, 300-line limit) are in `CLAUDE.md`.
 
+## v30 (10 Dec 2026): Delete chapter fixed
+Revision › Chapters › Delete chapter did nothing since v26, because the School page's "remove change" action had the same name (`ACT.chDel`) and replaced it. The School action is now `ACT.termChangeDel`. New test checks each action does only its own job. Tests: 52 passed.
+
 ## Code reorganisation (10 Dec 2026, still v29)
 gy asked for the code to be organised so a beginner can read it, one folder at a time, with no change to what the app does. Rules saved in `CLAUDE.md`.
 - `src/` now has `pages/` (one file per screen, a folder per page with tabs), `components/` (shared pieces), `data/` (saving, loading, sync, backups, history, imports, senders to Supabase and Google), plus `logic/` (calculations: dates, study queue, day plan, planner, term) and `app/` (frame, event wiring, start-up). 86 files, the largest 286 lines, each starting with a one-line description of its job. Code is formatted (Prettier) instead of packed onto long lines; long HTML templates are left as they are.
 - `build.sh` adds the shared `{ }` block and lists files in load order.
 - How behaviour was kept identical: the old code was split into its 690 top-level statements, each was given a new file, and a checker worked out every load-time dependency between statements (545 of them: definitions used while loading, functions that later code wraps, event listener order). The new file order keeps all of them, and the joined new files parse to exactly the same 690 statements as before. Done in four commits (data, components, pages, logic+app); all 51 tests passed after each.
-- Found, not changed (it would change behaviour): the School page's "remove change" action and Revision's "delete chapter" action share the name `chDel`, so since v26 the confirm button for deleting a chapter runs the School one and the chapter is not deleted. `chAdd` has the same name clash in principle but uses ACT vs FORM, so it is fine.
+- Found, not changed in the reorganisation (fixed in v30): the School page's "remove change" action and Revision's "delete chapter" action share the name `chDel`, so since v26 the confirm button for deleting a chapter runs the School one and the chapter is not deleted. `chAdd` has the same name clash in principle but uses ACT vs FORM, so it is fine.
 
 ## Stage 0 audit (8 Dec 2026, baseline v22)
 Architecture: one block-scoped script built by concatenating ~20 files; state object `S` with 7 sections saved to localStorage and optionally synced as one JSON row per section to the owner's Supabase. Later feature packs override earlier functions (save, queue, notify, STUDY/VIEWS renderers).

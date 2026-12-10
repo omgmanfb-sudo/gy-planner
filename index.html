@@ -2755,7 +2755,7 @@ function backupObj() {
     app: 'gy-planner',
     schemaVersion: SCHEMA_VERSION,
     version: SCHEMA_VERSION,
-    appVersion: '29',
+    appVersion: '30',
     exported: new Date().toISOString(),
     data: Object.fromEntries(SECS.map(k => [k, S[k]])),
   };
@@ -7635,7 +7635,7 @@ MOUNT.settings = async () => {
     const u = await PlannerSB.user();
     const D = PlannerSB.diag;
     sbs.innerHTML = u
-      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 29 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
+      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 30 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
           pendingSecs().length
             ? `<br>Waiting to upload: ${esc(
                 pendingSecs()
@@ -8201,7 +8201,7 @@ FORM.chAdd = o => {
   save('sched');
   toast('Change saved for ' + fD(o.date));
 };
-ACT.chDel = ds => {
+ACT.termChangeDel = ds => {
   const T = termCfg();
   T.changes = T.changes.filter(c => c.id !== ds.id);
   save('sched');
@@ -8240,7 +8240,7 @@ function schoolDates() {
    ch
      .map(c => {
        const w = T.weekly.find(x => x.id === c.ref);
-       return `<div class="row small"><span style="flex:1"><b>${fD(c.date)}</b> ${c.type === 'noschool' ? 'No school' : c.type === 'cancel' ? 'Cancelled: ' + esc(w ? (w.title || sname(w.subj)) + ' ' + fT(w.start) : 'lesson') : 'Extra: ' + esc(c.title || 'lesson') + ' ' + fT(c.start) + '–' + fT(c.end)}</span><button class="btn sm ghost danger" data-act="chDel" data-id="${c.id}" aria-label="Remove">✕</button></div>`;
+       return `<div class="row small"><span style="flex:1"><b>${fD(c.date)}</b> ${c.type === 'noschool' ? 'No school' : c.type === 'cancel' ? 'Cancelled: ' + esc(w ? (w.title || sname(w.subj)) + ' ' + fT(w.start) : 'lesson') : 'Extra: ' + esc(c.title || 'lesson') + ' ' + fT(c.start) + '–' + fT(c.end)}</span><button class="btn sm ghost danger" data-act="termChangeDel" data-id="${c.id}" aria-label="Remove">✕</button></div>`;
      })
      .join('') || '<div class="small mute">None.</div>'
  }</div>
