@@ -1,13 +1,4 @@
 const VIEWS={},MOUNT={};
-const ORBIT_ICON='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="h4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24203f"/><stop offset="1" stop-color="#110f22"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#h4)"/><ellipse cx="256" cy="256" rx="170" ry="80" fill="none" stroke="#a9b4ff" stroke-width="16" transform="rotate(-24 256 256)"/><circle cx="256" cy="256" r="62" fill="#f3efe6"/><circle cx="398" cy="196" r="24" fill="#ffe14a"/></svg>`);
-// ---------- navigation ----------
-const IC={appearance:'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4-4-7.6-9-7.6zM7.5 12a1 1 0 100-2 1 1 0 000 2zM10 8a1 1 0 100-2 1 1 0 000 2zM14.5 8a1 1 0 100-2 1 1 0 000 2z',today:'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 8a4 4 0 100 8 4 4 0 000-8z',schedule:'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',study:'M4 5l8-3 8 3-8 3zM6 7v6c0 2 3 4 6 4s6-2 6-4V7',focus:'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',review:'M4 20V10M10 20V4M16 20v-7M22 20H2',gp:'M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM8 8h8M8 12h8',sleep:'M20 14A8 8 0 1110 4a7 7 0 0010 10z',habits:'M5 12l4 4L19 6',todo:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',trading:'M3 17l6-6 4 4 8-8M15 7h6v6',capital:'M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',driving:'M5 16l1.5-6h11L19 16M5 16h14v3H5zM7.5 19v1.5M16.5 19v1.5',settings:'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 3.4-.2-.1a1.6 1.6 0 00-1.8.1 7 7 0 01-1.4.8 1.6 1.6 0 00-1 1.5V23h-4v-.3a1.6 1.6 0 00-1-1.5 7 7 0 01-1.4-.8 1.6 1.6 0 00-1.8-.1l-.2.1-2-3.4.1-.1A1.6 1.6 0 004.6 15a7 7 0 010-1.7 1.6 1.6 0 00-.8-1.5L3.6 12l2-3.4.2.1a1.6 1.6 0 001.8-.1 7 7 0 011.4-.8A1.6 1.6 0 0010 6.3V6h4v.3a1.6 1.6 0 001 1.5 7 7 0 011.4.8 1.6 1.6 0 001.8.1l.2-.1 2 3.4-.2.1a1.6 1.6 0 00-.8 1.5 7 7 0 010 1.7z',more:'M5 12h.01M12 12h.01M19 12h.01',ai:'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'};
-const ico=k=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
-const NAV=[['today','Today','Plan'],['schedule','Schedule','Plan'],['study','Revision','Plan'],['focus','Focus timer','Plan'],['review','Weekly review','Plan'],['todo','To-dos','Plan'],['ai','AI helper (optional)','Plan'],['gp','GP & news','Logs'],['sleep','Sleep & wake','Logs'],['habits','Habits','Logs'],['trading','Trading journal','Money'],['capital','Capital to $10k','Money'],['driving','Driving test','Life'],['settings','Settings & backup','Life'],['appearance','Appearance','Life']];
-const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
-function navHtml(){let g='',o=`<div class="brand" style="display:flex;align-items:center;gap:10px"><img src="${ORBIT_ICON}" alt="" width="30" height="30" style="border-radius:8px">Orbit</div>${S.settings.name?`<div class="small mute" style="margin:-6px 0 10px 2px">${esc(S.settings.name)}’s daily orbit</div>`:''}`;const r=route();
- for(const[k,l,gr]of navShown()){if(gr!==g){g=gr;o+=`<div class="grp">${gr}</div>`}o+=`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${l}</a>`}return o}
-function bottomHtml(){const r=route();const ok=new Set(navShown().map(n=>n[0]));const main=[...new Set(ui().tabs)].filter(k=>ok.has(k)&&VIEWS[k]).slice(0,4);return main.map(k=>`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${(NAV.find(n=>n[0]===k)||[,k])[1].split(' ')[0]}</a>`).join('')+`<a href="#more" class="${main.includes(r)?'':'on'}">${ico('more')}More</a>`}
 let tabs={study:'chapters',trading:'trades'};let viewDate=null;let tView=null;let reviewWeek=null;let editTpl=false;
 function render(){
  applyUI();
@@ -17,23 +8,6 @@ function render(){
  (MOUNT[route()]||(()=>{}))();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
-const top=(title,sub,right)=>`<div class="top"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="row">${right||''}${syncHtml()}</div></div>`+conflictBanner();
-const sel=(name,opts,val,attrs)=>`<select ${attrs||''} name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}" ${String(v)===String(val??'')?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
-const subjOpts=(extra)=>(extra||[]).concat(S.study.subjects.map(s=>[s.id,s.name]));
-const tab=(group,k,l)=>`<a class="${tabs[group]===k?'on':''}" data-act="tab" data-g="${group}" data-k="${k}">${l}</a>`;
-const bar=(p,c)=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p||0)).toFixed(1)}%;${c?'background:'+c:''}"></i></div>`;
-
-// ---------- Today ----------
-function blockRow(d,b,opts){
- const r=peekDay(d),done=!!(r.ticks||{})[b.id],as=(r.assign||{})[b.id];const nm=nowMin(),s=tmin(b.start),e=s+dur(b.start,b.end);const isT=d===today();
- const cls=['blk',done?'done':'',isT&&nm>=s&&nm<e?'now':'',isT&&nm>=e?'past':''].join(' ');
- const col=b.kind==='study'&&as?.subj?scol(as.subj):(KIND[b.kind]||KIND.other)[1];
- return `<div class="${cls}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start,b.end))}</small></div><div class="k" style="background:${col}"></div>
- <div><div class="ttl">${esc(b.title)}</div>${as?`<div class="as" style="color:${scol(as.subj)}"><b>${esc(as.label)}</b></div>`:(b.kind==='study'&&opts?.plan?`<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>`:'')}
- ${b.kind==='study'&&isT&&!done?`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="focusBlock" data-b="${b.id}">${ico('focus')} Focus</button></div>`:''}</div>
- <input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done?'checked':''}></div>`;
-}
-function evRow(e){return `<div class="blk"><div class="t">${e.start?fT(e.start):'Today'}</div><div class="k" style="background:${e.paper?scol(S.study.papers.find(p=>p.id===e.paper)?.subj):'var(--gp)'}"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper?'<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>':'Event'}</div></div><span></span></div>`}
 VIEWS.today=()=>{
  if(!S.study.subjects.length)return top('Welcome','')+`<div class="card" style="max-width:620px"><h2>Load your data</h2><p>This app keeps everything on your device. Import the backup file you were given (or one you exported) to load your subjects, schedule and progress.</p><div class="row"><button class="btn hi" data-act="importClick">Import backup file</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn" data-act="startBlank">Start blank</button></div></div>`;
  const d=tView||today(),isT=d===today(),bl=dayBlocks(d),r=peekDay(d),cur=isT?curBlock():null,nx=isT?nextBlock():null,nm=nowMin();

@@ -1,0 +1,112 @@
+// The "Log study session" dialog, used from many pages.
+
+function openLog(p, fromT) {
+  p = p || {};
+  const s = subj(p.subj) ? p.subj : S.study.subjects[0].id;
+  const k = p.kind || 'lec';
+  const c = chap(s, p.ch || 1);
+  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}">
+ <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts(), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch)}</select></label><label class="f"><span>Type</span>${sel(
+   'kind',
+   [
+     ['lec', 'Lectures'],
+     ['ws', 'Tutorial worksheet'],
+     ['tys', 'TYS'],
+     ['recap', 'Recap / revision'],
+     ['paper', 'Promo paper'],
+   ],
+   k,
+ )}</label></div>
+ <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date || today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start || ''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end || clockNow()}" required></label></div>
+ <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from ?? ''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to ?? ''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c && c[k] && c[k].t) || ''}" placeholder="pages or questions" inputmode="numeric"></label></div>
+ <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active ?? ''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs ? segBar(p) : '<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs ? JSON.stringify(p.segs) : '')}">
+ <label class="row"><input type="checkbox" name="complete"> This part is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note || '')}">
+ <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT ? 'Skip' : 'Cancel'}</button>${p.id ? `<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>` : ''}</div></form>`);
+}
+ACT.logDel = ds => {
+  S.study.sessions = S.study.sessions.filter(x => x.id !== ds.id);
+  closeModal();
+  save('study');
+};
+CHG.logSubj = el => {
+  const c = $('#logCh');
+  if (c) c.innerHTML = chOpts(el.value, 1);
+};
+FORM.logSave = o => {
+  const k = o.kind;
+  const x = {
+    id: o.id || 's' + uid(),
+    date: o.date,
+    subj: o.subj,
+    ch: +o.ch,
+    kind: k,
+    start: o.start,
+    end: o.end,
+    from: num(o.from),
+    to: num(o.to),
+    note: o.note || '',
+  };
+  let sg = null;
+  try {
+    sg = o.segs ? JSON.parse(o.segs) : null;
+  } catch (e) {}
+  if (Array.isArray(sg) && sg.length) x.segs = sg;
+  const ac = num(o.active);
+  if (ac != null && ac > 0) x.active = Math.round(ac);
+  const i = S.study.sessions.findIndex(s => s.id === x.id);
+  if (i >= 0) S.study.sessions[i] = x;
+  else S.study.sessions.push(x);
+  const c = chap(x.subj, x.ch);
+  if (c && c[k]) {
+    const p = c[k];
+    if (num(o.total)) p.t = num(o.total);
+    if (x.to != null) p.d = Math.max(p.d || 0, x.to);
+    if (o.complete) {
+      p.s = 'done';
+      if (p.t) p.d = p.t;
+    } else if (p.s !== 'done') p.s = p.t && p.d >= p.t ? 'done' : 'prog';
+  }
+  closeModal();
+  save('study');
+  toast('Logged ' + fM(sitMins(x)) + (sitMins(x) < dur(x.start, x.end) ? ' focused' : ''));
+};
+const _logSave = FORM.logSave;
+FORM.logSave = (o, f) => {
+  if (o.kind === 'recap') {
+    const R = S.study.recap || (S.study.recap = {});
+    const k = o.subj + ':' + o.ch;
+    if (R[k] && !R[k].done.includes(o.date || today())) R[k].done.push(o.date || today());
+  }
+  const n = S.study.sessions.length;
+  const r = _logSave(o, f);
+  if (o.pr) {
+    let pr = null;
+    try {
+      pr = JSON.parse(o.pr);
+    } catch (e) {}
+    const x = o.id ? S.study.sessions.find(y => y.id === o.id) : S.study.sessions[n];
+    if (x && Array.isArray(pr)) {
+      x.pr = pr;
+      S.study._u = Date.now();
+      lsSet('study', S.study);
+      push('study');
+    }
+  }
+  return r;
+};
+const _openLog = openLog;
+openLog = (p, fromT) => {
+  _openLog(p, fromT);
+  const f = document.querySelector('#mbox form[data-form=logSave]');
+  if (f && p && p.pr && p.pr.length) {
+    const h = document.createElement('input');
+    h.type = 'hidden';
+    h.name = 'pr';
+    h.value = JSON.stringify(p.pr);
+    f.appendChild(h);
+    const n = document.createElement('div');
+    n.className = 'small mute';
+    n.textContent = 'Pauses: ' + p.pr.join(', ');
+    f.insertBefore(n, f.querySelector('label.row'));
+  }
+};

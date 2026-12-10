@@ -62,45 +62,7 @@ planDay=function(d,force,opt={}){
   r.assign[b.id]={key:cur.key,label:cur.label+(left<cur.est?' (continue)':''),subj:cur.subj,why:cur.why};left-=len;assigned+=len;n++;prevSubj=cur.subj;
   if(r.buffer)delete r.buffer[b.id]}
  return n};
-
-// Missed-day recovery: re-plan the remaining days of a window from scratch (ticked work is kept), with a preview first.
-function replanPreview(from,days){
- const before={},after={};const keep=JSON.parse(JSON.stringify(S.sched.days));
- const ds=Array.from({length:days},(_,i)=>addDays(from,i));
- for(const d of ds){const r=peekDay(d);before[d]=dayBlocks(d).filter(b=>b.kind==='study').map(b=>({b,a:(r.assign||{})[b.id],t:!!(r.ticks||{})[b.id]}))}
- for(const d of ds){const r=dayRec(d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];if(r.buffer)r.buffer={}}
- for(const d of ds)planDay(d);
- for(const d of ds){const r=peekDay(d);after[d]=dayBlocks(d).filter(b=>b.kind==='study').map(b=>({b,a:(r.assign||{})[b.id],t:!!(r.ticks||{})[b.id],buf:!!(r.buffer||{})[b.id]}))}
- const placed=new Set();for(const d of ds)for(const x of after[d])if(x.a&&x.a.key)placed.add(x.a.key);
- const q=queue();const unfit=q.filter(i=>!placed.has(i.key)).slice(0,8);
- const result=JSON.parse(JSON.stringify(S.sched.days));S.sched.days=keep; // preview only: put everything back
- let changed=0;for(const d of ds)for(let k=0;k<after[d].length;k++){const A=before[d][k]?.a?.key,B=after[d][k]?.a?.key;if(A!==B)changed++}
- return{ds,before,after,unfit,result,changed}}
-let replanUndo=null,replanPending=null;
-ACT.replanAsk=ds=>{const days=+(ds.n||7);const from=today();const p=replanPreview(from,days);replanPending=p;
- const row=(d)=>`<div style="margin-bottom:8px"><div class="b small">${esc(fD(d,{weekday:'short',day:'numeric',month:'short'}))}</div>${p.after[d].map((x,k)=>{const old=p.before[d][k]?.a;const ch=(old?.key||'')!==(x.a?.key||'');return `<div class="small" style="${ch?'':'opacity:.65'}">${fT(x.b.start)} ${x.t?'✓ ':''}${x.a?esc(x.a.label):x.buf?'<span class="mute">Buffer (left free)</span>':'<span class="mute">Empty</span>'}${ch&&old?` <span class="mute">(was ${esc(old.label)})</span>`:''}</div>`}).join('')||'<div class="small mute">No study blocks</div>'}</div>`;
- openModal(`<h2>Re-plan the next ${days} days</h2><p class="small">Unticked study blocks from today on are filled again using your current priorities, keeping ${plc().buffer}% of each day free as buffer. Ticked work stays. ${p.changed} block${p.changed===1?'':'s'} change.</p>
- <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px">${p.ds.map(row).join('')}</div>
- ${p.unfit.length?`<p class="small"><b>Doesn’t fit in these ${days} days:</b> ${p.unfit.map(i=>esc(i.label)).join('; ')}. They stay in your queue for later.</p>`:'<p class="small okc">Everything in your queue fits.</p>'}
- <div class="row"><button class="btn pri" data-act="replanGo">Apply</button><button class="btn" data-act="closeModal">Cancel</button></div>`)};
-ACT.replanGo=()=>{if(!replanPending)return;replanUndo=JSON.parse(JSON.stringify(S.sched.days));S.sched.days=replanPending.result;replanPending=null;closeModal();save('sched');
- toast('Re-planned. Undo is in the message below',9000);setTimeout(()=>{const t=document.querySelector('#toast > div:last-child');if(t)t.insertAdjacentHTML('beforeend',' <button class="btn sm" data-act="replanUndo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>')},30)};
-ACT.replanUndo=(ds,el)=>{el?.closest('#toast > div')?.remove();if(!replanUndo)return;S.sched.days=replanUndo;replanUndo=null;save('sched');toast('Re-plan undone')};
 ACT.pin=ds=>{const P=pins();P[ds.key]=P[ds.key]==='pin'?undefined:'pin';if(!P[ds.key])delete P[ds.key];save('study')};
 ACT.skipItem=ds=>{const P=pins();P[ds.key]='skip';save('study');toast('Hidden from planning. Find it under “Hidden items” to bring it back')};
 ACT.unskip=ds=>{delete pins()[ds.key];save('study')};
-CHG.plTarget=el=>{const o=Object.assign({},S.settings.planner||{});o.targets=Object.assign({},o.targets||{});const v=parseFloat(el.value);if(v>0)o.targets[el.dataset.s]=v;else delete o.targets[el.dataset.s];S.settings.planner=o;save('settings')};
-CHG.plPri=el=>{const o=Object.assign({},S.settings.planner||{});o.pri=Object.assign({},o.pri||{});o.pri[el.dataset.s]=el.value;S.settings.planner=o;save('settings')};
-CHG.plOpt=el=>{const o=Object.assign({},S.settings.planner||{});o[el.dataset.k]=el.type==='checkbox'?el.checked:+el.value;S.settings.planner=o;save('settings')};
-function weekCard(){const w=weekStats(),o=plc();const t=today();const capLeft=w.days.filter(d=>d>=t).reduce((a,d)=>a+capacity(d).usable,0);
- const rows=S.study.subjects.map(s=>{const tg=+(o.targets||{})[s.id]||0,dn=w.done[s.id]||0,pn=w.plan[s.id]||0;const pct=tg?Math.min(100,dn/(tg*60)*100):0;
-  return `<div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:nowrap"><span class="dot" style="background:${s.color}"></span><span style="width:110px">${esc(sname(s.id))}</span><div style="flex:1">${tg?bar(pct,s.color):'<div class="small mute">No target</div>'}<div class="small mute">${fM(dn)} done${pn?` · ${fM(pn)} planned`:''}${tg?` of ${tg}h`:''}</div></div>
-  <input type="number" min="0" max="60" step="0.5" value="${tg||''}" placeholder="h" aria-label="Weekly target hours for ${esc(s.name)}" data-ch="plTarget" data-s="${s.id}" style="width:64px">${sel('pri',[['high','High'],['normal','Normal'],['low','Low']],subjPri(s),`data-ch="plPri" data-s="${s.id}" aria-label="Priority for ${esc(s.name)}" style="width:auto"`)}</div>`}).join('');
- const tot=Object.values(o.targets||{}).reduce((a,v)=>a+ +v,0)*60,doneAll=Object.values(w.done).reduce((a,v)=>a+v,0),planAll=Object.values(w.plan).reduce((a,v)=>a+v,0);
- const over=tot&&tot-doneAll>capLeft;
- return `<div class="card"><div class="row"><h2 style="margin:0">This week</h2><span class="sp"></span><span class="small mute">${esc(fD(w.days[0],{day:'numeric',month:'short'}))}–${esc(fD(w.days[6],{day:'numeric',month:'short'}))}</span></div>
- <p class="small mute" style="margin-top:4px">Set weekly hours per subject (optional) and a priority. Subjects behind their target get planned a little sooner; Low only applies while other subjects still have lectures or worksheets left, and a near exam always lifts a subject.</p>${rows}
- <div class="small" style="margin-top:6px">${fM(doneAll)} studied · ${fM(planAll)} planned · ${fM(capLeft)} usable study time left this week${over?` <span class="warnc">— your targets need ${fM(tot-doneAll)}, more than the time left</span>`:''}</div>
- <div class="row" style="margin-top:8px;gap:12px"><label class="small">Keep free as buffer <select data-ch="plOpt" data-k="buffer" style="width:auto">${[0,5,10,15,20,25,30].map(v=>`<option value="${v}"${o.buffer===v?' selected':''}>${v}%</option>`).join('')}</select></label><label class="small"><input type="checkbox" data-ch="plOpt" data-k="interleave"${o.interleave?' checked':''}> Mix subjects between blocks</label></div>
- <div class="row" style="margin-top:8px"><button class="btn sm hi" data-act="replanAsk" data-n="7">Re-plan the next 7 days</button><button class="btn sm" data-act="replanAsk" data-n="3">Next 3 days</button></div></div>`}
 {const _left2=STUDY.left;STUDY.left=()=>`<div style="margin-bottom:16px">${weekCard()}</div>`+_left2()}

@@ -53,11 +53,6 @@ function hwScore(h){const t=today(),dd=diffDays(t,h.due||addDays(t,14));let s,w;
 {const _sk=skippedItems;skippedItems=function(){const P=pins();return _sk().concat(hwOpen().filter(h=>h.kind!=='test'&&P['hw:'+h.id]==='skip').map(h=>({key:'hw:'+h.id,subj:h.subj,kind:'hw',label:`Homework — ${h.title}`,est:hwLeft(h)})))}}
 // Class tests and assessments count like exams for their subject (they lift its chapters as the date nears).
 {const _ne=nearExam;nearExam=function(){const n=_ne(),t=today();for(const h of hwOpen().filter(h=>h.kind==='test'&&h.subj&&h.due>=t)){const d=diffDays(t,h.due);if(n[h.subj]==null||d<n[h.subj])n[h.subj]=d}return n}}
-// Ticking a homework block records the time and asks whether it's finished.
-{const _tick=ACT.tick;ACT.tick=(ds,el)=>{const r=peekDay(ds.d);const a=(r.assign||{})[ds.b];if(!a||!a.key||!a.key.startsWith('hw:'))return _tick(ds,el);
- const rr=dayRec(ds.d);rr.ticks=rr.ticks||{};rr.ticks[ds.b]=el.checked;const h=hwAll().find(x=>'hw:'+x.id===a.key);const b=dayBlocks(ds.d).find(x=>x.id===ds.b);
- if(h&&b){const len=dur(b.start,b.end);h.spent=Math.max(0,(+h.spent||0)+(el.checked?len:-len));if(el.checked&&h.status==='todo')h.status='doing'}
- save('sched',1);save('study');if(el.checked&&h)openModal(`<h2>${esc(h.title)}</h2><p>Is this homework finished?</p><div class="row"><button class="btn pri" data-act="hwSet" data-id="${h.id}" data-v="done">Yes, done</button><button class="btn" data-act="closeModal">Not yet</button></div>`)}}
 {const _m=missed;missed=function(){return _m().filter(o=>{if(!o.a.key||!o.a.key.startsWith('hw:'))return true;const h=hwAll().find(x=>'hw:'+x.id===o.a.key);return h&&h.status!=='done'})}}
 // Will open homework fit before it's due? Walk due dates in order, using usable study time from today up to the day before.
 function hwRisk(){const t=today();const L=hwOpen().filter(h=>h.kind!=='test'&&h.due).sort((a,b)=>a.due.localeCompare(b.due));let need=0,have=0,x=t;const out=[];
@@ -133,7 +128,3 @@ function schoolDates(){const T=termCfg();const t=today();const ch=T.changes.filt
 {const _tv=VIEWS.today;VIEWS.today=()=>{const h=_tv();const t=today();const due=hwOpen().filter(x=>x.kind!=='test'&&x.due&&x.due<=addDays(t,2)).sort((a,b)=>a.due.localeCompare(b.due));
  const tests=hwOpen().filter(x=>x.kind==='test'&&x.due>=t&&x.due<=addDays(t,7));const chg=termCfg().changes.filter(c=>c.date===t);if(!due.length&&!tests.length&&!chg.length)return h;
  return h+`<div class="card" style="margin-top:16px"><h2>School</h2>${chg.length?`<div class="small" style="margin-bottom:6px">${chg.map(c=>c.type==='noschool'?'No school today':c.type==='cancel'?'A lesson is cancelled today':'Extra lesson '+fT(c.start)).join(' · ')}</div>`:''}<div class="list">${due.map(hwRow).join('')}${tests.map(x=>`<div class="row small"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">Test: ${esc(x.title)}</span><b class="num">${diffDays(t,x.due)===0?'today':diffDays(t,x.due)+' days'}</b></div>`).join('')}</div><a class="small" href="#school">Open School</a></div>`}}
-// Navigation: School sits after Revision
-{const i=NAV.findIndex(n=>n[0]==='study');if(!NAV.some(n=>n[0]==='school'))NAV.splice(i+1,0,['school','School','Plan']);IC.school='M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5'}
-// Estimated blocks are labelled wherever the day is shown
-{const _br=blockRow;blockRow=function(d,b,o){const h=_br(d,b,o);return b.est?h.replace(`<div class="ttl">${esc(b.title)}</div>`,`<div class="ttl">${esc(b.title)} <span class="pill" title="No timetable for this day yet: school hours are an estimate">estimated</span></div>`):h}}

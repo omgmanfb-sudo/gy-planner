@@ -34,7 +34,6 @@ function applyUI(){const u=ui(),R=document.documentElement,st=R.style;
  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dark?t.bg[1]:hi[0];
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyUI());
-const navShown=()=>{const h=new Set(ui().hidden);return NAV.filter(n=>!h.has(n[0])||n[0]==='settings')};
 VIEWS.appearance=()=>{const u=ui();const sw=(k,p)=>`<button class="swatch ${u.palette===k&&!u.accent?'on':''}" data-act="uiSet" data-f="palette" data-v="${k}" title="${p.n}" aria-label="${p.n}" style="--a:${p.hi[0]};--b:${p.hi[1]}"><span></span>${p.n}</button>`;
  const seg=(f,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${String(u[f])===v?'on':''}" data-act="uiSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
  return top('Appearance','Colours, text and which pages you see. Changes sync to your other devices.')+`<div class="grid g2"><div class="grid" style="align-content:start">

@@ -391,7 +391,6 @@ function missed(){
 // ---------- alerts ----------
 let actx=null;
 function chime(){if(!S.settings.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[660,880].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+i*.22);g.gain.exponentialRampToValueAtTime(.25,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.5);o.start(t+i*.22);o.stop(t+i*.22+.55)})}catch(e){}}
-function toast(msg,ms){const d=document.createElement('div');d.textContent=msg;$('#toast').appendChild(d);setTimeout(()=>d.remove(),ms||3500)}
 const alerted=new Set();let desk=null;
 async function notify(msg){toast(msg,8000);chime();if(STANDALONE&&'Notification'in window&&Notification.permission==='granted'){try{const r=await navigator.serviceWorker?.getRegistration();if(r)r.showNotification('Planner',{body:msg,icon:'icon-192.png'});else new Notification('Planner',{body:msg})}catch(e){}}try{if(desk?.notification&&await desk.permissions.state('notifications')==='granted')await desk.notification.show({body:msg})}catch(e){}}
 function checkAlerts(){
@@ -643,16 +642,27 @@ window.addEventListener('plannersync', () => {
   if (route() === 'settings' && !document.activeElement?.closest?.('#main input')) MOUNT.settings();
 });
 
+// Small pop-up messages at the bottom of the screen, with optional Undo.
+
+function toast(msg, ms) {
+  const d = document.createElement('div');
+  d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(() => d.remove(), ms || 3500);
+}
+function toastUndo(msg) {
+  toast(msg, 9000);
+  setTimeout(() => {
+    const t = document.querySelector('#toast > div:last-child');
+    if (t && !t.querySelector('[data-act=pushUndoGo]'))
+      t.insertAdjacentHTML(
+        'beforeend',
+        ' <button class="btn sm" data-act="pushUndoGo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>',
+      );
+  }, 30);
+}
+
 const VIEWS={},MOUNT={};
-const ORBIT_ICON='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="h4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24203f"/><stop offset="1" stop-color="#110f22"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#h4)"/><ellipse cx="256" cy="256" rx="170" ry="80" fill="none" stroke="#a9b4ff" stroke-width="16" transform="rotate(-24 256 256)"/><circle cx="256" cy="256" r="62" fill="#f3efe6"/><circle cx="398" cy="196" r="24" fill="#ffe14a"/></svg>`);
-// ---------- navigation ----------
-const IC={appearance:'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4-4-7.6-9-7.6zM7.5 12a1 1 0 100-2 1 1 0 000 2zM10 8a1 1 0 100-2 1 1 0 000 2zM14.5 8a1 1 0 100-2 1 1 0 000 2z',today:'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 8a4 4 0 100 8 4 4 0 000-8z',schedule:'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',study:'M4 5l8-3 8 3-8 3zM6 7v6c0 2 3 4 6 4s6-2 6-4V7',focus:'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',review:'M4 20V10M10 20V4M16 20v-7M22 20H2',gp:'M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM8 8h8M8 12h8',sleep:'M20 14A8 8 0 1110 4a7 7 0 0010 10z',habits:'M5 12l4 4L19 6',todo:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',trading:'M3 17l6-6 4 4 8-8M15 7h6v6',capital:'M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',driving:'M5 16l1.5-6h11L19 16M5 16h14v3H5zM7.5 19v1.5M16.5 19v1.5',settings:'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 3.4-.2-.1a1.6 1.6 0 00-1.8.1 7 7 0 01-1.4.8 1.6 1.6 0 00-1 1.5V23h-4v-.3a1.6 1.6 0 00-1-1.5 7 7 0 01-1.4-.8 1.6 1.6 0 00-1.8-.1l-.2.1-2-3.4.1-.1A1.6 1.6 0 004.6 15a7 7 0 010-1.7 1.6 1.6 0 00-.8-1.5L3.6 12l2-3.4.2.1a1.6 1.6 0 001.8-.1 7 7 0 011.4-.8A1.6 1.6 0 0010 6.3V6h4v.3a1.6 1.6 0 001 1.5 7 7 0 011.4.8 1.6 1.6 0 001.8.1l.2-.1 2 3.4-.2.1a1.6 1.6 0 00-.8 1.5 7 7 0 010 1.7z',more:'M5 12h.01M12 12h.01M19 12h.01',ai:'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'};
-const ico=k=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
-const NAV=[['today','Today','Plan'],['schedule','Schedule','Plan'],['study','Revision','Plan'],['focus','Focus timer','Plan'],['review','Weekly review','Plan'],['todo','To-dos','Plan'],['ai','AI helper (optional)','Plan'],['gp','GP & news','Logs'],['sleep','Sleep & wake','Logs'],['habits','Habits','Logs'],['trading','Trading journal','Money'],['capital','Capital to $10k','Money'],['driving','Driving test','Life'],['settings','Settings & backup','Life'],['appearance','Appearance','Life']];
-const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
-function navHtml(){let g='',o=`<div class="brand" style="display:flex;align-items:center;gap:10px"><img src="${ORBIT_ICON}" alt="" width="30" height="30" style="border-radius:8px">Orbit</div>${S.settings.name?`<div class="small mute" style="margin:-6px 0 10px 2px">${esc(S.settings.name)}’s daily orbit</div>`:''}`;const r=route();
- for(const[k,l,gr]of navShown()){if(gr!==g){g=gr;o+=`<div class="grp">${gr}</div>`}o+=`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${l}</a>`}return o}
-function bottomHtml(){const r=route();const ok=new Set(navShown().map(n=>n[0]));const main=[...new Set(ui().tabs)].filter(k=>ok.has(k)&&VIEWS[k]).slice(0,4);return main.map(k=>`<a href="#${k}" class="${r===k?'on':''}">${ico(k)}${(NAV.find(n=>n[0]===k)||[,k])[1].split(' ')[0]}</a>`).join('')+`<a href="#more" class="${main.includes(r)?'':'on'}">${ico('more')}More</a>`}
 let tabs={study:'chapters',trading:'trades'};let viewDate=null;let tView=null;let reviewWeek=null;let editTpl=false;
 function render(){
  applyUI();
@@ -662,23 +672,6 @@ function render(){
  (MOUNT[route()]||(()=>{}))();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
-const top=(title,sub,right)=>`<div class="top"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="row">${right||''}${syncHtml()}</div></div>`+conflictBanner();
-const sel=(name,opts,val,attrs)=>`<select ${attrs||''} name="${name}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}" ${String(v)===String(val??'')?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
-const subjOpts=(extra)=>(extra||[]).concat(S.study.subjects.map(s=>[s.id,s.name]));
-const tab=(group,k,l)=>`<a class="${tabs[group]===k?'on':''}" data-act="tab" data-g="${group}" data-k="${k}">${l}</a>`;
-const bar=(p,c)=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p||0)).toFixed(1)}%;${c?'background:'+c:''}"></i></div>`;
-
-// ---------- Today ----------
-function blockRow(d,b,opts){
- const r=peekDay(d),done=!!(r.ticks||{})[b.id],as=(r.assign||{})[b.id];const nm=nowMin(),s=tmin(b.start),e=s+dur(b.start,b.end);const isT=d===today();
- const cls=['blk',done?'done':'',isT&&nm>=s&&nm<e?'now':'',isT&&nm>=e?'past':''].join(' ');
- const col=b.kind==='study'&&as?.subj?scol(as.subj):(KIND[b.kind]||KIND.other)[1];
- return `<div class="${cls}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start,b.end))}</small></div><div class="k" style="background:${col}"></div>
- <div><div class="ttl">${esc(b.title)}</div>${as?`<div class="as" style="color:${scol(as.subj)}"><b>${esc(as.label)}</b></div>`:(b.kind==='study'&&opts?.plan?`<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>`:'')}
- ${b.kind==='study'&&isT&&!done?`<div class="row" style="margin-top:6px"><button class="btn sm" data-act="focusBlock" data-b="${b.id}">${ico('focus')} Focus</button></div>`:''}</div>
- <input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done?'checked':''}></div>`;
-}
-function evRow(e){return `<div class="blk"><div class="t">${e.start?fT(e.start):'Today'}</div><div class="k" style="background:${e.paper?scol(S.study.papers.find(p=>p.id===e.paper)?.subj):'var(--gp)'}"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper?'<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>':'Event'}</div></div><span></span></div>`}
 VIEWS.today=()=>{
  if(!S.study.subjects.length)return top('Welcome','')+`<div class="card" style="max-width:620px"><h2>Load your data</h2><p>This app keeps everything on your device. Import the backup file you were given (or one you exported) to load your subjects, schedule and progress.</p><div class="row"><button class="btn hi" data-act="importClick">Import backup file</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn" data-act="startBlank">Start blank</button></div></div>`;
  const d=tView||today(),isT=d===today(),bl=dayBlocks(d),r=peekDay(d),cur=isT?curBlock():null,nx=isT?nextBlock():null,nm=nowMin();
@@ -752,8 +745,98 @@ function tplEditor(){
  <div class="row" style="margin-top:10px"><button class="btn sm" data-act="tplAdd">+ Add block</button><span class="small mute">Term time switches on automatically from ${fD(S.settings.termStart)}. Put your school timetable in the weekday templates.</span></div></div>`;
 }
 
-// ---------- Revision ----------
-const stSel=(s,c,k)=>sel('s',Object.keys(STAT).map(x=>[x,STAT[x]]),c[k].s,`data-ch="chStat" data-s="${s.id}" data-n="${c.n}" data-k="${k}" style="min-height:36px;padding:5px 8px;font-size:14px;${c[k].s==='done'?'color:var(--ok)':c[k].s==='prog'?'color:var(--warn)':c[k].s==='check'?'color:var(--bad)':''}"`);
+// The app icon and the line icons used in menus and buttons.
+
+const ORBIT_ICON =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="h4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24203f"/><stop offset="1" stop-color="#110f22"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#h4)"/><ellipse cx="256" cy="256" rx="170" ry="80" fill="none" stroke="#a9b4ff" stroke-width="16" transform="rotate(-24 256 256)"/><circle cx="256" cy="256" r="62" fill="#f3efe6"/><circle cx="398" cy="196" r="24" fill="#ffe14a"/></svg>`,
+  );
+// ---------- navigation ----------
+const IC = {
+  appearance:
+    'M12 3a9 9 0 100 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 005-5c0-4-4-7.6-9-7.6zM7.5 12a1 1 0 100-2 1 1 0 000 2zM10 8a1 1 0 100-2 1 1 0 000 2zM14.5 8a1 1 0 100-2 1 1 0 000 2z',
+  today:
+    'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 8a4 4 0 100 8 4 4 0 000-8z',
+  schedule: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
+  study: 'M4 5l8-3 8 3-8 3zM6 7v6c0 2 3 4 6 4s6-2 6-4V7',
+  focus: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',
+  review: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  gp: 'M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4zM8 8h8M8 12h8',
+  sleep: 'M20 14A8 8 0 1110 4a7 7 0 0010 10z',
+  habits: 'M5 12l4 4L19 6',
+  todo: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  trading: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  capital: 'M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',
+  driving: 'M5 16l1.5-6h11L19 16M5 16h14v3H5zM7.5 19v1.5M16.5 19v1.5',
+  settings:
+    'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 3.4-.2-.1a1.6 1.6 0 00-1.8.1 7 7 0 01-1.4.8 1.6 1.6 0 00-1 1.5V23h-4v-.3a1.6 1.6 0 00-1-1.5 7 7 0 01-1.4-.8 1.6 1.6 0 00-1.8-.1l-.2.1-2-3.4.1-.1A1.6 1.6 0 004.6 15a7 7 0 010-1.7 1.6 1.6 0 00-.8-1.5L3.6 12l2-3.4.2.1a1.6 1.6 0 001.8-.1 7 7 0 011.4-.8A1.6 1.6 0 0010 6.3V6h4v.3a1.6 1.6 0 001 1.5 7 7 0 011.4.8 1.6 1.6 0 001.8.1l.2-.1 2 3.4-.2.1a1.6 1.6 0 00-.8 1.5 7 7 0 010 1.7z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  ai: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+};
+const ico = k =>
+  `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+
+// The side menu and the bottom tab bar.
+
+const NAV = [
+  ['today', 'Today', 'Plan'],
+  ['schedule', 'Schedule', 'Plan'],
+  ['study', 'Revision', 'Plan'],
+  ['focus', 'Focus timer', 'Plan'],
+  ['review', 'Weekly review', 'Plan'],
+  ['todo', 'To-dos', 'Plan'],
+  ['ai', 'AI helper (optional)', 'Plan'],
+  ['gp', 'GP & news', 'Logs'],
+  ['sleep', 'Sleep & wake', 'Logs'],
+  ['habits', 'Habits', 'Logs'],
+  ['trading', 'Trading journal', 'Money'],
+  ['capital', 'Capital to $10k', 'Money'],
+  ['driving', 'Driving test', 'Life'],
+  ['settings', 'Settings & backup', 'Life'],
+  ['appearance', 'Appearance', 'Life'],
+];
+const route = () => {
+  const h = location.hash.slice(1);
+  return VIEWS[h] ? h : 'today';
+};
+function navHtml() {
+  let g = '',
+    o = `<div class="brand" style="display:flex;align-items:center;gap:10px"><img src="${ORBIT_ICON}" alt="" width="30" height="30" style="border-radius:8px">Orbit</div>${S.settings.name ? `<div class="small mute" style="margin:-6px 0 10px 2px">${esc(S.settings.name)}’s daily orbit</div>` : ''}`;
+  const r = route();
+  for (const [k, l, gr] of navShown()) {
+    if (gr !== g) {
+      g = gr;
+      o += `<div class="grp">${gr}</div>`;
+    }
+    o += `<a href="#${k}" class="${r === k ? 'on' : ''}">${ico(k)}${l}</a>`;
+  }
+  return o;
+}
+function bottomHtml() {
+  const r = route();
+  const ok = new Set(navShown().map(n => n[0]));
+  const main = [...new Set(ui().tabs)].filter(k => ok.has(k) && VIEWS[k]).slice(0, 4);
+  return (
+    main
+      .map(
+        k =>
+          `<a href="#${k}" class="${r === k ? 'on' : ''}">${ico(k)}${(NAV.find(n => n[0] === k) || [, k])[1].split(' ')[0]}</a>`,
+      )
+      .join('') + `<a href="#more" class="${main.includes(r) ? '' : 'on'}">${ico('more')}More</a>`
+  );
+}
+const navShown = () => {
+  const h = new Set(ui().hidden);
+  return NAV.filter(n => !h.has(n[0]) || n[0] === 'settings');
+};
+// Navigation: School sits after Revision
+{
+  const i = NAV.findIndex(n => n[0] === 'study');
+  if (!NAV.some(n => n[0] === 'school')) NAV.splice(i + 1, 0, ['school', 'School', 'Plan']);
+  IC.school = 'M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5';
+}
+
 VIEWS.study=()=>{
  const t=tabs.study;
  const head=top('Revision','Lectures, worksheets, TYS, insights, papers and mistakes')+`<div class="tabs">${tab('study','chapters','Chapters')}${tab('study','left','Leftovers')}${tab('study','time','Insights')}${tab('study','papers','Papers')}${tab('study','errors','Mistakes')}</div>`;
@@ -838,14 +921,6 @@ function fromTimer(T){const[s,n,k]=(T.key||'::').split(':');const c=chap(s,n);co
 
 // ---------- charts ----------
 const ROS=[];
-function lineChart(el,series,o){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const pl=W<520?40:56,pr=12,pt=12,pb=26;
- const xs=series.flatMap(s=>s.pts.map(p=>p[0])),ys=series.flatMap(s=>s.pts.map(p=>p[1])).concat(o.ymin!=null?[o.ymin]:[]);if(!xs.length){el.innerHTML='';return}
- const x0=Math.min(...xs),x1=Math.max(...xs)||1,y0=Math.min(...ys),y1=Math.max(...ys);const ry=(y1-y0)||1;const X=v=>pl+(v-x0)/((x1-x0)||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/ry)*(H-pt-pb);
- let g='';for(let i=0;i<=3;i++){const v=y0+ry*i/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${esc(o.fy?o.fy(v):Math.round(v))}</text>`}
- (o.xl||[]).forEach(([v,l],i,a)=>{g+=`<text x="${X(v)}" y="${H-6}" text-anchor="${i===0?'start':i===a.length-1?'end':'middle'}" font-size="11" fill="currentColor" opacity=".6">${esc(l)}</text>`});
- for(const s of series){const d=s.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||2.5}" ${s.dash?'stroke-dasharray="5 5"':''}/>`;if(!s.dash)g+=s.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${s.c}"/>`).join('')}
- el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="color:var(--ink)">${g}</svg>`};draw();const ro=new ResizeObserver(draw);ro.observe(el);ROS.push(ro)}
-const hbars=(rows,max,fmt)=>`<div class="grid" style="gap:8px">${rows.map(r=>`<div><div class="row small"><span>${esc(r.l)}</span><span class="sp"></span><span class="num b">${fmt(r.v)}${r.t!=null?' / '+fmt(r.t):''}</span></div><div class="bar" style="height:12px;position:relative"><i style="width:${Math.min(100,r.v/(max||1)*100)}%;background:${r.c||'var(--ink)'}"></i>${r.t!=null?`<b style="position:absolute;top:0;bottom:0;left:${Math.min(100,r.t/(max||1)*100)}%;width:2px;background:var(--bad)"></b>`:''}</div></div>`).join('')}</div>`;
 
 // ---------- Weekly review ----------
 VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7)].map((_,i)=>addDays(ws,i));const t=today();
@@ -861,8 +936,6 @@ VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7
  <div class="grid g2"><div class="card"><h2>Hours studied each day</h2><p class="small mute" style="margin-top:0">Bar = studied (logged sittings, plus ticked study blocks with no sitting). Red line = planned.</p>${hbars(days.map((d,i)=>({l:fD(d),v:A[i],t:P[i],c:A[i]>=P[i]?'var(--ok)':'var(--ink)'})),max,fM)}</div>
  <div class="grid" style="align-content:start"><div class="card"><h2>By subject</h2>${Object.keys(bySub).length?hbars(Object.entries(bySub).map(([k,v])=>({l:subj(k)?.name||k,v,c:scol(k)})),Math.max(...Object.values(bySub)),fM):'<p class="mute">No sittings logged this week. Use the focus timer or "Log a sitting" to fill this in.</p>'}</div>
  <div class="card"><h2>Reflection</h2><div class="grid" style="gap:8px">${[['wins','What went well'],['hard','What got in the way'],['next','One change for next week']].map(([k,l])=>`<label class="f"><span>${l}</span><textarea data-ch="review" data-w="${ws}" data-f="${k}">${esc(R[k]||'')}</textarea></label>`).join('')}</div></div></div></div>`};
-
-function heatCells(){const t=today();const start=addDays(weekStart(t),-15*7);let o='';for(let i=0;i<16*7;i++){const d=addDays(start,i);if(d>t){o+='<i style="opacity:.25"></i>';continue}const a=actualStudy(d);const lv=a<=0?0:a<120?.25:a<300?.5:a<480?.75:1;o+=`<i title="${fD(d)}: ${fM(a)}" style="${lv?`background:color-mix(in srgb,var(--ok) ${lv*100}%,var(--bg2))`:''}"></i>`}return o}
 function studyStreak(){let n=0,d=addDays(today(),-1);if(actualStudy(today())>=plannedStudy(today())*.8)n++;for(let i=0;i<400;i++,d=addDays(d,-1)){const p=plannedStudy(d);if(p&&actualStudy(d)>=p*.8)n++;else break}return n}
 // ---------- To-dos ----------
 VIEWS.todo=()=>{const t=today();const open=S.misc.todos.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),dn=S.misc.todos.filter(x=>x.done);
@@ -894,6 +967,87 @@ VIEWS.sleep=()=>{const t=today();const L=S.logs.sleep.slice().sort((a,b)=>b.date
 VIEWS.habits=()=>{const t=today();const days=[...Array(14)].map((_,i)=>addDays(t,i-13));
  return top('Habits','Tick daily; streaks build on Today')+`<div class="card"><div class="scroll"><table><thead><tr><th>Habit</th>${days.map(d=>`<th class="r" style="padding:4px">${pYmd(d).getDate()}</th>`).join('')}<th class="r">Streak</th></tr></thead><tbody>${S.misc.habits.map(h=>`<tr><td><input value="${esc(h.name)}" data-ch="habitName" data-h="${h.id}" style="min-width:150px"></td>${days.map(d=>`<td style="padding:4px;text-align:center"><input type="checkbox" data-act="habit" data-d="${d}" data-h="${h.id}" ${(S.logs.habits[d]||{})[h.id]?'checked':''} aria-label="${esc(h.name)} ${d}"></td>`).join('')}<td class="r b">${streak(h.id)}</td></tr>`).join('')}</tbody></table></div>
  <form class="row" data-form="habitAdd" style="margin-top:10px"><input name="name" placeholder="New habit" style="flex:1" required><button class="btn sm">Add</button></form></div>`};
+
+// Small charts: sparklines, line charts, bar charts and heatmap cells.
+
+function lineChart(el, series, o) {
+  if (!el) return;
+  const draw = () => {
+    const W = el.clientWidth,
+      H = el.clientHeight;
+    if (!W) return;
+    const pl = W < 520 ? 40 : 56,
+      pr = 12,
+      pt = 12,
+      pb = 26;
+    const xs = series.flatMap(s => s.pts.map(p => p[0])),
+      ys = series.flatMap(s => s.pts.map(p => p[1])).concat(o.ymin != null ? [o.ymin] : []);
+    if (!xs.length) {
+      el.innerHTML = '';
+      return;
+    }
+    const x0 = Math.min(...xs),
+      x1 = Math.max(...xs) || 1,
+      y0 = Math.min(...ys),
+      y1 = Math.max(...ys);
+    const ry = y1 - y0 || 1;
+    const X = v => pl + ((v - x0) / (x1 - x0 || 1)) * (W - pl - pr),
+      Y = v => pt + (1 - (v - y0) / ry) * (H - pt - pb);
+    let g = '';
+    for (let i = 0; i <= 3; i++) {
+      const v = y0 + (ry * i) / 3;
+      g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${esc(o.fy ? o.fy(v) : Math.round(v))}</text>`;
+    }
+    (o.xl || []).forEach(([v, l], i, a) => {
+      g += `<text x="${X(v)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === a.length - 1 ? 'end' : 'middle'}" font-size="11" fill="currentColor" opacity=".6">${esc(l)}</text>`;
+    });
+    for (const s of series) {
+      const d = s.pts
+        .map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1))
+        .join('');
+      g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2.5}" ${s.dash ? 'stroke-dasharray="5 5"' : ''}/>`;
+      if (!s.dash)
+        g += s.pts
+          .map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${s.c}"/>`)
+          .join('');
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="color:var(--ink)">${g}</svg>`;
+  };
+  draw();
+  const ro = new ResizeObserver(draw);
+  ro.observe(el);
+  ROS.push(ro);
+}
+const hbars = (rows, max, fmt) =>
+  `<div class="grid" style="gap:8px">${rows.map(r => `<div><div class="row small"><span>${esc(r.l)}</span><span class="sp"></span><span class="num b">${fmt(r.v)}${r.t != null ? ' / ' + fmt(r.t) : ''}</span></div><div class="bar" style="height:12px;position:relative"><i style="width:${Math.min(100, (r.v / (max || 1)) * 100)}%;background:${r.c || 'var(--ink)'}"></i>${r.t != null ? `<b style="position:absolute;top:0;bottom:0;left:${Math.min(100, (r.t / (max || 1)) * 100)}%;width:2px;background:var(--bad)"></b>` : ''}</div></div>`).join('')}</div>`;
+
+function heatCells() {
+  const t = today();
+  const start = addDays(weekStart(t), -15 * 7);
+  let o = '';
+  for (let i = 0; i < 16 * 7; i++) {
+    const d = addDays(start, i);
+    if (d > t) {
+      o += '<i style="opacity:.25"></i>';
+      continue;
+    }
+    const a = actualStudy(d);
+    const lv = a <= 0 ? 0 : a < 120 ? 0.25 : a < 300 ? 0.5 : a < 480 ? 0.75 : 1;
+    o += `<i title="${fD(d)}: ${fM(a)}" style="${lv ? `background:color-mix(in srgb,var(--ok) ${lv * 100}%,var(--bg2))` : ''}"></i>`;
+  }
+  return o;
+}
+const spark = (vals, c, max) => {
+  if (!vals.length) return '';
+  const W = 120,
+    H = 32,
+    mx = max || Math.max(...vals, 1),
+    st = W / Math.max(1, vals.length - 1);
+  const pts = vals
+    .map((v, i) => `${(i * st).toFixed(1)},${(H - 2 - (v / mx) * (H - 4)).toFixed(1)}`)
+    .join(' ');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${vals.length === 1 ? `<circle cx="2" cy="${H / 2}" r="3" fill="${c}"/>` : ''}</svg>`;
+};
 
 // ---------- Trading ----------
 const pl=t=>{const e=+t.entry,x=+t.exit,q=+t.size;if(!e||!x||!q)return null;return(t.dir==='Short'?e-x:x-e)*q-(+t.fees||0)};
@@ -976,27 +1130,10 @@ VIEWS.more=()=>top('More','')+`<div class="more">${navShown().filter(n=>!ui().ta
 
 // ---------- modals ----------
 const clone=x=>JSON.parse(JSON.stringify(x));
-function openModal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox').querySelector('input:not([type=hidden]),select,textarea');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
-function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML=''}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-const chOpts=(s,n)=>subj(s).chapters.map(c=>`<option value="${c.n}" ${c.n==n?'selected':''}>Ch ${c.n} ${esc(c.title)}</option>`).join('');
-function openLog(p,fromT){p=p||{};const s=subj(p.subj)?p.subj:S.study.subjects[0].id;const k=p.kind||'lec';const c=chap(s,p.ch||1);
- openModal(`<h2>${p.id?'Edit sitting':'Log a sitting'}</h2>${fromT?'<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>':''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id||'')}">
- <div class="fg"><label class="f"><span>Subject</span>${sel('subj',subjOpts(),s,'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s,p.ch)}</select></label><label class="f"><span>Type</span>${sel('kind',[['lec','Lectures'],['ws','Tutorial worksheet'],['tys','TYS'],['recap','Recap / revision'],['paper','Promo paper']],k)}</label></div>
- <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date||today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start||''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end||clockNow()}" required></label></div>
- <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from??''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to??''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c&&c[k]&&c[k].t)||''}" placeholder="pages or questions" inputmode="numeric"></label></div>
- <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active??''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs?segBar(p):'<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs?JSON.stringify(p.segs):'')}">
- <label class="row"><input type="checkbox" name="complete"> This part is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note||'')}">
- <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT?'Skip':'Cancel'}</button>${p.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>`:''}</div></form>`)}
 function openTrade(t){t=t||{date:today(),dir:'Long',plan:'Yes'};const F=(n,l,ty,ex)=>`<label class="f"><span>${l}</span><input name="${n}" type="${ty||'text'}" value="${esc(t[n]??'')}" ${ex||''}></label>`;
  openModal(`<h2>${t.id?'Edit trade':'Log a paper trade'}</h2><form data-form="tradeSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(t.id||'')}"><div class="fg">${F('date','Date','date')}${F('ticker','Ticker','text','required')}<label class="f"><span>Direction</span>${sel('dir',['Long','Short'],t.dir)}</label>${F('entry','Entry price','number','step="any" inputmode="decimal"')}${F('exit','Exit price','number','step="any" inputmode="decimal"')}${F('size','Shares','number','step="any" inputmode="decimal"')}${F('fees','Fees','number','step="any" inputmode="decimal"')}${F('setup','Setup (e.g. VWAP reclaim, bull flag)')}<label class="f"><span>Followed my plan?</span>${sel('plan',['Yes','No'],t.plan)}</label></div>
  <label class="f"><span>Reason for entry</span><textarea name="reason">${esc(t.reason||'')}</textarea></label><label class="f"><span>What happened</span><textarea name="outcome">${esc(t.outcome||'')}</textarea></label><label class="f"><span>Lesson</span><input name="lesson" value="${esc(t.lesson||'')}"></label>
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button>${t.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="tradeDel" data-id="${esc(t.id)}">Delete</button>`:''}</div></form>`)}
-function openCheckin(){const d=today();const r=peekDay(d);const open=dayBlocks(d).filter(b=>!(r.ticks||{})[b.id]&&!['sleep','break','meal','routine','review'].includes(b.kind));const c=S.logs.checkins[d]||{};
- openModal(`<h2>Evening check-in</h2><p class="small mute" style="margin-top:0">Tick what you finished. Anything left stays in your leftovers and gets planned first tomorrow.</p><form data-form="checkinSave" class="grid" style="gap:10px"><div class="list">${open.map(b=>{const a=(r.assign||{})[b.id];return`<div class="row"><input type="checkbox" name="b_${b.id}" id="ci-${b.id}"><label for="ci-${b.id}" style="flex:1"><b>${fT(b.start)}</b> ${esc(a?a.label:b.title)}</label></div>`}).join('')||'<div class="mute">Everything is ticked. Nice.</div>'}</div>
- <label class="f"><span>How did today go? (1–5)</span>${sel('rating',[['','—'],1,2,3,4,5],c.rating??'')}</label><label class="f"><span>Notes</span><textarea name="note">${esc(c.note||'')}</textarea></label><label class="row"><input type="checkbox" name="plan" checked> Fill tomorrow's study blocks from leftovers</label>
- <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button></div></form>`)}
 
 // ---------- actions ----------
 const ACT={},CHG={},FORM={};
@@ -1004,12 +1141,7 @@ const dayOv=d=>{const r=dayRec(d);if(!r.blocks)r.blocks=clone(tplBlocks(d));retu
 ACT.dedupe=ds=>{const sl=slotsFor(ds.key);let kept=false,inFirst=false,n=0;for(const x of sl){if(!x.cont){if(!kept){kept=true;inFirst=true;continue}inFirst=false}if(inFirst)continue;const r=dayRec(x.d);delete r.assign[x.id];n++}save('sched');toast(n?`Removed ${n} repeated slot${n>1?'s':''}`:'Nothing to remove')};
 CHG.evEffect=el=>{const e=S.sched.events.find(x=>x.id===el.dataset.id);if(e){e.effect=el.value;save('sched')}};
 const tplArr=()=>{const m=tabs.tpl||'holiday',w=+(tabs.tplDay??1);const t=S.sched.templates[m];t[w]=clone(t[w]||[]);return t[w]};
-ACT.tab=(ds,el)=>{tabs[ds.g]=ds.g==='tplDay'?+ds.k:ds.k;if(!el.getAttribute('href')||location.hash==='#'+route()&&el.getAttribute('href')==='#'+route())render()};
-ACT.tick=(ds,el)=>{const r=dayRec(ds.d);r.ticks=r.ticks||{};r.ticks[ds.b]=el.checked;save('sched');const a=(r.assign||{})[ds.b];const b=dayBlocks(ds.d).find(x=>x.id===ds.b);
- if(el.checked&&a&&a.key&&b){const[s,n,k]=a.key.split(':');const c=chap(s,n);openLog({subj:s,ch:n,kind:k,date:ds.d,start:b.start,end:b.end,from:c&&c[k]&&c[k].d?c[k].d+1:''},true)}};
 ACT.tickNow=ds=>{const d=today();const el={checked:true};ACT.tick({d,b:ds.b},el)};
-ACT.focusBlock=ds=>{const d=today();const b=dayBlocks(d).find(x=>x.id===ds.b);if(!b)return;const a=(peekDay(d).assign||{})[b.id];const left=Math.max(5,Math.round(tmin(b.start)+dur(b.start,b.end)-nowMin()));
- S.logs.timer={mode:'block',key:a?.key||'',label:a?a.label:b.title,len:left,brk:10,phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false,segs:[]};save('logs',1);location.hash='focus';render()};
 ACT.planDay=ds=>{const n=planDay(ds.d);save('sched');toast(n?`Filled ${n} study block${n>1?'s':''}`:'No empty study blocks, or the queue is empty')};
 ACT.plan1=ACT.planDay;
 ACT.replan=ds=>{const r=dayRec(ds.d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];ACT.planDay(ds)};
@@ -1039,8 +1171,6 @@ ACT.dismiss=ds=>{const a=S.sched.days[ds.d]?.assign?.[ds.b];if(a){a.dismissed=tr
 ACT.leftDone=ds=>{const x=S.misc.leftovers.find(l=>l.id===ds.id);if(x){x.done=true;save('misc')}};
 ACT.logNew=()=>openLog({});
 ACT.sesEdit=ds=>openLog(S.study.sessions.find(x=>x.id===ds.id));
-ACT.logDel=ds=>{S.study.sessions=S.study.sessions.filter(x=>x.id!==ds.id);closeModal();save('study')};
-ACT.modalClose=()=>closeModal();
 ACT.errRes=ds=>{const e=S.study.errors.find(x=>x.id===ds.id);if(!e)return;if(ds.v==='1'){e.stage=(e.stage||0)+1;if(e.stage>=INTV.length)e.done=true;else e.next=addDays(today(),INTV[e.stage])}else{e.stage=0;e.next=addDays(today(),1)}save('study')};
 ACT.errDel=ds=>{S.study.errors=S.study.errors.filter(x=>x.id!==ds.id);save('study')};
 ACT.tStart=()=>{const q=queue();const key=tabs.focusKey??(q[0]&&q[0].key)??'';const it=q.find(i=>i.key===key);const pr=PRESETS.find(p=>p[0]===(tabs.focusMode||'p50'));
@@ -1077,17 +1207,9 @@ ACT.chMove=ds=>{const sub=subj(ds.s);const a=sub.chapters.slice();const i=a.find
 ACT.subjDelAsk=ds=>{const sub=subj(ds.s);openModal(`<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`)};
 ACT.subjDel=ds=>{const sub=subj(ds.s);chRenum(sub,[]);S.study.subjects=S.study.subjects.filter(x=>x.id!==ds.s);save('study');closeModal();toast('Subject removed')};
 ACT.chFilt=ds=>{chFilter=ds.v;localStorage.setItem('gyplanner:chf',ds.v);render()};
-ACT.closeModal=()=>closeModal();
 ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};
 ACT.notifPerm=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications were not allowed');render()}catch(e){toast('Not supported in this browser')}};
 ACT.startBlank=()=>{S.study.subjects.push({id:'s'+uid(),name:'New subject',code:'',color:'#2f6bff',low:false,chapters:[]});save('study');location.hash='settings'};
-ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
- <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
- <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><label class="f"><span>Study leftover</span><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required></label><button class="btn sm">Add leftover</button></form>
- <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="event"><label class="f"><span>Event</span><input name="text" placeholder="e.g. Tuition, outing, appointment" required></label><div class="row"><input type="date" name="due" value="${today()}" style="flex:1"><input type="time" name="time" style="flex:1" required><button class="btn sm">Add event</button></div></form>
- <div class="row"><a class="btn sm" href="#gp" data-act="modalClose">Log GP article</a><a class="btn sm" href="#study" data-act="qaErr">Log a mistake</a><button class="btn sm" data-act="logNew">Log a study sitting</button><button class="btn sm" data-act="tradeNew">Log a trade</button></div></div>`);
-ACT.qaErr=()=>{tabs.study='errors';closeModal();if(route()==='study')render()};
-FORM.qa=o=>{if(o.t==='todo')S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',done:false}),save('misc');else if(o.t==='left')S.misc.leftovers.push({id:'l'+uid(),text:o.text,date:today(),done:false}),save('misc');else S.sched.events.push({id:'e'+uid(),date:o.due||today(),start:o.time,end:o.time,title:o.text,kind:'other'}),save('sched');closeModal();toast('Added')};
 ACT.syncNow=async()=>{if(!sync.db){toast('Sync isn\u2019t connected yet — reloading');setTimeout(()=>location.reload(),500);return}for(const k of SECS){S[k]._u=S[k]._u||Date.now();await write(k)}toast(sync.state==='ok'?'Uploaded. Other devices update within a minute (or reopen them).':'Upload had a problem — see the status lines');render()};
 ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
 ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
@@ -1101,7 +1223,6 @@ CHG.assign=el=>{const ds=el.dataset;const r=dayRec(ds.d);r.assign=r.assign||{};c
  if(v==='__c')return;const it=queue().find(i=>i.key===v);if(it){r.assign[ds.b]={key:it.key,label:it.label,subj:it.subj};save('sched')}};
 CHG.dayNote=el=>{dayRec(el.dataset.d).note=el.value;save('sched',1)};
 CHG.tpl=el=>{const a=tplArr();const b=a.find(x=>x.id===el.dataset.b);if(b){b[el.dataset.f]=el.value;save('sched',el.dataset.f==='title')}};
-CHG.chStat=el=>{const c=chap(el.dataset.s,el.dataset.n);const k=el.dataset.k;c[k].s=el.value;if(el.value==='done'&&c[k].t)c[k].d=c[k].t;save('study')};
 CHG.chTitle=el=>{chap(el.dataset.s,el.dataset.n).title=el.value;save('study',1)};
 CHG.chConf=el=>{chap(el.dataset.s,el.dataset.n).conf=+el.value;save('study',1)};
 CHG.fit=el=>{tabs[el.dataset.f]=el.value;render()};
@@ -1117,7 +1238,6 @@ CHG.drvDate=el=>{S.misc.driving.date=el.value;save('misc')};
 CHG.set=el=>{const f=el.dataset.f;let v=el.value;if(f==='sound')v=v==='1';if(f==='alertMins'||f==='gpTargetMins')v=num(v)||0;S.settings[f]=v;save('settings',['name'].includes(f))};
 CHG.cd=el=>{const c=S.misc.countdowns.find(x=>x.id===el.dataset.id);c[el.dataset.f]=el.value;save('misc',el.dataset.f==='title')};
 CHG.subj=el=>{const s=subj(el.dataset.s);if(el.dataset.f==='low')s.low=el.checked;else s.name=el.value;save('study',el.dataset.f==='name')};
-CHG.logSubj=el=>{const c=$('#logCh');if(c)c.innerHTML=chOpts(el.value,1)};
 // CHG.import lives in storage.js (validated, with a safety copy)
 
 FORM.sbCfg=o=>{try{const u=PlannerSB.setCfg(o.url,o.key);toast('Project saved ('+u.replace('https://','')+'). Now sign in.');render()}catch(e){toast(e.message,9000)}};
@@ -1128,14 +1248,7 @@ FORM.evAdd=o=>{S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end:o
 FORM.leftAdd=o=>{S.misc.leftovers.push({id:'l'+uid(),text:o.text,subj:o.subj,date:today(),done:false});save('misc')};
 FORM.paperAdd=o=>{S.study.papers.push({id:'p'+uid(),subj:o.subj,title:o.title,date:o.date,links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),score:null,status:'todo',note:''});save('study')};
 FORM.errAdd=o=>{S.study.errors.push({id:'x'+uid(),date:today(),subj:o.subj,ch:o.ch,topic:o.topic,mistake:o.mistake,fix:o.fix,stage:0,next:addDays(today(),1),done:false});save('study');toast('Saved. First re-test tomorrow')};
-FORM.logSave=o=>{const k=o.kind;const x={id:o.id||'s'+uid(),date:o.date,subj:o.subj,ch:+o.ch,kind:k,start:o.start,end:o.end,from:num(o.from),to:num(o.to),note:o.note||''};let sg=null;try{sg=o.segs?JSON.parse(o.segs):null}catch(e){}if(Array.isArray(sg)&&sg.length)x.segs=sg;const ac=num(o.active);if(ac!=null&&ac>0)x.active=Math.round(ac);
- const i=S.study.sessions.findIndex(s=>s.id===x.id);if(i>=0)S.study.sessions[i]=x;else S.study.sessions.push(x);
- const c=chap(x.subj,x.ch);if(c&&c[k]){const p=c[k];if(num(o.total))p.t=num(o.total);if(x.to!=null)p.d=Math.max(p.d||0,x.to);
-  if(o.complete){p.s='done';if(p.t)p.d=p.t}else if(p.s!=='done')p.s=(p.t&&p.d>=p.t)?'done':'prog'}
- closeModal();save('study');toast('Logged '+fM(sitMins(x))+(sitMins(x)<dur(x.start,x.end)?' focused':''))};
 FORM.tradeSave=o=>{const t={...o,id:o.id||'tr'+uid()};const i=S.trading.trades.findIndex(x=>x.id===t.id);if(i>=0)S.trading.trades[i]=t;else S.trading.trades.push(t);closeModal();save('trading')};
-FORM.checkinSave=o=>{const d=today();const r=dayRec(d);r.ticks=r.ticks||{};for(const k in o)if(k.startsWith('b_'))r.ticks[k.slice(2)]=true;S.logs.checkins[d]={rating:num(o.rating),note:o.note||''};
- let n=0;if(o.plan)n=planDay(addDays(d,1));closeModal();save('logs',1);save('sched');toast(n?`Check-in saved. Tomorrow: ${n} study blocks planned`:'Check-in saved')};
 FORM.customAs=o=>{const r=dayRec(o.d);r.assign=r.assign||{};r.assign[o.b]={label:o.label,subj:o.subj||''};closeModal();save('sched')};
 FORM.gpAdd=o=>{S.logs.gp.push({id:'g'+uid(),date:o.date||today(),title:o.title,source:o.source,url:safeUrl(o.url),mins:num(o.mins)||0,theme:o.theme,status:o.status,points:o.points});save('logs')};
 FORM.sleepAdd=o=>{const old=S.logs.sleep.find(x=>x.date===o.date)||{};S.logs.sleep=S.logs.sleep.filter(x=>x.date!==o.date);S.logs.sleep.push(Object.assign({},old,{date:o.date,bed:o.bed||old.bed,wake:o.wake||old.wake,q:num(o.q)??old.q,e:num(o.e)??old.e,note:o.note||old.note||''}));save('logs')};
@@ -1420,6 +1533,369 @@ ACT.healthHelp = () =>
 <p class="small">Make it automatic: Shortcuts → <b>Automation</b> → <b>+</b> → <i>Alarm is stopped</i> (or a time like 8:00am) → <i>Run Immediately</i> → your shortcut. Steps “today” are small in the morning, so add a second automation at 11pm if you want full-day steps (it updates the same day).</p>
 <p class="small mute">Health data goes only into your planner and your own Supabase project.</p>`);
 
+// Shared building blocks for pages: page title, dropdowns, tabs and progress bars.
+
+const top = (title, sub, right) =>
+  `<div class="top"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="row">${right || ''}${syncHtml()}</div></div>` +
+  conflictBanner();
+const sel = (name, opts, val, attrs) =>
+  `<select ${attrs || ''} name="${name}">${opts
+    .map(o => {
+      const [v, l] = Array.isArray(o) ? o : [o, o];
+      return `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(l)}</option>`;
+    })
+    .join('')}</select>`;
+const subjOpts = extra => (extra || []).concat(S.study.subjects.map(s => [s.id, s.name]));
+const tab = (group, k, l) =>
+  `<a class="${tabs[group] === k ? 'on' : ''}" data-act="tab" data-g="${group}" data-k="${k}">${l}</a>`;
+const bar = (p, c) =>
+  `<div class="bar"><i style="width:${Math.max(0, Math.min(100, p || 0)).toFixed(1)}%;${c ? 'background:' + c : ''}"></i></div>`;
+function evRow(e) {
+  return `<div class="blk"><div class="t">${e.start ? fT(e.start) : 'Today'}</div><div class="k" style="background:${e.paper ? scol(S.study.papers.find(p => p.id === e.paper)?.subj) : 'var(--gp)'}"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper ? '<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>' : 'Event'}</div></div><span></span></div>`;
+}
+
+// ---------- Revision ----------
+const stSel = (s, c, k) =>
+  sel(
+    's',
+    Object.keys(STAT).map(x => [x, STAT[x]]),
+    c[k].s,
+    `data-ch="chStat" data-s="${s.id}" data-n="${c.n}" data-k="${k}" style="min-height:36px;padding:5px 8px;font-size:14px;${c[k].s === 'done' ? 'color:var(--ok)' : c[k].s === 'prog' ? 'color:var(--warn)' : c[k].s === 'check' ? 'color:var(--bad)' : ''}"`,
+  );
+const chOpts = (s, n) =>
+  subj(s)
+    .chapters.map(
+      c =>
+        `<option value="${c.n}" ${c.n == n ? 'selected' : ''}>Ch ${c.n} ${esc(c.title)}</option>`,
+    )
+    .join('');
+ACT.tab = (ds, el) => {
+  tabs[ds.g] = ds.g === 'tplDay' ? +ds.k : ds.k;
+  if (
+    !el.getAttribute('href') ||
+    (location.hash === '#' + route() && el.getAttribute('href') === '#' + route())
+  )
+    render();
+};
+CHG.chStat = el => {
+  const c = chap(el.dataset.s, el.dataset.n);
+  const k = el.dataset.k;
+  c[k].s = el.value;
+  if (el.value === 'done' && c[k].t) c[k].d = c[k].t;
+  save('study');
+};
+
+// One row of the day's timetable, with its tick box and focus button.
+
+// ---------- Today ----------
+function blockRow(d, b, opts) {
+  const r = peekDay(d),
+    done = !!(r.ticks || {})[b.id],
+    as = (r.assign || {})[b.id];
+  const nm = nowMin(),
+    s = tmin(b.start),
+    e = s + dur(b.start, b.end);
+  const isT = d === today();
+  const cls = [
+    'blk',
+    done ? 'done' : '',
+    isT && nm >= s && nm < e ? 'now' : '',
+    isT && nm >= e ? 'past' : '',
+  ].join(' ');
+  const col = b.kind === 'study' && as?.subj ? scol(as.subj) : (KIND[b.kind] || KIND.other)[1];
+  return `<div class="${cls}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start, b.end))}</small></div><div class="k" style="background:${col}"></div>
+ <div><div class="ttl">${esc(b.title)}</div>${as ? `<div class="as" style="color:${scol(as.subj)}"><b>${esc(as.label)}</b></div>` : b.kind === 'study' && opts?.plan ? `<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>` : ''}
+ ${b.kind === 'study' && isT && !done ? `<div class="row" style="margin-top:6px"><button class="btn sm" data-act="focusBlock" data-b="${b.id}">${ico('focus')} Focus</button></div>` : ''}</div>
+ <input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done ? 'checked' : ''}></div>`;
+}
+ACT.tick = (ds, el) => {
+  const r = dayRec(ds.d);
+  r.ticks = r.ticks || {};
+  r.ticks[ds.b] = el.checked;
+  save('sched');
+  const a = (r.assign || {})[ds.b];
+  const b = dayBlocks(ds.d).find(x => x.id === ds.b);
+  if (el.checked && a && a.key && b) {
+    const [s, n, k] = a.key.split(':');
+    const c = chap(s, n);
+    openLog(
+      {
+        subj: s,
+        ch: n,
+        kind: k,
+        date: ds.d,
+        start: b.start,
+        end: b.end,
+        from: c && c[k] && c[k].d ? c[k].d + 1 : '',
+      },
+      true,
+    );
+  }
+};
+ACT.focusBlock = ds => {
+  const d = today();
+  const b = dayBlocks(d).find(x => x.id === ds.b);
+  if (!b) return;
+  const a = (peekDay(d).assign || {})[b.id];
+  const left = Math.max(5, Math.round(tmin(b.start) + dur(b.start, b.end) - nowMin()));
+  S.logs.timer = {
+    mode: 'block',
+    key: a?.key || '',
+    label: a ? a.label : b.title,
+    len: left,
+    brk: 10,
+    phase: 'focus',
+    at: Date.now(),
+    acc: 0,
+    fStart: clockNow(),
+    paused: false,
+    segs: [],
+  };
+  save('logs', 1);
+  location.hash = 'focus';
+  render();
+};
+// Ticking a homework block records the time and asks whether it's finished.
+{
+  const _tick = ACT.tick;
+  ACT.tick = (ds, el) => {
+    const r = peekDay(ds.d);
+    const a = (r.assign || {})[ds.b];
+    if (!a || !a.key || !a.key.startsWith('hw:')) return _tick(ds, el);
+    const rr = dayRec(ds.d);
+    rr.ticks = rr.ticks || {};
+    rr.ticks[ds.b] = el.checked;
+    const h = hwAll().find(x => 'hw:' + x.id === a.key);
+    const b = dayBlocks(ds.d).find(x => x.id === ds.b);
+    if (h && b) {
+      const len = dur(b.start, b.end);
+      h.spent = Math.max(0, (+h.spent || 0) + (el.checked ? len : -len));
+      if (el.checked && h.status === 'todo') h.status = 'doing';
+    }
+    save('sched', 1);
+    save('study');
+    if (el.checked && h)
+      openModal(
+        `<h2>${esc(h.title)}</h2><p>Is this homework finished?</p><div class="row"><button class="btn pri" data-act="hwSet" data-id="${h.id}" data-v="done">Yes, done</button><button class="btn" data-act="closeModal">Not yet</button></div>`,
+      );
+  };
+}
+// Estimated blocks are labelled wherever the day is shown
+{
+  const _br = blockRow;
+  blockRow = function (d, b, o) {
+    const h = _br(d, b, o);
+    return b.est
+      ? h.replace(
+          `<div class="ttl">${esc(b.title)}</div>`,
+          `<div class="ttl">${esc(b.title)} <span class="pill" title="No timetable for this day yet: school hours are an estimate">estimated</span></div>`,
+        )
+      : h;
+  };
+}
+
+// The pop-up dialog: open, close, and return focus where it was.
+
+function openModal(html) {
+  $('#mbox').innerHTML = html;
+  $('#modal').classList.add('on');
+  const f = $('#mbox').querySelector('input:not([type=hidden]),select,textarea');
+  if (f && matchMedia('(min-width:700px)').matches) f.focus();
+}
+function closeModal() {
+  $('#modal').classList.remove('on');
+  $('#mbox').innerHTML = '';
+}
+$('#modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+ACT.modalClose = () => closeModal();
+ACT.closeModal = () => closeModal();
+let modalReturn = null;
+{
+  const _o = openModal;
+  openModal = function (html) {
+    if (!$('#modal').classList.contains('on')) modalReturn = document.activeElement;
+    _o(html);
+    const m = $('#mbox');
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    const h = m.querySelector('h2');
+    if (h) {
+      h.id = 'mttl';
+      m.setAttribute('aria-labelledby', 'mttl');
+    }
+    nameControls(m);
+    if (!m.contains(document.activeElement)) {
+      m.tabIndex = -1;
+      m.focus({ preventScroll: true });
+    }
+  };
+}
+{
+  const _c = closeModal;
+  closeModal = function () {
+    const was = $('#modal').classList.contains('on');
+    _c();
+    if (was && modalReturn && document.contains(modalReturn))
+      try {
+        modalReturn.focus({ preventScroll: true });
+      } catch (e) {}
+    modalReturn = null;
+  };
+}
+
+// The "Log study session" dialog, used from many pages.
+
+function openLog(p, fromT) {
+  p = p || {};
+  const s = subj(p.subj) ? p.subj : S.study.subjects[0].id;
+  const k = p.kind || 'lec';
+  const c = chap(s, p.ch || 1);
+  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}">
+ <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts(), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch)}</select></label><label class="f"><span>Type</span>${sel(
+   'kind',
+   [
+     ['lec', 'Lectures'],
+     ['ws', 'Tutorial worksheet'],
+     ['tys', 'TYS'],
+     ['recap', 'Recap / revision'],
+     ['paper', 'Promo paper'],
+   ],
+   k,
+ )}</label></div>
+ <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date || today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start || ''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end || clockNow()}" required></label></div>
+ <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from ?? ''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to ?? ''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c && c[k] && c[k].t) || ''}" placeholder="pages or questions" inputmode="numeric"></label></div>
+ <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active ?? ''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs ? segBar(p) : '<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs ? JSON.stringify(p.segs) : '')}">
+ <label class="row"><input type="checkbox" name="complete"> This part is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note || '')}">
+ <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT ? 'Skip' : 'Cancel'}</button>${p.id ? `<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>` : ''}</div></form>`);
+}
+ACT.logDel = ds => {
+  S.study.sessions = S.study.sessions.filter(x => x.id !== ds.id);
+  closeModal();
+  save('study');
+};
+CHG.logSubj = el => {
+  const c = $('#logCh');
+  if (c) c.innerHTML = chOpts(el.value, 1);
+};
+FORM.logSave = o => {
+  const k = o.kind;
+  const x = {
+    id: o.id || 's' + uid(),
+    date: o.date,
+    subj: o.subj,
+    ch: +o.ch,
+    kind: k,
+    start: o.start,
+    end: o.end,
+    from: num(o.from),
+    to: num(o.to),
+    note: o.note || '',
+  };
+  let sg = null;
+  try {
+    sg = o.segs ? JSON.parse(o.segs) : null;
+  } catch (e) {}
+  if (Array.isArray(sg) && sg.length) x.segs = sg;
+  const ac = num(o.active);
+  if (ac != null && ac > 0) x.active = Math.round(ac);
+  const i = S.study.sessions.findIndex(s => s.id === x.id);
+  if (i >= 0) S.study.sessions[i] = x;
+  else S.study.sessions.push(x);
+  const c = chap(x.subj, x.ch);
+  if (c && c[k]) {
+    const p = c[k];
+    if (num(o.total)) p.t = num(o.total);
+    if (x.to != null) p.d = Math.max(p.d || 0, x.to);
+    if (o.complete) {
+      p.s = 'done';
+      if (p.t) p.d = p.t;
+    } else if (p.s !== 'done') p.s = p.t && p.d >= p.t ? 'done' : 'prog';
+  }
+  closeModal();
+  save('study');
+  toast('Logged ' + fM(sitMins(x)) + (sitMins(x) < dur(x.start, x.end) ? ' focused' : ''));
+};
+const _logSave = FORM.logSave;
+FORM.logSave = (o, f) => {
+  if (o.kind === 'recap') {
+    const R = S.study.recap || (S.study.recap = {});
+    const k = o.subj + ':' + o.ch;
+    if (R[k] && !R[k].done.includes(o.date || today())) R[k].done.push(o.date || today());
+  }
+  const n = S.study.sessions.length;
+  const r = _logSave(o, f);
+  if (o.pr) {
+    let pr = null;
+    try {
+      pr = JSON.parse(o.pr);
+    } catch (e) {}
+    const x = o.id ? S.study.sessions.find(y => y.id === o.id) : S.study.sessions[n];
+    if (x && Array.isArray(pr)) {
+      x.pr = pr;
+      S.study._u = Date.now();
+      lsSet('study', S.study);
+      push('study');
+    }
+  }
+  return r;
+};
+const _openLog = openLog;
+openLog = (p, fromT) => {
+  _openLog(p, fromT);
+  const f = document.querySelector('#mbox form[data-form=logSave]');
+  if (f && p && p.pr && p.pr.length) {
+    const h = document.createElement('input');
+    h.type = 'hidden';
+    h.name = 'pr';
+    h.value = JSON.stringify(p.pr);
+    f.appendChild(h);
+    const n = document.createElement('div');
+    n.className = 'small mute';
+    n.textContent = 'Pauses: ' + p.pr.join(', ');
+    f.insertBefore(n, f.querySelector('label.row'));
+  }
+};
+
+// The evening check-in dialog.
+
+function openCheckin() {
+  const d = today();
+  const r = peekDay(d);
+  const open = dayBlocks(d).filter(
+    b =>
+      !(r.ticks || {})[b.id] && !['sleep', 'break', 'meal', 'routine', 'review'].includes(b.kind),
+  );
+  const c = S.logs.checkins[d] || {};
+  openModal(`<h2>Evening check-in</h2><p class="small mute" style="margin-top:0">Tick what you finished. Anything left stays in your leftovers and gets planned first tomorrow.</p><form data-form="checkinSave" class="grid" style="gap:10px"><div class="list">${
+    open
+      .map(b => {
+        const a = (r.assign || {})[b.id];
+        return `<div class="row"><input type="checkbox" name="b_${b.id}" id="ci-${b.id}"><label for="ci-${b.id}" style="flex:1"><b>${fT(b.start)}</b> ${esc(a ? a.label : b.title)}</label></div>`;
+      })
+      .join('') || '<div class="mute">Everything is ticked. Nice.</div>'
+  }</div>
+ <label class="f"><span>How did today go? (1–5)</span>${sel('rating', [['', '—'], 1, 2, 3, 4, 5], c.rating ?? '')}</label><label class="f"><span>Notes</span><textarea name="note">${esc(c.note || '')}</textarea></label><label class="row"><input type="checkbox" name="plan" checked> Fill tomorrow's study blocks from leftovers</label>
+ <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button></div></form>`);
+}
+FORM.checkinSave = o => {
+  const d = today();
+  const r = dayRec(d);
+  r.ticks = r.ticks || {};
+  for (const k in o) if (k.startsWith('b_')) r.ticks[k.slice(2)] = true;
+  S.logs.checkins[d] = { rating: num(o.rating), note: o.note || '' };
+  let n = 0;
+  if (o.plan) n = planDay(addDays(d, 1));
+  closeModal();
+  save('logs', 1);
+  save('sched');
+  toast(n ? `Check-in saved. Tomorrow: ${n} study blocks planned` : 'Check-in saved');
+};
+
 // Backups: export, import (with checks and undo), copy and full reset.
 
 ACT.importClick = () => {
@@ -1638,6 +2114,135 @@ ACT.verifyBackup = () => {
       : 'Backup check failed: ' + r.error,
     7000,
   );
+};
+
+// Quick add: one sheet to add a to-do, event, session, paper, mistake or trade.
+
+ACT.quickAdd = () =>
+  openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
+ <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
+ <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><label class="f"><span>Study leftover</span><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required></label><button class="btn sm">Add leftover</button></form>
+ <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="event"><label class="f"><span>Event</span><input name="text" placeholder="e.g. Tuition, outing, appointment" required></label><div class="row"><input type="date" name="due" value="${today()}" style="flex:1"><input type="time" name="time" style="flex:1" required><button class="btn sm">Add event</button></div></form>
+ <div class="row"><a class="btn sm" href="#gp" data-act="modalClose">Log GP article</a><a class="btn sm" href="#study" data-act="qaErr">Log a mistake</a><button class="btn sm" data-act="logNew">Log a study sitting</button><button class="btn sm" data-act="tradeNew">Log a trade</button></div></div>`);
+ACT.qaErr = () => {
+  tabs.study = 'errors';
+  closeModal();
+  if (route() === 'study') render();
+};
+FORM.qa = o => {
+  if (o.t === 'todo')
+    (S.misc.todos.push({ id: 'td' + uid(), text: o.text, due: o.due || '', done: false }),
+      save('misc'));
+  else if (o.t === 'left')
+    (S.misc.leftovers.push({ id: 'l' + uid(), text: o.text, date: today(), done: false }),
+      save('misc'));
+  else
+    (S.sched.events.push({
+      id: 'e' + uid(),
+      date: o.due || today(),
+      start: o.time,
+      end: o.time,
+      title: o.text,
+      kind: 'other',
+    }),
+      save('sched'));
+  closeModal();
+  toast('Added');
+};
+// --- Quick add: one sheet for to-dos, homework, tests, events, mistakes, paper scores and leftovers ---
+let qaKind = (() => {
+  try {
+    return localStorage.getItem('gyplanner:qa') || 'todo';
+  } catch (e) {
+    return 'todo';
+  }
+})();
+const QA = [
+  ['todo', 'To-do'],
+  ['hw', 'Homework'],
+  ['test', 'Test'],
+  ['event', 'Event'],
+  ['mistake', 'Mistake'],
+  ['paper', 'Paper score'],
+  ['left', 'Leftover'],
+];
+function qaBody(k) {
+  const t = today();
+  if (k === 'todo')
+    return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><input name="text" placeholder="e.g. Buy calculator batteries" required aria-label="To-do"><div class="row"><label class="small" style="flex:1">Due (optional) <input type="date" name="due"></label><button class="btn sm pri">Add to-do</button></div></form>`;
+  if (k === 'hw') return hwForm('hw');
+  if (k === 'test') return hwForm('test');
+  if (k === 'event')
+    return `<form data-form="qaEv" class="grid" style="gap:8px"><input name="title" placeholder="e.g. Tuition, dentist, outing" required aria-label="Event"><div class="fg"><label class="small">Date <input type="date" name="date" value="${t}" required></label><label class="small">Start <input type="time" name="start" required></label><label class="small">End <input type="time" name="end"></label></div>
+  <label class="small">How it affects your day ${sel('effect', Object.entries(EFFECTS), 'block')}</label><button class="btn sm pri">Add event</button></form>`;
+  if (k === 'mistake') return errForm();
+  if (k === 'paper')
+    return `<form data-form="qaPaper" class="grid" style="gap:8px"><input name="title" placeholder="e.g. 2021 Paper 1 or Topical: Kinematics" required aria-label="Paper"><div class="fg">${sel('subj', subjOpts(), S.study.subjects[0]?.id)}${sel(
+      'type',
+      [
+        ['topical', 'Topical TYS'],
+        ['yearly', 'Yearly TYS'],
+        ['promo', 'Promo paper'],
+        ['other', 'Other'],
+      ],
+      'topical',
+    )}<input name="ch" placeholder="Chapter (topical)" inputmode="numeric"></div>
+  <div class="fg"><label class="small">Score <input name="score" type="number" step="0.5" min="0" required></label><label class="small">Out of <input name="marks" type="number" min="1" required></label><label class="small">Date <input type="date" name="date" value="${t}"></label><label class="small">Minutes taken <input name="taken" type="number" min="0"></label></div><button class="btn sm pri">Save score</button></form>`;
+  return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required aria-label="Leftover"><button class="btn sm pri">Add leftover</button></form>`;
+}
+function qaSheet() {
+  return `<h2>Quick add</h2><div class="row" role="tablist" aria-label="What to add" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${QA.map(([k, l]) => `<button class="btn sm ${qaKind === k ? 'hi' : ''}" role="tab" aria-selected="${qaKind === k}" data-act="qaPick" data-k="${k}">${l}</button>`).join('')}</div>
+ <div id="qabody">${qaBody(qaKind)}</div><div class="row small" style="margin-top:12px;gap:6px"><button class="btn sm ghost" data-act="logNew">Log a study sitting</button><a class="btn sm ghost" href="#gp" data-act="modalClose">Log GP article</a><button class="btn sm ghost" data-act="tradeNew">Log a paper trade</button></div>`;
+}
+ACT.quickAdd = () => openModal(qaSheet());
+ACT.qaPick = ds => {
+  qaKind = ds.k;
+  try {
+    localStorage.setItem('gyplanner:qa', qaKind);
+  } catch (e) {}
+  openModal(qaSheet());
+  const f = $('#qabody input:not([type=hidden]),#qabody select');
+  if (f) f.focus();
+};
+FORM.qaEv = o => {
+  if (!o.title || !o.date || !o.start) return;
+  const end = o.end && o.end !== o.start ? o.end : o.start;
+  S.sched.events.push({
+    id: 'e' + uid(),
+    date: o.date,
+    start: o.start,
+    end,
+    title: o.title,
+    kind: 'other',
+    effect: end === o.start ? 'none' : o.effect || 'block',
+  });
+  closeModal();
+  save('sched');
+  toast(end === o.start ? 'Event added' : 'Event added: your blocks around it are adjusted');
+};
+FORM.qaPaper = o => {
+  const sc = +o.score,
+    mk = +o.marks;
+  if (!o.title || !(mk > 0) || !(sc >= 0)) return toast('Add a score and the total marks');
+  if (sc > mk) return toast('The score is higher than the total');
+  S.study.papers.push({
+    id: 'p' + uid(),
+    subj: o.subj,
+    type: o.type || 'topical',
+    title: o.title,
+    ch: o.ch ? +o.ch : null,
+    date: o.date || today(),
+    score: sc,
+    marks: mk,
+    taken: o.taken ? +o.taken : null,
+    allowed: null,
+    links: [],
+    status: 'done',
+    note: '',
+  });
+  closeModal();
+  save('study');
+  toast(`Saved: ${Math.round((sc / mk) * 100)}%`);
 };
 
 // Sync bookkeeping and conflicts: notices when two devices changed the same section and lets you choose.
@@ -1862,7 +2467,6 @@ function applyUI(){const u=ui(),R=document.documentElement,st=R.style;
  const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dark?t.bg[1]:hi[0];
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyUI());
-const navShown=()=>{const h=new Set(ui().hidden);return NAV.filter(n=>!h.has(n[0])||n[0]==='settings')};
 VIEWS.appearance=()=>{const u=ui();const sw=(k,p)=>`<button class="swatch ${u.palette===k&&!u.accent?'on':''}" data-act="uiSet" data-f="palette" data-v="${k}" title="${p.n}" aria-label="${p.n}" style="--a:${p.hi[0]};--b:${p.hi[1]}"><span></span>${p.n}</button>`;
  const seg=(f,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${String(u[f])===v?'on':''}" data-act="uiSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
  return top('Appearance','Colours, text and which pages you see. Changes sync to your other devices.')+`<div class="grid g2"><div class="grid" style="align-content:start">
@@ -1889,7 +2493,6 @@ ACT.uiReset=()=>{S.settings.ui=JSON.parse(JSON.stringify(UI_DEF));applyUI();save
 // ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets, $10k plan,
 // trading checklist & limits, patterns, driving lessons, GP bank, history, exam mode, calendar export =================
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-const spark=(vals,c,max)=>{if(!vals.length)return'';const W=120,H=32,mx=max||Math.max(...vals,1),st=W/Math.max(1,vals.length-1);const pts=vals.map((v,i)=>`${(i*st).toFixed(1)},${(H-2-(v/mx)*(H-4)).toFixed(1)}`).join(' ');return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${vals.length===1?`<circle cx="2" cy="${H/2}" r="3" fill="${c}"/>`:''}</svg>`};
 const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
 
 // ---------- 5. Will I finish? ----------
@@ -1899,14 +2502,7 @@ function projection(full){const q=queue();const need=q.reduce((x,i)=>x+i.est,0);
  let have=0,cum=0,finish=null,finishStem=null;for(let d=t,i=0;i<400;i++,d=addDays(d,1)){let pl=0;for(const b of dayBlocks(d))if(b.kind==='study'){const s=tmin(b.start),L=dur(b.start,b.end);pl+=d===t?Math.max(0,Math.min(L,s+L-nm)):L}
   const got=pl*rate;if(d<=end)have+=got;cum+=got;if(!finishStem&&cum>=needStem)finishStem=d;if(!finish&&cum>=need){finish=d;break}}
  return{need,needStem,have,rate,ft,end,finish,finishStem,items:q.length}}
-function projCard(){const P=projection(projMode==='full');const ok=P.finish&&P.finish<=P.end;const okS=P.finishStem&&P.finishStem<=P.end;
- return `<div class="card" style="border-color:${ok?'var(--ok)':'var(--warn)'}"><div class="row"><h2 style="margin:0;flex:1">Will I finish by ${fD(P.end)}?</h2><div class="seg"><button class="${projMode!=='full'?'on':''}" data-act="projMode" data-v="real">At my real pace</button><button class="${projMode==='full'?'on':''}" data-act="projMode" data-v="full">If I follow the plan</button></div></div>
- <div class="kpi ${ok?'okc':'warnc'}" style="margin-top:8px">${P.items?ok?'Yes, around '+fD(P.finish):okS?'STEM yes, Economics tight':'Not at this pace':'Nothing left'}</div>
- <div class="small">${fM(P.need)} of work left (${fM(P.needStem)} STEM). ${fM(Math.round(P.have))} of study ${projMode==='full'?'is planned':'likely'} before ${fD(P.end)}${projMode!=='full'?(P.ft!=null?` at your last 7 days' follow-through of <b>${Math.round(P.rate*100)}%</b>`:' (not enough history yet, so assuming 100%)'):''}.${P.finishStem?` STEM done around <b>${fD(P.finishStem)}</b>.`:''}${!ok&&P.items?` About <b>${fM(Math.max(0,Math.round(P.need-P.have)))}</b> short: add study blocks, cut TYS, or start Economics in term.`:''}</div>
- <div class="row" style="margin-top:10px"><button class="btn sm hi" data-act="fillRange" data-to="week">Fill study blocks for this week</button><button class="btn sm" data-act="fillRange" data-to="end">Fill until ${fD(P.end)}</button></div></div>`}
 let projMode='real';
-ACT.projMode=ds=>{projMode=ds.v;render()};
-ACT.fillRange=ds=>{const t=today();const to=ds.to==='week'?addDays(weekStart(t),6):(S.settings.holidayEnd||addDays(t,14));let n=0;for(let d=t,i=0;d<=to&&i<70;i++,d=addDays(d,1))n+=planDay(d);save('sched');toast(n?`Filled ${n} study blocks up to ${fD(to)}`:'Everything up to then is already filled')};
 
 // ---------- 6. Recap reminders ----------
 const RECAP_GAPS=[7,21,45,90];
@@ -1917,14 +2513,6 @@ function recapList(){const R=S.study.recap||(S.study.recap={});const t=today();c
   out.push({k,s,c,due,n:r.done.length,conf:c.conf||0})}
  if(dirty){S.study._u=Date.now();lsSet('study',S.study);push('study')}
  return out.sort((a,b)=>a.due.localeCompare(b.due)||(a.conf||9)-(b.conf||9))}
-function recapCard(){const L=recapList();const t=today();const due=L.filter(x=>x.due<=t),soon=L.filter(x=>x.due>t&&x.due<=addDays(t,7));
- if(!L.length)return'';
- return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Recap due</h2><span class="pill">${due.length} due · ${soon.length} this week</span></div><p class="small mute" style="margin-top:4px">Finished chapters come back after 1, 3, 6 and 13 weeks so they stick for promos and A Levels. A quick 20–30 min recap is enough.</p>
- <div class="list">${due.slice(0,8).map(x=>`<div class="row"><span class="dot" style="background:${x.s.color}"></span><div style="flex:1"><div class="b">${esc(sname(x.s.id))} Ch ${x.c.n} ${esc(x.c.title)}</div><div class="small mute">Recap ${x.n+1} · due ${x.due===t?'today':fD(x.due)}${x.conf?` · confidence ${x.conf}/5`:''}</div></div><button class="btn sm" data-act="recapDone" data-k="${x.k}">Done</button><button class="btn sm ghost" data-act="recapLog" data-k="${x.k}">Log</button></div>`).join('')||'<div class="mute small">Nothing due today.</div>'}${due.length>8?`<div class="small mute">+${due.length-8} more</div>`:''}</div>
- ${soon.length?`<div class="small mute" style="margin-top:8px">Coming up: ${soon.slice(0,6).map(x=>`${esc(sname(x.s.id))} Ch ${x.c.n} (${fD(x.due,{weekday:'short'})})`).join(', ')}</div>`:''}</div>`}
-ACT.recapDone=ds=>{const R=S.study.recap||(S.study.recap={});(R[ds.k]=R[ds.k]||{first:today(),done:[]}).done.push(today());save('study');toast('Recap logged. Next one is scheduled further out')};
-ACT.recapLog=ds=>{const[s,n]=ds.k.split(':');openLog({subj:s,ch:+n,kind:'recap'})};
-const _logSave=FORM.logSave;FORM.logSave=(o,f)=>{if(o.kind==='recap'){const R=S.study.recap||(S.study.recap={});const k=o.subj+':'+o.ch;if(R[k]&&!R[k].done.includes(o.date||today()))R[k].done.push(o.date||today())}const n=S.study.sessions.length;const r=_logSave(o,f);if(o.pr){let pr=null;try{pr=JSON.parse(o.pr)}catch(e){}const x=o.id?S.study.sessions.find(y=>y.id===o.id):S.study.sessions[n];if(x&&Array.isArray(pr)){x.pr=pr;S.study._u=Date.now();lsSet('study',S.study);push('study')}}return r};
 const _left=STUDY.left;STUDY.left=()=>`<div class="grid" style="margin-bottom:16px">${projCard()}${recapCard()}</div>`+_left();
 
 // ---------- 9. Pause reasons ----------
@@ -1932,7 +2520,6 @@ const PAUSE_R=['Phone','Tired','Food / drink','Toilet','Someone needed me','Lost
 const _tPause=ACT.tPause;ACT.tPause=ds=>{_tPause(ds);const T=S.logs.timer;if(!T||T.phase!=='focus')return;openModal(`<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">Optional. It helps your weekly review show what interrupts you most.</p><div class="seg">${PAUSE_R.map(r=>`<button data-act="pauseWhy" data-r="${r}">${r}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`)};
 ACT.pauseWhy=ds=>{const T=S.logs.timer;if(T){(T.pr=T.pr||[]).push(ds.r);save('logs',1)}closeModal()};
 const _fromTimer=fromTimer;fromTimer=T=>{const p=_fromTimer(T);if(T.pr&&T.pr.length)p.pr=T.pr.slice();return p};
-const _openLog=openLog;openLog=(p,fromT)=>{_openLog(p,fromT);const f=document.querySelector('#mbox form[data-form=logSave]');if(f&&p&&p.pr&&p.pr.length){const h=document.createElement('input');h.type='hidden';h.name='pr';h.value=JSON.stringify(p.pr);f.appendChild(h);const n=document.createElement('div');n.className='small mute';n.textContent='Pauses: '+p.pr.join(', ');f.insertBefore(n,f.querySelector('label.row'))}};
 function pauseStats(from,to){const c={};for(const x of S.study.sessions)if(x.date>=from&&x.date<=to)for(const r of x.pr||[])c[r]=(c[r]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1])}
 
 // ---------- 13. Patterns ----------
@@ -1947,7 +2534,6 @@ function patterns(){const t=today();const rows=[];for(let i=1;i<=60;i++){const d
  const pd=rows.filter(r=>r.planned>0);if(pd.length>=10){const by=[0,1,2,3,4,5,6].map(w=>{const x=pd.filter(r=>r.dow===w);return{w,v:x.length>=2?avg(x.map(r=>r.study/r.planned)):null}}).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);if(by.length>=3){const N=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];out.push(`You follow your plan best on <b>${N[by[0].w]}s</b> (${Math.round(by[0].v*100)}%) and least on <b>${N[by[by.length-1].w]}s</b> (${Math.round(by[by.length-1].v*100)}%).`)}}
  const rt=rows.filter(r=>r.rating&&r.planned>0);if(rt.length>=5){const good=rt.filter(r=>r.rating>=4),bad=rt.filter(r=>r.rating<=2);if(good.length>=2&&bad.length>=2)out.push(`Days you rated 4–5 had ${fM(Math.round(avg(good.map(r=>r.study))))} of study; days rated 1–2 had ${fM(Math.round(avg(bad.map(r=>r.study))))}.`)}
  return{out,n:has.length}}
-function patternsCard(){const P=patterns();return `<div class="card"><h2>Patterns</h2>${P.out.length?`<div class="list">${P.out.map(s=>`<div class="small">${s}</div>`).join('')}</div>`:`<p class="small mute" style="margin:0">Log sleep (or paste from Apple Health), rate your evening check-in and log sittings for about two weeks. Then this shows how sleep, bedtime and energy affect your study. ${P.n} usable days so far.</p>`}</div>`}
 const _review=VIEWS.review;VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const ps=pauseStats(ws,addDays(ws,6));const mx=Math.max(1,...ps.map(p=>p[1]));
  return _review()+`<div class="grid g2" style="margin-top:16px">${patternsCard()}<div class="card"><h2>What interrupted you</h2>${ps.length?hbars(ps.map(([l,v])=>({l,v,c:'var(--warn)'})),mx,v=>v+'×'):'<p class="small mute" style="margin:0">When you pause the focus timer, tap a reason. They add up here each week.</p>'}</div></div>`};
 const _sleepV=VIEWS.sleep;VIEWS.sleep=()=>_sleepV()+`<div style="margin-top:16px">${patternsCard()}</div>`;
@@ -2005,32 +2591,81 @@ const _gp=VIEWS.gp;VIEWS.gp=()=>{const B=(S.logs.gpBank||[]).slice().sort((a,b)=
 FORM.gpBankAdd=o=>{(S.logs.gpBank=S.logs.gpBank||[]).push({id:'gb'+uid(),date:today(),kind:o.kind,theme:o.theme,text:o.text,source:o.source||''});save('logs')};
 ACT.gpBankDel=ds=>{S.logs.gpBank=(S.logs.gpBank||[]).filter(x=>x.id!==ds.id);save('logs')};
 CHG.gpFilt=el=>{gpFilter=el.value;render()};CHG.gpFiltT=el=>{gpFilter=el.value;render()};
-
-// ---------- 7. Exam mode ----------
-function examCard(){const E=(S.settings.exams||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));const t=today();return `<div class="card"><h2>Exams</h2><p class="small mute" style="margin-top:0">Add promo and A Level papers. Within 4 weeks of an exam its subject gets steadily more time (each item’s “Why” says so); class tests on the School page count too. Exam mode also lifts chapters you rated 1–3 even when no exam is near.</p><label class="row"><input type="checkbox" data-ch="examMode" ${S.settings.examMode?'checked':''} style="width:auto;min-height:0"> Exam mode</label>
- <div class="list" style="margin-top:8px">${E.map(e=>`<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(sname(e.subj))} ${esc(e.paper||'')}</span><span class="num small">${fD(e.date)} · ${diffDays(t,e.date)>=0?diffDays(t,e.date)+' days':'done'}</span><button class="btn sm ghost danger" data-act="examDel" data-id="${e.id}" aria-label="Delete">✕</button></div>`).join('')||'<div class="small mute">No exams added.</div>'}</div>
- <form class="row" data-form="examAdd" style="margin-top:8px">${sel('subj',subjOpts(),S.study.subjects[0]?.id,'style="width:auto"')}<input name="paper" placeholder="Paper, e.g. P1" style="width:110px"><input type="date" name="date" required style="width:auto"><button class="btn sm">Add</button></form></div>`}
-FORM.examAdd=o=>{(S.settings.exams=S.settings.exams||[]).push({id:'x'+uid(),subj:o.subj,paper:o.paper||'',date:o.date});save('settings')};
-ACT.examDel=ds=>{S.settings.exams=(S.settings.exams||[]).filter(e=>e.id!==ds.id);save('settings')};
-CHG.examMode=el=>{S.settings.examMode=el.checked;save('settings')};
 const _queue=queue;queue=function(){const q=_queue();if(!S.settings.examMode)return q;const t=today();const near={};for(const e of S.settings.exams||[])if(e.date>=t){const d=diffDays(t,e.date);if(near[e.subj]==null||d<near[e.subj])near[e.subj]=d}
  const pri=s=>near[s]??9999;const weak=i=>(i.c&&i.c.conf>0&&i.c.conf<=3)?0:1;return q.sort((a,b)=>a.stage-b.stage||pri(a.subj)-pri(b.subj)||weak(a)-weak(b)||a.rank-b.rank)};
 const _today=VIEWS.today;VIEWS.today=()=>{const h=_today();const t=today();const E=(S.settings.exams||[]).filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);if(!E.length)return h;
  return h+`<div class="card" style="margin-top:16px"><h2>Next exams</h2><div class="list">${E.map(e=>`<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(sname(e.subj))} ${esc(e.paper)}</span><b class="num">${diffDays(t,e.date)} days</b></div>`).join('')}</div></div>`};
 
-// ---------- 4. Calendar export (.ics) ----------
-function icsText(days,studyOnly){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Orbit//Study planner//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Orbit'];const t=today();const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
- const dtm=(d,m)=>{let dd=d;while(m>=1440){m-=1440;dd=addDays(dd,1)}return dd.replace(/-/g,'')+'T'+pad(Math.floor(m/60))+pad(m%60)+'00'};
- const esc2=s=>String(s||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
- const ev=(uidv,d,start,end,sum,desc)=>{const s=tmin(start),e=s+Math.max(1,dur(start,end||start));L.push('BEGIN:VEVENT','UID:'+uidv+'@orbit','DTSTAMP:'+stamp,'DTSTART:'+dtm(d,s),'DTEND:'+dtm(d,e),'SUMMARY:'+esc2(sum));if(desc)L.push('DESCRIPTION:'+esc2(desc));L.push('END:VEVENT')};
- for(let i=0;i<days;i++){const d=addDays(t,i);const r=peekDay(d);
-  for(const b of dayBlocks(d)){if(b.kind==='sleep')continue;if(studyOnly&&b.kind!=='study'&&!b.ev)continue;const a=(r.assign||{})[b.id];ev(d+'-'+b.id,d,b.start,b.end,a?a.label:b.title,a?b.title:'')}
-  for(const e of dayEvents(d))if(e.start&&!(e.effect&&e.effect!=='none'))ev(d+'-'+e.id,d,e.start,e.end,e.title)}
- L.push('END:VCALENDAR');return L.join('\r\n')}
-function calCard(){return `<div class="card"><h2>Calendar export</h2><p class="small mute" style="margin-top:0">Download your next two weeks as a calendar file and open it to add to Apple Calendar, Google Calendar or Outlook. Export again after big changes, or connect Google below to keep a Google calendar updated automatically.</p><div class="row"><button class="btn sm hi" data-act="icsDl" data-o="all">All blocks and events</button><button class="btn sm" data-act="icsDl" data-o="study">Study blocks and events only</button></div></div>`}
-ACT.icsDl=ds=>{dl('orbit-'+today()+'.ics',icsText(14,ds.o==='study'),'text/calendar');toast('Calendar file downloaded')};
-
 const _settings=VIEWS.settings;VIEWS.settings=()=>_settings()+`<div class="grid g2" style="margin-top:16px"><div class="grid" style="align-content:start">${examCard()}${calCard()}</div><div class="grid" style="align-content:start">${historyCard()}</div></div>`;
+
+// Card showing when each subject should be finished.
+
+function projCard() {
+  const P = projection(projMode === 'full');
+  const ok = P.finish && P.finish <= P.end;
+  const okS = P.finishStem && P.finishStem <= P.end;
+  return `<div class="card" style="border-color:${ok ? 'var(--ok)' : 'var(--warn)'}"><div class="row"><h2 style="margin:0;flex:1">Will I finish by ${fD(P.end)}?</h2><div class="seg"><button class="${projMode !== 'full' ? 'on' : ''}" data-act="projMode" data-v="real">At my real pace</button><button class="${projMode === 'full' ? 'on' : ''}" data-act="projMode" data-v="full">If I follow the plan</button></div></div>
+ <div class="kpi ${ok ? 'okc' : 'warnc'}" style="margin-top:8px">${P.items ? (ok ? 'Yes, around ' + fD(P.finish) : okS ? 'STEM yes, Economics tight' : 'Not at this pace') : 'Nothing left'}</div>
+ <div class="small">${fM(P.need)} of work left (${fM(P.needStem)} STEM). ${fM(Math.round(P.have))} of study ${projMode === 'full' ? 'is planned' : 'likely'} before ${fD(P.end)}${projMode !== 'full' ? (P.ft != null ? ` at your last 7 days' follow-through of <b>${Math.round(P.rate * 100)}%</b>` : ' (not enough history yet, so assuming 100%)') : ''}.${P.finishStem ? ` STEM done around <b>${fD(P.finishStem)}</b>.` : ''}${!ok && P.items ? ` About <b>${fM(Math.max(0, Math.round(P.need - P.have)))}</b> short: add study blocks, cut TYS, or start Economics in term.` : ''}</div>
+ <div class="row" style="margin-top:10px"><button class="btn sm hi" data-act="fillRange" data-to="week">Fill study blocks for this week</button><button class="btn sm" data-act="fillRange" data-to="end">Fill until ${fD(P.end)}</button></div></div>`;
+}
+ACT.projMode = ds => {
+  projMode = ds.v;
+  render();
+};
+ACT.fillRange = ds => {
+  const t = today();
+  const to = ds.to === 'week' ? addDays(weekStart(t), 6) : S.settings.holidayEnd || addDays(t, 14);
+  let n = 0;
+  for (let d = t, i = 0; d <= to && i < 70; i++, d = addDays(d, 1)) n += planDay(d);
+  save('sched');
+  toast(n ? `Filled ${n} study blocks up to ${fD(to)}` : 'Everything up to then is already filled');
+};
+
+// Card listing chapters due for a quick recap.
+
+function recapCard() {
+  const L = recapList();
+  const t = today();
+  const due = L.filter(x => x.due <= t),
+    soon = L.filter(x => x.due > t && x.due <= addDays(t, 7));
+  if (!L.length) return '';
+  return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Recap due</h2><span class="pill">${due.length} due · ${soon.length} this week</span></div><p class="small mute" style="margin-top:4px">Finished chapters come back after 1, 3, 6 and 13 weeks so they stick for promos and A Levels. A quick 20–30 min recap is enough.</p>
+ <div class="list">${
+   due
+     .slice(0, 8)
+     .map(
+       x =>
+         `<div class="row"><span class="dot" style="background:${x.s.color}"></span><div style="flex:1"><div class="b">${esc(sname(x.s.id))} Ch ${x.c.n} ${esc(x.c.title)}</div><div class="small mute">Recap ${x.n + 1} · due ${x.due === t ? 'today' : fD(x.due)}${x.conf ? ` · confidence ${x.conf}/5` : ''}</div></div><button class="btn sm" data-act="recapDone" data-k="${x.k}">Done</button><button class="btn sm ghost" data-act="recapLog" data-k="${x.k}">Log</button></div>`,
+     )
+     .join('') || '<div class="mute small">Nothing due today.</div>'
+ }${due.length > 8 ? `<div class="small mute">+${due.length - 8} more</div>` : ''}</div>
+ ${
+   soon.length
+     ? `<div class="small mute" style="margin-top:8px">Coming up: ${soon
+         .slice(0, 6)
+         .map(x => `${esc(sname(x.s.id))} Ch ${x.c.n} (${fD(x.due, { weekday: 'short' })})`)
+         .join(', ')}</div>`
+     : ''
+ }</div>`;
+}
+ACT.recapDone = ds => {
+  const R = S.study.recap || (S.study.recap = {});
+  (R[ds.k] = R[ds.k] || { first: today(), done: [] }).done.push(today());
+  save('study');
+  toast('Recap logged. Next one is scheduled further out');
+};
+ACT.recapLog = ds => {
+  const [s, n] = ds.k.split(':');
+  openLog({ subj: s, ch: +n, kind: 'recap' });
+};
+
+// Card showing the patterns found in your week.
+
+function patternsCard() {
+  const P = patterns();
+  return `<div class="card"><h2>Patterns</h2>${P.out.length ? `<div class="list">${P.out.map(s => `<div class="small">${s}</div>`).join('')}</div>` : `<p class="small mute" style="margin:0">Log sleep (or paste from Apple Health), rate your evening check-in and log sittings for about two weeks. Then this shows how sleep, bedtime and energy affect your study. ${P.n} usable days so far.</p>`}</div>`;
+}
 
 // Undo and history: keeps earlier copies of each section on this device so you can restore them.
 
@@ -2141,6 +2776,97 @@ ACT.histDo = ds => {
   closeModal();
   save(ds.s);
   toast('Restored');
+};
+
+// Card for adding exam dates and switching exam mode on.
+
+// ---------- 7. Exam mode ----------
+function examCard() {
+  const E = (S.settings.exams || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const t = today();
+  return `<div class="card"><h2>Exams</h2><p class="small mute" style="margin-top:0">Add promo and A Level papers. Within 4 weeks of an exam its subject gets steadily more time (each item’s “Why” says so); class tests on the School page count too. Exam mode also lifts chapters you rated 1–3 even when no exam is near.</p><label class="row"><input type="checkbox" data-ch="examMode" ${S.settings.examMode ? 'checked' : ''} style="width:auto;min-height:0"> Exam mode</label>
+ <div class="list" style="margin-top:8px">${E.map(e => `<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(sname(e.subj))} ${esc(e.paper || '')}</span><span class="num small">${fD(e.date)} · ${diffDays(t, e.date) >= 0 ? diffDays(t, e.date) + ' days' : 'done'}</span><button class="btn sm ghost danger" data-act="examDel" data-id="${e.id}" aria-label="Delete">✕</button></div>`).join('') || '<div class="small mute">No exams added.</div>'}</div>
+ <form class="row" data-form="examAdd" style="margin-top:8px">${sel('subj', subjOpts(), S.study.subjects[0]?.id, 'style="width:auto"')}<input name="paper" placeholder="Paper, e.g. P1" style="width:110px"><input type="date" name="date" required style="width:auto"><button class="btn sm">Add</button></form></div>`;
+}
+FORM.examAdd = o => {
+  (S.settings.exams = S.settings.exams || []).push({
+    id: 'x' + uid(),
+    subj: o.subj,
+    paper: o.paper || '',
+    date: o.date,
+  });
+  save('settings');
+};
+ACT.examDel = ds => {
+  S.settings.exams = (S.settings.exams || []).filter(e => e.id !== ds.id);
+  save('settings');
+};
+CHG.examMode = el => {
+  S.settings.examMode = el.checked;
+  save('settings');
+};
+
+// Calendar export: builds an .ics file of your plan, and the card that offers it.
+
+// ---------- 4. Calendar export (.ics) ----------
+function icsText(days, studyOnly) {
+  const L = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Orbit//Study planner//EN',
+    'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:Orbit',
+  ];
+  const t = today();
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const dtm = (d, m) => {
+    let dd = d;
+    while (m >= 1440) {
+      m -= 1440;
+      dd = addDays(dd, 1);
+    }
+    return dd.replace(/-/g, '') + 'T' + pad(Math.floor(m / 60)) + pad(m % 60) + '00';
+  };
+  const esc2 = s =>
+    String(s || '')
+      .replace(/[\;,]/g, m => '\\' + m)
+      .replace(/\n/g, '\\n');
+  const ev = (uidv, d, start, end, sum, desc) => {
+    const s = tmin(start),
+      e = s + Math.max(1, dur(start, end || start));
+    L.push(
+      'BEGIN:VEVENT',
+      'UID:' + uidv + '@orbit',
+      'DTSTAMP:' + stamp,
+      'DTSTART:' + dtm(d, s),
+      'DTEND:' + dtm(d, e),
+      'SUMMARY:' + esc2(sum),
+    );
+    if (desc) L.push('DESCRIPTION:' + esc2(desc));
+    L.push('END:VEVENT');
+  };
+  for (let i = 0; i < days; i++) {
+    const d = addDays(t, i);
+    const r = peekDay(d);
+    for (const b of dayBlocks(d)) {
+      if (b.kind === 'sleep') continue;
+      if (studyOnly && b.kind !== 'study' && !b.ev) continue;
+      const a = (r.assign || {})[b.id];
+      ev(d + '-' + b.id, d, b.start, b.end, a ? a.label : b.title, a ? b.title : '');
+    }
+    for (const e of dayEvents(d))
+      if (e.start && !(e.effect && e.effect !== 'none'))
+        ev(d + '-' + e.id, d, e.start, e.end, e.title);
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+function calCard() {
+  return `<div class="card"><h2>Calendar export</h2><p class="small mute" style="margin-top:0">Download your next two weeks as a calendar file and open it to add to Apple Calendar, Google Calendar or Outlook. Export again after big changes, or connect Google below to keep a Google calendar updated automatically.</p><div class="row"><button class="btn sm hi" data-act="icsDl" data-o="all">All blocks and events</button><button class="btn sm" data-act="icsDl" data-o="study">Study blocks and events only</button></div></div>`;
+}
+ACT.icsDl = ds => {
+  dl('orbit-' + today() + '.ics', icsText(14, ds.o === 'study'), 'text/calendar');
+  toast('Calendar file downloaded');
 };
 
 // Built by build.sh from src/push/. Do not edit.
@@ -2403,25 +3129,71 @@ if (STANDALONE) {
   });
 }
 
-function pushCard(){
- if(!STANDALONE)return '';
- const ios=isIOS()&&!isHome();
- return `<div class="card"><h2>Alerts when Orbit is closed</h2>
- <p class="small mute" style="margin-top:0">Orbit's ${+S.settings.alertMins||10}-minute reminders normally only appear while the app is open. This sends them through your own Supabase project instead, so they arrive on your lock screen even when Orbit is closed. One-time setup, about 5 minutes.</p>
- ${ios?`<p class="small badc">On iPhone and iPad this only works from the Home Screen app: tap Share, then Add to Home Screen, then open Orbit from that icon and come back here.</p>`:''}
+// Settings card for turning closed-app phone alerts on and off.
+
+function pushCard() {
+  if (!STANDALONE) return '';
+  const ios = isIOS() && !isHome();
+  return `<div class="card"><h2>Alerts when Orbit is closed</h2>
+ <p class="small mute" style="margin-top:0">Orbit's ${+S.settings.alertMins || 10}-minute reminders normally only appear while the app is open. This sends them through your own Supabase project instead, so they arrive on your lock screen even when Orbit is closed. One-time setup, about 5 minutes.</p>
+ ${ios ? `<p class="small badc">On iPhone and iPad this only works from the Home Screen app: tap Share, then Add to Home Screen, then open Orbit from that icon and come back here.</p>` : ''}
  <details><summary class="small b">Setup steps (once per Supabase project)</summary><ol class="small" style="padding-left:18px;line-height:1.6">
  <li>In Supabase, open <b>SQL Editor</b> → New query, paste this and press Run. It already contains your project address. <button class="btn sm" data-act="pushCopy" data-o="sql">Copy SQL</button></li>
  <li>Open <b>Edge Functions</b> → <b>Deploy a new function</b> → <b>Via Editor</b>. Name it exactly <code>orbit-push</code>, replace the sample code with this, and press Deploy. <button class="btn sm" data-act="pushCopy" data-o="ts">Copy function code</button><br>Then open the function's <b>Details</b> and turn <b>off</b> “Verify JWT” (sometimes called “Enforce JWT verification”), and save.</li>
  <li>Back here, press <b>Turn on for this device</b> on every device you want alerts on, then <b>Send test</b>.</li></ol></details>
- <div class="row" style="margin-top:8px">${pushOn()?`<button class="btn sm" data-act="pushTest">Send test</button><button class="btn sm" data-act="pushSync">Update now</button><button class="btn sm" data-act="pushOff">Turn off here</button>`:`<button class="btn sm hi" data-act="pushOn">Turn on for this device</button>`}</div>
+ <div class="row" style="margin-top:8px">${pushOn() ? `<button class="btn sm" data-act="pushTest">Send test</button><button class="btn sm" data-act="pushSync">Update now</button><button class="btn sm" data-act="pushOff">Turn off here</button>` : `<button class="btn sm hi" data-act="pushOn">Turn on for this device</button>`}</div>
  <div id="pushstate" style="margin-top:8px">${pushStateHtml()}</div>
- <p class="small mute">Only the time, block name and assigned chapter of the next 3 days are uploaded to your own project. Reminders refresh whenever you change the plan; if you don't open Orbit for 3 days they run out.</p></div>`}
-ACT.pushCopy=async ds=>{const t=ds.o==='sql'?pushSQL():PUSH_TS;try{await navigator.clipboard.writeText(t);toast(ds.o==='sql'?'SQL copied':'Function code copied')}catch(e){dl(ds.o==='sql'?'orbit-push.sql':'orbit-push.ts',t,'text/plain');toast('Saved as a file instead')}};
-ACT.pushOn=async()=>{toast('Turning on…');try{await pushEnable();toast('Alerts on for this device');render()}catch(e){pushInfo={state:'err',msg:String(e.message||e)};localStorage.removeItem(PUSH_LS);render();const el=document.getElementById('pushstate');if(el)el.innerHTML=`<span class="small badc">${esc(pushInfo.msg)}</span>`}};
-ACT.pushOff=async()=>{await pushDisable();toast('Alerts off for this device');render()};
-ACT.pushSync=async()=>{await pushUpload();toast(pushInfo.state==='err'?'Couldn’t update':'Reminders updated')};
-ACT.pushTest=async()=>{try{const{sb}=await pushSb();const{data,error}=await sb.functions.invoke('orbit-push',{body:{op:'test'}});if(error||data?.error)throw new Error(await fnErr(error,data));
- toast(data.ok?`Test sent to ${data.ok} of ${data.devices} device${data.devices===1?'':'s'}`:`Not delivered${data.errors?.[0]?': '+data.errors[0]:''}`,8000)}catch(e){toast('Test failed: '+(e.message||e),8000)}};
+ <p class="small mute">Only the time, block name and assigned chapter of the next 3 days are uploaded to your own project. Reminders refresh whenever you change the plan; if you don't open Orbit for 3 days they run out.</p></div>`;
+}
+ACT.pushCopy = async ds => {
+  const t = ds.o === 'sql' ? pushSQL() : PUSH_TS;
+  try {
+    await navigator.clipboard.writeText(t);
+    toast(ds.o === 'sql' ? 'SQL copied' : 'Function code copied');
+  } catch (e) {
+    dl(ds.o === 'sql' ? 'orbit-push.sql' : 'orbit-push.ts', t, 'text/plain');
+    toast('Saved as a file instead');
+  }
+};
+ACT.pushOn = async () => {
+  toast('Turning on…');
+  try {
+    await pushEnable();
+    toast('Alerts on for this device');
+    render();
+  } catch (e) {
+    pushInfo = { state: 'err', msg: String(e.message || e) };
+    localStorage.removeItem(PUSH_LS);
+    render();
+    const el = document.getElementById('pushstate');
+    if (el) el.innerHTML = `<span class="small badc">${esc(pushInfo.msg)}</span>`;
+  }
+};
+ACT.pushOff = async () => {
+  await pushDisable();
+  toast('Alerts off for this device');
+  render();
+};
+ACT.pushSync = async () => {
+  await pushUpload();
+  toast(pushInfo.state === 'err' ? 'Couldn’t update' : 'Reminders updated');
+};
+ACT.pushTest = async () => {
+  try {
+    const { sb } = await pushSb();
+    const { data, error } = await sb.functions.invoke('orbit-push', { body: { op: 'test' } });
+    if (error || data?.error) throw new Error(await fnErr(error, data));
+    toast(
+      data.ok
+        ? `Test sent to ${data.ok} of ${data.devices} device${data.devices === 1 ? '' : 's'}`
+        : `Not delivered${data.errors?.[0] ? ': ' + data.errors[0] : ''}`,
+      8000,
+    );
+  } catch (e) {
+    toast('Test failed: ' + (e.message || e), 8000);
+  }
+};
+
 {const _settings2=VIEWS.settings;VIEWS.settings=()=>{const h=_settings2();return STANDALONE?h+`<div style="margin-top:16px">${pushCard()}</div>`:h}}
 
 // Google Calendar and Tasks: sends your plan one way to Google.
@@ -2647,19 +3419,75 @@ if (STANDALONE) {
   }, 600000);
 }
 
-ACT.gsConnect=async()=>{try{toast('Opening Google sign-in…');const cfg=await gsCall({op:'config'});await gsLoadGIS();
- const code=await new Promise((res,rej)=>{const c=google.accounts.oauth2.initCodeClient({client_id:cfg.clientId,scope:'openid email https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/tasks',ux_mode:'popup',
-  callback:r=>r.code?res(r.code):rej(new Error(r.error_description||r.error||'Google sign-in was cancelled')),error_callback:e=>rej(new Error(e.type==='popup_closed'?'Google sign-in window was closed':e.message||e.type||'Google sign-in failed'))});c.requestCode()});
- const r=await gsCall({op:'connect',code,origin:location.origin});
- S.settings.gsyncOn=true;S.settings.gsyncEmail=r.email||'';save('settings');toast('Google connected. Updating your calendar…');render();gsSoon(500)}
- catch(e){gsNote({state:'err',msg:String(e.message||e)});toast(String(e.message||e),8000)}};
-ACT.gsNow=()=>{gsSoon(0);toast('Updating Google…')};
-ACT.gsOff=async()=>{try{await gsCall({op:'disconnect'})}catch(e){}S.settings.gsyncOn=false;save('settings');gsNote({state:'',msg:'',at:0});toast('Google disconnected. The Orbit calendar and list stay in Google until you delete them');render()};
-CHG.gsOpt=(el)=>{const o=Object.assign({},S.settings.gsync||{});const k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:(k==='days'?+el.value:el.value);S.settings.gsync=o;save('settings');gsSoon(1500)};
-function gsCard(){if(!STANDALONE)return '';const o=gs(),on=S.settings.gsyncOn;
- return `<div class="card"><h2>Google Calendar and Tasks</h2>
+// Settings card for connecting Google Calendar and Tasks.
+
+ACT.gsConnect = async () => {
+  try {
+    toast('Opening Google sign-in…');
+    const cfg = await gsCall({ op: 'config' });
+    await gsLoadGIS();
+    const code = await new Promise((res, rej) => {
+      const c = google.accounts.oauth2.initCodeClient({
+        client_id: cfg.clientId,
+        scope:
+          'openid email https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/tasks',
+        ux_mode: 'popup',
+        callback: r =>
+          r.code
+            ? res(r.code)
+            : rej(new Error(r.error_description || r.error || 'Google sign-in was cancelled')),
+        error_callback: e =>
+          rej(
+            new Error(
+              e.type === 'popup_closed'
+                ? 'Google sign-in window was closed'
+                : e.message || e.type || 'Google sign-in failed',
+            ),
+          ),
+      });
+      c.requestCode();
+    });
+    const r = await gsCall({ op: 'connect', code, origin: location.origin });
+    S.settings.gsyncOn = true;
+    S.settings.gsyncEmail = r.email || '';
+    save('settings');
+    toast('Google connected. Updating your calendar…');
+    render();
+    gsSoon(500);
+  } catch (e) {
+    gsNote({ state: 'err', msg: String(e.message || e) });
+    toast(String(e.message || e), 8000);
+  }
+};
+ACT.gsNow = () => {
+  gsSoon(0);
+  toast('Updating Google…');
+};
+ACT.gsOff = async () => {
+  try {
+    await gsCall({ op: 'disconnect' });
+  } catch (e) {}
+  S.settings.gsyncOn = false;
+  save('settings');
+  gsNote({ state: '', msg: '', at: 0 });
+  toast('Google disconnected. The Orbit calendar and list stay in Google until you delete them');
+  render();
+};
+CHG.gsOpt = el => {
+  const o = Object.assign({}, S.settings.gsync || {});
+  const k = el.dataset.k;
+  o[k] = el.type === 'checkbox' ? el.checked : k === 'days' ? +el.value : el.value;
+  S.settings.gsync = o;
+  save('settings');
+  gsSoon(1500);
+};
+function gsCard() {
+  if (!STANDALONE) return '';
+  const o = gs(),
+    on = S.settings.gsyncOn;
+  return `<div class="card"><h2>Google Calendar and Tasks</h2>
  <p class="small mute" style="margin-top:0">One way: Orbit writes your plan into a separate <b>Orbit</b> calendar and an <b>Orbit</b> task list in Google, and updates them a few seconds after every change. Edits made in Google are not read back and get overwritten. Your other calendars are never touched.</p>
- <details${on?'':' open'}><summary class="small b">Setup steps (once, about 10 minutes)</summary><ol class="small" style="padding-left:18px;line-height:1.6">
+ <details${on ? '' : ' open'}><summary class="small b">Setup steps (once, about 10 minutes)</summary><ol class="small" style="padding-left:18px;line-height:1.6">
  <li>Go to <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> and create a project called <b>Orbit</b>.</li>
  <li>In that project, open <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener">Google Calendar API</a> and press <b>Enable</b>. Do the same for <a href="https://console.cloud.google.com/apis/library/tasks.googleapis.com" target="_blank" rel="noopener">Google Tasks API</a>.</li>
  <li>Open <a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">Google Auth Platform</a> and press <b>Get started</b>: app name Orbit, your email, audience <b>External</b>. Then under <b>Audience</b>, press <b>Publish app</b> (otherwise Google signs you out every 7 days). Orbit stays private to you.</li>
@@ -2668,14 +3496,33 @@ function gsCard(){if(!STANDALONE)return '';const o=gs(),on=S.settings.gsyncOn;
  <li>In Supabase <b>SQL Editor</b>, run this. <button class="btn sm" data-act="gsCopy" data-o="sql">Copy SQL</button></li>
  <li>In Supabase <b>Edge Functions → Deploy a new function → Via Editor</b>, name it <code>orbit-google</code>, paste this and Deploy. <button class="btn sm" data-act="gsCopy" data-o="ts">Copy function code</button> Then in its Details, turn <b>off</b> Verify JWT.</li>
  <li>Press <b>Connect Google</b> below. Google will warn that the app isn't verified: that's your own app, so press <b>Advanced → Go to Orbit</b>, and tick both boxes.</li></ol></details>
- <div class="row" style="margin-top:8px">${on?`<button class="btn sm hi" data-act="gsNow">Update now</button><button class="btn sm" data-act="gsOff">Disconnect</button>`:`<button class="btn sm hi" data-act="gsConnect">Connect Google</button>`}</div>
+ <div class="row" style="margin-top:8px">${on ? `<button class="btn sm hi" data-act="gsNow">Update now</button><button class="btn sm" data-act="gsOff">Disconnect</button>` : `<button class="btn sm hi" data-act="gsConnect">Connect Google</button>`}</div>
  <div id="gsstate" style="margin-top:8px">${gsStateHtml()}</div>
  <div class="grid" style="gap:6px;margin-top:10px">
- <label class="small">Calendar <select data-ch="gsOpt" data-k="cal">${[['all','All blocks and events'],['study','Study blocks and events'],['off','Off']].map(([v,l])=>`<option value="${v}"${o.cal===v?' selected':''}>${l}</option>`).join('')}</select> for the next <select data-ch="gsOpt" data-k="days">${[7,14,21].map(n=>`<option${o.days===n?' selected':''}>${n}</option>`).join('')}</select> days</label>
- <label class="small"><input type="checkbox" data-ch="gsOpt" data-k="tasks"${o.tasks?' checked':''}> To-dos into Google Tasks (ticks sync too)</label>
- <label class="small"><input type="checkbox" data-ch="gsOpt" data-k="studyTasks"${o.studyTasks?' checked':''}> Also today's and tomorrow's study sittings as tasks</label></div>
- <p class="small mute">Google Calendar events have no alerts of their own, so you won't get double reminders alongside Orbit's. Past days are left as they were, so Google keeps a record of what you planned.</p></div>`}
-ACT.gsCopy=async ds=>{const t=ds.o==='sql'?GOOGLE_SQL:GOOGLE_TS;try{await navigator.clipboard.writeText(t);toast(ds.o==='sql'?'SQL copied':'Function code copied')}catch(e){dl(ds.o==='sql'?'orbit-google.sql':'orbit-google.ts',t,'text/plain');toast('Saved as a file instead')}};
+ <label class="small">Calendar <select data-ch="gsOpt" data-k="cal">${[
+   ['all', 'All blocks and events'],
+   ['study', 'Study blocks and events'],
+   ['off', 'Off'],
+ ]
+   .map(([v, l]) => `<option value="${v}"${o.cal === v ? ' selected' : ''}>${l}</option>`)
+   .join(
+     '',
+   )}</select> for the next <select data-ch="gsOpt" data-k="days">${[7, 14, 21].map(n => `<option${o.days === n ? ' selected' : ''}>${n}</option>`).join('')}</select> days</label>
+ <label class="small"><input type="checkbox" data-ch="gsOpt" data-k="tasks"${o.tasks ? ' checked' : ''}> To-dos into Google Tasks (ticks sync too)</label>
+ <label class="small"><input type="checkbox" data-ch="gsOpt" data-k="studyTasks"${o.studyTasks ? ' checked' : ''}> Also today's and tomorrow's study sittings as tasks</label></div>
+ <p class="small mute">Google Calendar events have no alerts of their own, so you won't get double reminders alongside Orbit's. Past days are left as they were, so Google keeps a record of what you planned.</p></div>`;
+}
+ACT.gsCopy = async ds => {
+  const t = ds.o === 'sql' ? GOOGLE_SQL : GOOGLE_TS;
+  try {
+    await navigator.clipboard.writeText(t);
+    toast(ds.o === 'sql' ? 'SQL copied' : 'Function code copied');
+  } catch (e) {
+    dl(ds.o === 'sql' ? 'orbit-google.sql' : 'orbit-google.ts', t, 'text/plain');
+    toast('Saved as a file instead');
+  }
+};
+
 {const _settings3=VIEWS.settings;VIEWS.settings=()=>{const h=_settings3();return STANDALONE?h+`<div style="margin-top:16px">${gsCard()}</div>`:h}}
 
 // Today: browse other days. Push the schedule later (whole day or from a chosen block). Revision: subject bar.
@@ -2686,53 +3533,6 @@ CHG.tPick=el=>{if(el.value){tView=el.value===today()?null:el.value;render()}};
 ACT.tEdit=ds=>{viewDate=ds.d};
 document.addEventListener('keydown',e=>{if(route()!=='today'||e.target.closest('input,textarea,select,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowLeft')ACT.tGo({n:-1});else if(e.key==='ArrowRight')ACT.tGo({n:1})});
 
-// Push back
-let pushUndo=null;
-function pushCompute(d,fromId,toId,mins,evToo){
- const bl=clone(baseBlocks(d));let i0=fromId==='all'?0:bl.findIndex(b=>b.id===fromId);if(i0<0)i0=0;
- let i1=toId==='end'?bl.length-1:bl.findIndex(b=>b.id===toId);if(i1<i0)i1=toId==='end'?bl.length-1:i0;
- const range=bl.slice(i0,i1+1),info={moved:range.length,last:range[range.length-1],shrunk:0,sleep:null,tooShort:null,ev:[]};
- const r0=range.length?tmin(range[0].start):0,last=range[range.length-1],rEnd=last?tmin(last.start)+dur(last.start,last.end):0;
- range.forEach((b,i)=>{const s=tmin(b.start),e=s+dur(b.start,b.end);let ns=s+mins,ne=e+mins;
-  const keep=b.kind==='sleep'||(i===range.length-1&&toId!=='end');
-  if(keep){ne=e;if(b.kind==='sleep')info.sleep={b,by:mins};else info.shrunk=mins}
-  if(ne-ns<5&&!info.tooShort)info.tooShort=b;
-  b.start=hhmm(ns);b.end=hhmm(ne)});
- if(evToo)info.ev=dayEvents(d).filter(e=>e.start&&tmin(e.start)>=r0&&tmin(e.start)<rEnd);
- const nb=bl.filter(b=>b.kind!=='sleep'),lb=nb[nb.length-1],ob=baseBlocks(d).filter(b=>b.kind!=='sleep').pop();
- info.newEnd=lb?tmin(lb.start)+dur(lb.start,lb.end):0;info.oldEnd=ob?tmin(ob.start)+dur(ob.start,ob.end):0;
- return{blocks:bl,info,r0,rEnd}}
-function pushPreview(){const f=$('#mbox form');if(!f)return;const o=Object.fromEntries(new FormData(f));const mins=(+o.mins||0)*(o.dir==='earlier'?-1:1);
- const el=$('#pushprev');if(!el)return;if(!mins){el.innerHTML='Pick how many minutes.';return}
- const{info:p}=pushCompute(f.dataset.d,o.from,o.to,mins,!!o.ev);const A=Math.abs(mins),dir=mins>0?'later':'earlier';
- let h=`${p.moved} block${p.moved===1?'':'s'}${p.ev.length?` and ${p.ev.length} event${p.ev.length===1?'':'s'}`:''} start ${A} min ${dir}. `;
- if(o.to!=='end'&&p.last&&p.last.kind!=='sleep')h+=`<b>${esc(p.last.title)}</b> still ends at its usual ${fT(baseBlocks(f.dataset.d).find(b=>b.id===p.last.id).end)} (${A} min ${mins>0?'shorter':'longer'}), so everything after it stays on schedule.`;
- else if(p.newEnd!==p.oldEnd)h+=`Your last block now ends at <b>${fT(hhmm(p.newEnd))}</b> instead of ${fT(hhmm(p.oldEnd))}.`;
- if(p.sleep)h+=`<div>Sleep ${mins>0?'starts':'starts'} ${A} min ${dir}, but your wake-up time stays at <b>${fT(p.sleep.b.end)}</b> (${A} min ${mins>0?'less':'more'} sleep).</div>`;
- if(p.tooShort)h+=`<div class="badc">${esc(p.tooShort.title)} would be squeezed to under 5 minutes. Pick a later "To" block or fewer minutes.</div>`;
- el.innerHTML=h;const btn=$('#mbox button.pri');if(btn)btn.disabled=!!p.tooShort}
-ACT.pushAsk=ds=>{const d=ds.d||today();const bl=baseBlocks(d);const isT=d===today();
- const cur=isT?bl.find(b=>{const s=tmin(b.start);return nowMin()>=s&&nowMin()<s+dur(b.start,b.end)}):null;
- const nxt=isT?bl.find(b=>tmin(b.start)>nowMin()):null;const def=cur?cur.id:nxt?nxt.id:'all';
- openModal(`<h2>Push the schedule</h2><form data-form="pushGo" data-d="${d}" class="grid" style="gap:10px">
- <div><div class="small mute" style="margin-bottom:4px">By how much</div><div class="row" style="gap:6px">${[5,10,15,20,30,45,60,90].map(m=>`<button type="button" class="btn sm" data-act="pushMin" data-m="${m}">${m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')}</button>`).join('')}<input name="mins" type="number" min="1" max="600" value="15" style="width:80px" data-ch="pushPrev"> min</div></div>
- <label class="small">Direction<select name="dir" data-ch="pushPrev"><option value="later">Later (running behind)</option><option value="earlier">Earlier (ahead of time)</option></select></label>
- <div class="grid g2" style="gap:8px"><label class="small">From<select name="from" data-ch="pushPrev"><option value="all"${def==='all'?' selected':''}>Start of the day</option>${bl.map(b=>`<option value="${b.id}"${b.id===def?' selected':''}>${fT(b.start)} ${esc(b.title)}${cur&&b.id===cur.id?' (now)':''}</option>`).join('')}</select></label>
- <label class="small">To<select name="to" data-ch="pushPrev"><option value="end" selected>End of the day</option>${bl.map(b=>`<option value="${b.id}">${fT(b.start)} ${esc(b.title)}, then back on schedule</option>`).join('')}</select></label></div>
- <label class="small"><input type="checkbox" name="ev" data-ch="pushPrev"> Also move timed events in that range (leave off for fixed things like lessons)</label>
- <div id="pushprev" class="small" style="background:var(--bg2);padding:8px 10px;border-radius:8px"></div>
- <div class="row"><button class="btn pri">Push</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>
- <p class="small mute">Only ${isT?'today':esc(fD(d))} changes. Your weekly template stays as it is.</p>`);pushPreview()};
-ACT.pushMin=ds=>{const i=$('#mbox [name=mins]');if(i){i.value=ds.m;pushPreview()}};
-CHG.pushPrev=()=>pushPreview();
-FORM.pushGo=(o,form)=>{const d=(form&&form.dataset.d)||today();const mins=(+o.mins||0)*(o.dir==='earlier'?-1:1);if(!mins)return;
- const c=pushCompute(d,o.from,o.to,mins,!!o.ev);if(c.info.tooShort){toast('That would squeeze '+c.info.tooShort.title+' to nothing');return}
- const r=dayOv(d);pushUndo={d,blocks:clone(r.blocks),events:clone(S.sched.events)};r.blocks=c.blocks;
- const ids=new Set(c.info.ev.map(e=>e.id));for(const e of S.sched.events){if(e.date!==d||!ids.has(e.id))continue;const s0=tmin(e.start),L=e.end?dur(e.start,e.end):0;e.start=hhmm(s0+mins);if(e.end)e.end=hhmm(s0+mins+L)}
- closeModal();save('sched');const n=c.info.moved;toastUndo(`Moved ${n} block${n===1?'':'s'} ${Math.abs(mins)} min ${mins>0?'later':'earlier'}${o.to!=='end'?', then back on schedule':''}`)};
-ACT.pushUndoGo=(ds,el)=>{el?.closest('#toast > div')?.remove();if(!pushUndo)return;const r=dayOv(pushUndo.d);r.blocks=pushUndo.blocks;S.sched.events=pushUndo.events;pushUndo=null;save('sched');toast('Push undone')};
-function toastUndo(msg){toast(msg,9000);setTimeout(()=>{const t=document.querySelector('#toast > div:last-child');if(t&&!t.querySelector('[data-act=pushUndoGo]'))t.insertAdjacentHTML('beforeend',' <button class="btn sm" data-act="pushUndoGo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>')},30)}
-
 // Revision: subject bar
 let chSubj=localStorage.getItem('gyplanner:chs')||'all';
 const _chapters=STUDY.chapters;
@@ -2741,6 +3541,150 @@ STUDY.chapters=()=>{const all=S.study.subjects;if(chSubj!=='all'&&!all.some(s=>s
  if(chSubj==='all')return bar+_chapters();
  S.study.subjects=all.filter(s=>s.id===chSubj);try{return bar+_chapters()}finally{S.study.subjects=all}};
 ACT.chSubj=ds=>{chSubj=ds.v;localStorage.setItem('gyplanner:chs',ds.v);render();scrollTo(0,0)};
+
+// "Push back" dialog: shifts the rest of the day later, with a preview and Undo.
+
+// Push back
+let pushUndo = null;
+function pushCompute(d, fromId, toId, mins, evToo) {
+  const bl = clone(baseBlocks(d));
+  let i0 = fromId === 'all' ? 0 : bl.findIndex(b => b.id === fromId);
+  if (i0 < 0) i0 = 0;
+  let i1 = toId === 'end' ? bl.length - 1 : bl.findIndex(b => b.id === toId);
+  if (i1 < i0) i1 = toId === 'end' ? bl.length - 1 : i0;
+  const range = bl.slice(i0, i1 + 1),
+    info = {
+      moved: range.length,
+      last: range[range.length - 1],
+      shrunk: 0,
+      sleep: null,
+      tooShort: null,
+      ev: [],
+    };
+  const r0 = range.length ? tmin(range[0].start) : 0,
+    last = range[range.length - 1],
+    rEnd = last ? tmin(last.start) + dur(last.start, last.end) : 0;
+  range.forEach((b, i) => {
+    const s = tmin(b.start),
+      e = s + dur(b.start, b.end);
+    let ns = s + mins,
+      ne = e + mins;
+    const keep = b.kind === 'sleep' || (i === range.length - 1 && toId !== 'end');
+    if (keep) {
+      ne = e;
+      if (b.kind === 'sleep') info.sleep = { b, by: mins };
+      else info.shrunk = mins;
+    }
+    if (ne - ns < 5 && !info.tooShort) info.tooShort = b;
+    b.start = hhmm(ns);
+    b.end = hhmm(ne);
+  });
+  if (evToo)
+    info.ev = dayEvents(d).filter(e => e.start && tmin(e.start) >= r0 && tmin(e.start) < rEnd);
+  const nb = bl.filter(b => b.kind !== 'sleep'),
+    lb = nb[nb.length - 1],
+    ob = baseBlocks(d)
+      .filter(b => b.kind !== 'sleep')
+      .pop();
+  info.newEnd = lb ? tmin(lb.start) + dur(lb.start, lb.end) : 0;
+  info.oldEnd = ob ? tmin(ob.start) + dur(ob.start, ob.end) : 0;
+  return { blocks: bl, info, r0, rEnd };
+}
+function pushPreview() {
+  const f = $('#mbox form');
+  if (!f) return;
+  const o = Object.fromEntries(new FormData(f));
+  const mins = (+o.mins || 0) * (o.dir === 'earlier' ? -1 : 1);
+  const el = $('#pushprev');
+  if (!el) return;
+  if (!mins) {
+    el.innerHTML = 'Pick how many minutes.';
+    return;
+  }
+  const { info: p } = pushCompute(f.dataset.d, o.from, o.to, mins, !!o.ev);
+  const A = Math.abs(mins),
+    dir = mins > 0 ? 'later' : 'earlier';
+  let h = `${p.moved} block${p.moved === 1 ? '' : 's'}${p.ev.length ? ` and ${p.ev.length} event${p.ev.length === 1 ? '' : 's'}` : ''} start ${A} min ${dir}. `;
+  if (o.to !== 'end' && p.last && p.last.kind !== 'sleep')
+    h += `<b>${esc(p.last.title)}</b> still ends at its usual ${fT(baseBlocks(f.dataset.d).find(b => b.id === p.last.id).end)} (${A} min ${mins > 0 ? 'shorter' : 'longer'}), so everything after it stays on schedule.`;
+  else if (p.newEnd !== p.oldEnd)
+    h += `Your last block now ends at <b>${fT(hhmm(p.newEnd))}</b> instead of ${fT(hhmm(p.oldEnd))}.`;
+  if (p.sleep)
+    h += `<div>Sleep ${mins > 0 ? 'starts' : 'starts'} ${A} min ${dir}, but your wake-up time stays at <b>${fT(p.sleep.b.end)}</b> (${A} min ${mins > 0 ? 'less' : 'more'} sleep).</div>`;
+  if (p.tooShort)
+    h += `<div class="badc">${esc(p.tooShort.title)} would be squeezed to under 5 minutes. Pick a later "To" block or fewer minutes.</div>`;
+  el.innerHTML = h;
+  const btn = $('#mbox button.pri');
+  if (btn) btn.disabled = !!p.tooShort;
+}
+ACT.pushAsk = ds => {
+  const d = ds.d || today();
+  const bl = baseBlocks(d);
+  const isT = d === today();
+  const cur = isT
+    ? bl.find(b => {
+        const s = tmin(b.start);
+        return nowMin() >= s && nowMin() < s + dur(b.start, b.end);
+      })
+    : null;
+  const nxt = isT ? bl.find(b => tmin(b.start) > nowMin()) : null;
+  const def = cur ? cur.id : nxt ? nxt.id : 'all';
+  openModal(`<h2>Push the schedule</h2><form data-form="pushGo" data-d="${d}" class="grid" style="gap:10px">
+ <div><div class="small mute" style="margin-bottom:4px">By how much</div><div class="row" style="gap:6px">${[5, 10, 15, 20, 30, 45, 60, 90].map(m => `<button type="button" class="btn sm" data-act="pushMin" data-m="${m}">${m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '')}</button>`).join('')}<input name="mins" type="number" min="1" max="600" value="15" style="width:80px" data-ch="pushPrev"> min</div></div>
+ <label class="small">Direction<select name="dir" data-ch="pushPrev"><option value="later">Later (running behind)</option><option value="earlier">Earlier (ahead of time)</option></select></label>
+ <div class="grid g2" style="gap:8px"><label class="small">From<select name="from" data-ch="pushPrev"><option value="all"${def === 'all' ? ' selected' : ''}>Start of the day</option>${bl.map(b => `<option value="${b.id}"${b.id === def ? ' selected' : ''}>${fT(b.start)} ${esc(b.title)}${cur && b.id === cur.id ? ' (now)' : ''}</option>`).join('')}</select></label>
+ <label class="small">To<select name="to" data-ch="pushPrev"><option value="end" selected>End of the day</option>${bl.map(b => `<option value="${b.id}">${fT(b.start)} ${esc(b.title)}, then back on schedule</option>`).join('')}</select></label></div>
+ <label class="small"><input type="checkbox" name="ev" data-ch="pushPrev"> Also move timed events in that range (leave off for fixed things like lessons)</label>
+ <div id="pushprev" class="small" style="background:var(--bg2);padding:8px 10px;border-radius:8px"></div>
+ <div class="row"><button class="btn pri">Push</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>
+ <p class="small mute">Only ${isT ? 'today' : esc(fD(d))} changes. Your weekly template stays as it is.</p>`);
+  pushPreview();
+};
+ACT.pushMin = ds => {
+  const i = $('#mbox [name=mins]');
+  if (i) {
+    i.value = ds.m;
+    pushPreview();
+  }
+};
+CHG.pushPrev = () => pushPreview();
+FORM.pushGo = (o, form) => {
+  const d = (form && form.dataset.d) || today();
+  const mins = (+o.mins || 0) * (o.dir === 'earlier' ? -1 : 1);
+  if (!mins) return;
+  const c = pushCompute(d, o.from, o.to, mins, !!o.ev);
+  if (c.info.tooShort) {
+    toast('That would squeeze ' + c.info.tooShort.title + ' to nothing');
+    return;
+  }
+  const r = dayOv(d);
+  pushUndo = { d, blocks: clone(r.blocks), events: clone(S.sched.events) };
+  r.blocks = c.blocks;
+  const ids = new Set(c.info.ev.map(e => e.id));
+  for (const e of S.sched.events) {
+    if (e.date !== d || !ids.has(e.id)) continue;
+    const s0 = tmin(e.start),
+      L = e.end ? dur(e.start, e.end) : 0;
+    e.start = hhmm(s0 + mins);
+    if (e.end) e.end = hhmm(s0 + mins + L);
+  }
+  closeModal();
+  save('sched');
+  const n = c.info.moved;
+  toastUndo(
+    `Moved ${n} block${n === 1 ? '' : 's'} ${Math.abs(mins)} min ${mins > 0 ? 'later' : 'earlier'}${o.to !== 'end' ? ', then back on schedule' : ''}`,
+  );
+};
+ACT.pushUndoGo = (ds, el) => {
+  el?.closest('#toast > div')?.remove();
+  if (!pushUndo) return;
+  const r = dayOv(pushUndo.d);
+  r.blocks = pushUndo.blocks;
+  S.sched.events = pushUndo.events;
+  pushUndo = null;
+  save('sched');
+  toast('Push undone');
+};
 
 // Papers: Topical TYS, Yearly TYS, promos, prelims and more, with filters, timing, where marks went and topic strength.
 const PTYPES=[['topical','Topical TYS'],['yearly','Yearly TYS'],['promo','Promo'],['prelim','Prelim / mock'],['ws','Worksheet / quiz'],['other','Other']];
@@ -2852,48 +3796,163 @@ planDay=function(d,force,opt={}){
   r.assign[b.id]={key:cur.key,label:cur.label+(left<cur.est?' (continue)':''),subj:cur.subj,why:cur.why};left-=len;assigned+=len;n++;prevSubj=cur.subj;
   if(r.buffer)delete r.buffer[b.id]}
  return n};
-
-// Missed-day recovery: re-plan the remaining days of a window from scratch (ticked work is kept), with a preview first.
-function replanPreview(from,days){
- const before={},after={};const keep=JSON.parse(JSON.stringify(S.sched.days));
- const ds=Array.from({length:days},(_,i)=>addDays(from,i));
- for(const d of ds){const r=peekDay(d);before[d]=dayBlocks(d).filter(b=>b.kind==='study').map(b=>({b,a:(r.assign||{})[b.id],t:!!(r.ticks||{})[b.id]}))}
- for(const d of ds){const r=dayRec(d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];if(r.buffer)r.buffer={}}
- for(const d of ds)planDay(d);
- for(const d of ds){const r=peekDay(d);after[d]=dayBlocks(d).filter(b=>b.kind==='study').map(b=>({b,a:(r.assign||{})[b.id],t:!!(r.ticks||{})[b.id],buf:!!(r.buffer||{})[b.id]}))}
- const placed=new Set();for(const d of ds)for(const x of after[d])if(x.a&&x.a.key)placed.add(x.a.key);
- const q=queue();const unfit=q.filter(i=>!placed.has(i.key)).slice(0,8);
- const result=JSON.parse(JSON.stringify(S.sched.days));S.sched.days=keep; // preview only: put everything back
- let changed=0;for(const d of ds)for(let k=0;k<after[d].length;k++){const A=before[d][k]?.a?.key,B=after[d][k]?.a?.key;if(A!==B)changed++}
- return{ds,before,after,unfit,result,changed}}
-let replanUndo=null,replanPending=null;
-ACT.replanAsk=ds=>{const days=+(ds.n||7);const from=today();const p=replanPreview(from,days);replanPending=p;
- const row=(d)=>`<div style="margin-bottom:8px"><div class="b small">${esc(fD(d,{weekday:'short',day:'numeric',month:'short'}))}</div>${p.after[d].map((x,k)=>{const old=p.before[d][k]?.a;const ch=(old?.key||'')!==(x.a?.key||'');return `<div class="small" style="${ch?'':'opacity:.65'}">${fT(x.b.start)} ${x.t?'✓ ':''}${x.a?esc(x.a.label):x.buf?'<span class="mute">Buffer (left free)</span>':'<span class="mute">Empty</span>'}${ch&&old?` <span class="mute">(was ${esc(old.label)})</span>`:''}</div>`}).join('')||'<div class="small mute">No study blocks</div>'}</div>`;
- openModal(`<h2>Re-plan the next ${days} days</h2><p class="small">Unticked study blocks from today on are filled again using your current priorities, keeping ${plc().buffer}% of each day free as buffer. Ticked work stays. ${p.changed} block${p.changed===1?'':'s'} change.</p>
- <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px">${p.ds.map(row).join('')}</div>
- ${p.unfit.length?`<p class="small"><b>Doesn’t fit in these ${days} days:</b> ${p.unfit.map(i=>esc(i.label)).join('; ')}. They stay in your queue for later.</p>`:'<p class="small okc">Everything in your queue fits.</p>'}
- <div class="row"><button class="btn pri" data-act="replanGo">Apply</button><button class="btn" data-act="closeModal">Cancel</button></div>`)};
-ACT.replanGo=()=>{if(!replanPending)return;replanUndo=JSON.parse(JSON.stringify(S.sched.days));S.sched.days=replanPending.result;replanPending=null;closeModal();save('sched');
- toast('Re-planned. Undo is in the message below',9000);setTimeout(()=>{const t=document.querySelector('#toast > div:last-child');if(t)t.insertAdjacentHTML('beforeend',' <button class="btn sm" data-act="replanUndo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>')},30)};
-ACT.replanUndo=(ds,el)=>{el?.closest('#toast > div')?.remove();if(!replanUndo)return;S.sched.days=replanUndo;replanUndo=null;save('sched');toast('Re-plan undone')};
 ACT.pin=ds=>{const P=pins();P[ds.key]=P[ds.key]==='pin'?undefined:'pin';if(!P[ds.key])delete P[ds.key];save('study')};
 ACT.skipItem=ds=>{const P=pins();P[ds.key]='skip';save('study');toast('Hidden from planning. Find it under “Hidden items” to bring it back')};
 ACT.unskip=ds=>{delete pins()[ds.key];save('study')};
-CHG.plTarget=el=>{const o=Object.assign({},S.settings.planner||{});o.targets=Object.assign({},o.targets||{});const v=parseFloat(el.value);if(v>0)o.targets[el.dataset.s]=v;else delete o.targets[el.dataset.s];S.settings.planner=o;save('settings')};
-CHG.plPri=el=>{const o=Object.assign({},S.settings.planner||{});o.pri=Object.assign({},o.pri||{});o.pri[el.dataset.s]=el.value;S.settings.planner=o;save('settings')};
-CHG.plOpt=el=>{const o=Object.assign({},S.settings.planner||{});o[el.dataset.k]=el.type==='checkbox'?el.checked:+el.value;S.settings.planner=o;save('settings')};
-function weekCard(){const w=weekStats(),o=plc();const t=today();const capLeft=w.days.filter(d=>d>=t).reduce((a,d)=>a+capacity(d).usable,0);
- const rows=S.study.subjects.map(s=>{const tg=+(o.targets||{})[s.id]||0,dn=w.done[s.id]||0,pn=w.plan[s.id]||0;const pct=tg?Math.min(100,dn/(tg*60)*100):0;
-  return `<div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:nowrap"><span class="dot" style="background:${s.color}"></span><span style="width:110px">${esc(sname(s.id))}</span><div style="flex:1">${tg?bar(pct,s.color):'<div class="small mute">No target</div>'}<div class="small mute">${fM(dn)} done${pn?` · ${fM(pn)} planned`:''}${tg?` of ${tg}h`:''}</div></div>
-  <input type="number" min="0" max="60" step="0.5" value="${tg||''}" placeholder="h" aria-label="Weekly target hours for ${esc(s.name)}" data-ch="plTarget" data-s="${s.id}" style="width:64px">${sel('pri',[['high','High'],['normal','Normal'],['low','Low']],subjPri(s),`data-ch="plPri" data-s="${s.id}" aria-label="Priority for ${esc(s.name)}" style="width:auto"`)}</div>`}).join('');
- const tot=Object.values(o.targets||{}).reduce((a,v)=>a+ +v,0)*60,doneAll=Object.values(w.done).reduce((a,v)=>a+v,0),planAll=Object.values(w.plan).reduce((a,v)=>a+v,0);
- const over=tot&&tot-doneAll>capLeft;
- return `<div class="card"><div class="row"><h2 style="margin:0">This week</h2><span class="sp"></span><span class="small mute">${esc(fD(w.days[0],{day:'numeric',month:'short'}))}–${esc(fD(w.days[6],{day:'numeric',month:'short'}))}</span></div>
- <p class="small mute" style="margin-top:4px">Set weekly hours per subject (optional) and a priority. Subjects behind their target get planned a little sooner; Low only applies while other subjects still have lectures or worksheets left, and a near exam always lifts a subject.</p>${rows}
- <div class="small" style="margin-top:6px">${fM(doneAll)} studied · ${fM(planAll)} planned · ${fM(capLeft)} usable study time left this week${over?` <span class="warnc">— your targets need ${fM(tot-doneAll)}, more than the time left</span>`:''}</div>
- <div class="row" style="margin-top:8px;gap:12px"><label class="small">Keep free as buffer <select data-ch="plOpt" data-k="buffer" style="width:auto">${[0,5,10,15,20,25,30].map(v=>`<option value="${v}"${o.buffer===v?' selected':''}>${v}%</option>`).join('')}</select></label><label class="small"><input type="checkbox" data-ch="plOpt" data-k="interleave"${o.interleave?' checked':''}> Mix subjects between blocks</label></div>
- <div class="row" style="margin-top:8px"><button class="btn sm hi" data-act="replanAsk" data-n="7">Re-plan the next 7 days</button><button class="btn sm" data-act="replanAsk" data-n="3">Next 3 days</button></div></div>`}
 {const _left2=STUDY.left;STUDY.left=()=>`<div style="margin-bottom:16px">${weekCard()}</div>`+_left2()}
+
+// Re-plan dialog: previews a fresh plan for the coming days, with Undo.
+
+// Missed-day recovery: re-plan the remaining days of a window from scratch (ticked work is kept), with a preview first.
+function replanPreview(from, days) {
+  const before = {},
+    after = {};
+  const keep = JSON.parse(JSON.stringify(S.sched.days));
+  const ds = Array.from({ length: days }, (_, i) => addDays(from, i));
+  for (const d of ds) {
+    const r = peekDay(d);
+    before[d] = dayBlocks(d)
+      .filter(b => b.kind === 'study')
+      .map(b => ({ b, a: (r.assign || {})[b.id], t: !!(r.ticks || {})[b.id] }));
+  }
+  for (const d of ds) {
+    const r = dayRec(d);
+    for (const id in r.assign || {}) if (!(r.ticks || {})[id]) delete r.assign[id];
+    if (r.buffer) r.buffer = {};
+  }
+  for (const d of ds) planDay(d);
+  for (const d of ds) {
+    const r = peekDay(d);
+    after[d] = dayBlocks(d)
+      .filter(b => b.kind === 'study')
+      .map(b => ({
+        b,
+        a: (r.assign || {})[b.id],
+        t: !!(r.ticks || {})[b.id],
+        buf: !!(r.buffer || {})[b.id],
+      }));
+  }
+  const placed = new Set();
+  for (const d of ds) for (const x of after[d]) if (x.a && x.a.key) placed.add(x.a.key);
+  const q = queue();
+  const unfit = q.filter(i => !placed.has(i.key)).slice(0, 8);
+  const result = JSON.parse(JSON.stringify(S.sched.days));
+  S.sched.days = keep; // preview only: put everything back
+  let changed = 0;
+  for (const d of ds)
+    for (let k = 0; k < after[d].length; k++) {
+      const A = before[d][k]?.a?.key,
+        B = after[d][k]?.a?.key;
+      if (A !== B) changed++;
+    }
+  return { ds, before, after, unfit, result, changed };
+}
+let replanUndo = null,
+  replanPending = null;
+ACT.replanAsk = ds => {
+  const days = +(ds.n || 7);
+  const from = today();
+  const p = replanPreview(from, days);
+  replanPending = p;
+  const row = d =>
+    `<div style="margin-bottom:8px"><div class="b small">${esc(fD(d, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>${
+      p.after[d]
+        .map((x, k) => {
+          const old = p.before[d][k]?.a;
+          const ch = (old?.key || '') !== (x.a?.key || '');
+          return `<div class="small" style="${ch ? '' : 'opacity:.65'}">${fT(x.b.start)} ${x.t ? '✓ ' : ''}${x.a ? esc(x.a.label) : x.buf ? '<span class="mute">Buffer (left free)</span>' : '<span class="mute">Empty</span>'}${ch && old ? ` <span class="mute">(was ${esc(old.label)})</span>` : ''}</div>`;
+        })
+        .join('') || '<div class="small mute">No study blocks</div>'
+    }</div>`;
+  openModal(`<h2>Re-plan the next ${days} days</h2><p class="small">Unticked study blocks from today on are filled again using your current priorities, keeping ${plc().buffer}% of each day free as buffer. Ticked work stays. ${p.changed} block${p.changed === 1 ? '' : 's'} change.</p>
+ <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px">${p.ds.map(row).join('')}</div>
+ ${p.unfit.length ? `<p class="small"><b>Doesn’t fit in these ${days} days:</b> ${p.unfit.map(i => esc(i.label)).join('; ')}. They stay in your queue for later.</p>` : '<p class="small okc">Everything in your queue fits.</p>'}
+ <div class="row"><button class="btn pri" data-act="replanGo">Apply</button><button class="btn" data-act="closeModal">Cancel</button></div>`);
+};
+ACT.replanGo = () => {
+  if (!replanPending) return;
+  replanUndo = JSON.parse(JSON.stringify(S.sched.days));
+  S.sched.days = replanPending.result;
+  replanPending = null;
+  closeModal();
+  save('sched');
+  toast('Re-planned. Undo is in the message below', 9000);
+  setTimeout(() => {
+    const t = document.querySelector('#toast > div:last-child');
+    if (t)
+      t.insertAdjacentHTML(
+        'beforeend',
+        ' <button class="btn sm" data-act="replanUndo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>',
+      );
+  }, 30);
+};
+ACT.replanUndo = (ds, el) => {
+  el?.closest('#toast > div')?.remove();
+  if (!replanUndo) return;
+  S.sched.days = replanUndo;
+  replanUndo = null;
+  save('sched');
+  toast('Re-plan undone');
+};
+
+// Card showing this week's study targets, priorities and planner options.
+
+CHG.plTarget = el => {
+  const o = Object.assign({}, S.settings.planner || {});
+  o.targets = Object.assign({}, o.targets || {});
+  const v = parseFloat(el.value);
+  if (v > 0) o.targets[el.dataset.s] = v;
+  else delete o.targets[el.dataset.s];
+  S.settings.planner = o;
+  save('settings');
+};
+CHG.plPri = el => {
+  const o = Object.assign({}, S.settings.planner || {});
+  o.pri = Object.assign({}, o.pri || {});
+  o.pri[el.dataset.s] = el.value;
+  S.settings.planner = o;
+  save('settings');
+};
+CHG.plOpt = el => {
+  const o = Object.assign({}, S.settings.planner || {});
+  o[el.dataset.k] = el.type === 'checkbox' ? el.checked : +el.value;
+  S.settings.planner = o;
+  save('settings');
+};
+function weekCard() {
+  const w = weekStats(),
+    o = plc();
+  const t = today();
+  const capLeft = w.days.filter(d => d >= t).reduce((a, d) => a + capacity(d).usable, 0);
+  const rows = S.study.subjects
+    .map(s => {
+      const tg = +(o.targets || {})[s.id] || 0,
+        dn = w.done[s.id] || 0,
+        pn = w.plan[s.id] || 0;
+      const pct = tg ? Math.min(100, (dn / (tg * 60)) * 100) : 0;
+      return `<div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:nowrap"><span class="dot" style="background:${s.color}"></span><span style="width:110px">${esc(sname(s.id))}</span><div style="flex:1">${tg ? bar(pct, s.color) : '<div class="small mute">No target</div>'}<div class="small mute">${fM(dn)} done${pn ? ` · ${fM(pn)} planned` : ''}${tg ? ` of ${tg}h` : ''}</div></div>
+  <input type="number" min="0" max="60" step="0.5" value="${tg || ''}" placeholder="h" aria-label="Weekly target hours for ${esc(s.name)}" data-ch="plTarget" data-s="${s.id}" style="width:64px">${sel(
+    'pri',
+    [
+      ['high', 'High'],
+      ['normal', 'Normal'],
+      ['low', 'Low'],
+    ],
+    subjPri(s),
+    `data-ch="plPri" data-s="${s.id}" aria-label="Priority for ${esc(s.name)}" style="width:auto"`,
+  )}</div>`;
+    })
+    .join('');
+  const tot = Object.values(o.targets || {}).reduce((a, v) => a + +v, 0) * 60,
+    doneAll = Object.values(w.done).reduce((a, v) => a + v, 0),
+    planAll = Object.values(w.plan).reduce((a, v) => a + v, 0);
+  const over = tot && tot - doneAll > capLeft;
+  return `<div class="card"><div class="row"><h2 style="margin:0">This week</h2><span class="sp"></span><span class="small mute">${esc(fD(w.days[0], { day: 'numeric', month: 'short' }))}–${esc(fD(w.days[6], { day: 'numeric', month: 'short' }))}</span></div>
+ <p class="small mute" style="margin-top:4px">Set weekly hours per subject (optional) and a priority. Subjects behind their target get planned a little sooner; Low only applies while other subjects still have lectures or worksheets left, and a near exam always lifts a subject.</p>${rows}
+ <div class="small" style="margin-top:6px">${fM(doneAll)} studied · ${fM(planAll)} planned · ${fM(capLeft)} usable study time left this week${over ? ` <span class="warnc">— your targets need ${fM(tot - doneAll)}, more than the time left</span>` : ''}</div>
+ <div class="row" style="margin-top:8px;gap:12px"><label class="small">Keep free as buffer <select data-ch="plOpt" data-k="buffer" style="width:auto">${[0, 5, 10, 15, 20, 25, 30].map(v => `<option value="${v}"${o.buffer === v ? ' selected' : ''}>${v}%</option>`).join('')}</select></label><label class="small"><input type="checkbox" data-ch="plOpt" data-k="interleave"${o.interleave ? ' checked' : ''}> Mix subjects between blocks</label></div>
+ <div class="row" style="margin-top:8px"><button class="btn sm hi" data-act="replanAsk" data-n="7">Re-plan the next 7 days</button><button class="btn sm" data-act="replanAsk" data-n="3">Next 3 days</button></div></div>`;
+}
 
 // ---------- Stage 3: academic evidence — papers, mistakes, recall checks and chapters connected ----------
 const SKILLS=[['concept','Concept gap'],['method','Method / steps'],['interp','Misread the question'],['careless','Careless slip'],['time','Ran out of time']];
@@ -2934,19 +3993,6 @@ STUDY.time=()=>{const subs=S.study.subjects;
   ${acts.length?`<div class="small b" style="margin-top:8px">Best next actions</div><ol class="small" style="margin:4px 0 0;padding-left:18px">${acts.map(a=>`<li>${a.ch?`<a href="#study" data-act="chPanel" data-s="${s.id}" data-n="${a.ch}">${esc(a.t)}</a>`:a.go?`<a href="#study" data-act="tab" data-g="study" data-k="${a.go}">${esc(a.t)}</a>`:esc(a.t)}</li>`).join('')}</ol>`:'<div class="small mute" style="margin-top:6px">No actions suggested yet: log papers and mistakes to get specific ones.</div>'}</div>`}).join('');
  return `<div class="grid"><div class="card"><h2>Topic heatmap</h2><p class="small mute" style="margin-top:0">Each square is a chapter, coloured by recent paper results (newer papers count more). Faded = only one paper; grey = no evidence yet. The small number is unresolved mistakes. Tap a chapter for its evidence.</p>${heat}<div class="row small" style="gap:12px"><span><span class="hkey" style="background:color-mix(in srgb,var(--ok) 55%,transparent)"></span>70%+</span><span><span class="hkey" style="background:color-mix(in srgb,var(--warn) 55%,transparent)"></span>55–69%</span><span><span class="hkey" style="background:color-mix(in srgb,var(--bad) 55%,transparent)"></span>under 55%</span></div></div>
  <div class="grid g2">${ready}</div><p class="small mute">Readiness is descriptive (what you’ve covered and how recent papers went), not a grade prediction.</p><h2 style="margin:8px 0 0">Timings</h2>${_time()}</div>`};
-// ---------- Chapter evidence panel ----------
-ACT.chPanel=ds=>{const sid=ds.s,n=ds.n,c=chap(sid,n);if(!c)return;const ev=chapterEvidence(sid,n),L=evidenceLabel(ev),rc=c.recall||{};
- const ps=S.study.papers.filter(p=>p.subj===sid&&+p.ch===+n).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const es=S.study.errors.filter(e=>e.subj===sid&&String(e.ch)===String(n));
- const ss=S.study.sessions.filter(x=>x.subj===sid&&+x.ch===+n).sort((a,b)=>b.date.localeCompare(a.date));
- openModal(`<h2>${esc(sname(sid))} Ch ${esc(n)} ${esc(c.title)}</h2>
- <div class="grid g2" style="gap:8px"><div class="card"><div class="small mute">Your confidence (how it feels)</div><div class="b">${c.conf?c.conf+' / 5':'Not rated'}</div></div><div class="card"><div class="small mute">Paper evidence (what results show)</div><div class="b ${L.c}">${esc(L.t)}</div>${ev.last?`<div class="small mute">Latest ${esc(fD(ev.last))}</div>`:''}</div></div>
- <h3>Active recall checks</h3><p class="small mute" style="margin-top:0">Tick only when you’ve actually done it from memory. Each tick is dated.</p>${RECALL.map(([k,l])=>`<label class="row small" style="gap:8px"><input type="checkbox" data-ch="recall" data-s="${sid}" data-n="${n}" data-k="${k}"${rc[k]?' checked':''}> <span style="flex:1">${l}</span>${rc[k]?`<span class="mute">${esc(fD(rc[k]))}</span>`:''}</label>`).join('')}
- <h3>Papers (${ps.length})</h3>${ps.map(p=>`<div class="small">${esc(fD(p.date||today()))} · ${esc(p.title)} · ${p.score!=null&&p.marks?Math.round(p.score/p.marks*100)+'%':'not marked'}</div>`).join('')||'<div class="small mute">None linked. Add topical papers with this chapter number.</div>'}
- <h3>Mistakes (${es.length}: ${ev.open} unresolved)</h3>${es.map(e=>`<div class="small">${errState(e)==='open'?'○':'✓'} ${esc(e.topic)}${e.skill?' · '+esc(skName(e.skill)):''} <span class="mute">(${errState(e)})</span></div>`).join('')||'<div class="small mute">None logged.</div>'}
- <div class="row" style="margin-top:8px"><button class="btn sm" data-act="errNew" data-s="${sid}" data-n="${n}">Log a mistake</button></div>
- <h3>Sittings</h3>${ss.slice(0,5).map(x=>`<div class="small">${esc(fD(x.date))} · ${esc(KL[x.kind]||x.kind||'')} · ${fM(sitMins(x))}</div>`).join('')||'<div class="small mute">None logged.</div>'}
- <div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`)};
-CHG.recall=el=>{const c=chap(el.dataset.s,el.dataset.n);if(!c)return;c.recall=c.recall||{};if(el.checked)c.recall[el.dataset.k]=today();else delete c.recall[el.dataset.k];save('study',1)};
 // ---------- Mistakes: linked to chapter, paper and skill, with a follow-up and a corrected state ----------
 let mf=(()=>{try{return JSON.parse(localStorage.getItem('gyplanner:mf'))||{}}catch(e){return{}}})();mf=Object.assign({subj:'all',state:'open',q:''},mf);
 function errForm(pre={}){const papers=S.study.papers.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,40);
@@ -2976,6 +4022,50 @@ STUDY.errors=()=>{const t=today();const all=S.study.errors;const due=all.filter(
 {const _pc=paperCard;paperCard=p=>_pc(p).replace('<a class="btn sm ghost" href="#study" data-act="tab" data-g="study" data-k="errors">Log a mistake</a>',`<button class="btn sm ghost" data-act="errNew" data-p="${p.id}">Log a mistake from this paper</button>${(()=>{const es=S.study.errors.filter(e=>e.paper===p.id);return es.length?`<span class="small mute">${es.length} mistake${es.length>1?'s':''} logged · ${es.filter(errOpen).length} unresolved</span>`:''})()}`)}
 // Chapters table: an evidence button on each chapter
 {const _ch=STUDY.chapters;STUDY.chapters=()=>_ch().replace(/<span class="chtools">(<button[^>]*data-act="chMove"[^>]*data-s="([^"]+)" data-n="([^"]+)")/g,(m,b,s,n)=>`<span class="chtools"><button class="btn sm ghost" data-act="chPanel" data-s="${s}" data-n="${n}" title="Evidence" aria-label="Chapter evidence">ⓘ</button>${b}`)}
+
+// Chapter panel: the evidence and recall checks for one chapter.
+
+// ---------- Chapter evidence panel ----------
+ACT.chPanel = ds => {
+  const sid = ds.s,
+    n = ds.n,
+    c = chap(sid, n);
+  if (!c) return;
+  const ev = chapterEvidence(sid, n),
+    L = evidenceLabel(ev),
+    rc = c.recall || {};
+  const ps = S.study.papers
+    .filter(p => p.subj === sid && +p.ch === +n)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const es = S.study.errors.filter(e => e.subj === sid && String(e.ch) === String(n));
+  const ss = S.study.sessions
+    .filter(x => x.subj === sid && +x.ch === +n)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  openModal(`<h2>${esc(sname(sid))} Ch ${esc(n)} ${esc(c.title)}</h2>
+ <div class="grid g2" style="gap:8px"><div class="card"><div class="small mute">Your confidence (how it feels)</div><div class="b">${c.conf ? c.conf + ' / 5' : 'Not rated'}</div></div><div class="card"><div class="small mute">Paper evidence (what results show)</div><div class="b ${L.c}">${esc(L.t)}</div>${ev.last ? `<div class="small mute">Latest ${esc(fD(ev.last))}</div>` : ''}</div></div>
+ <h3>Active recall checks</h3><p class="small mute" style="margin-top:0">Tick only when you’ve actually done it from memory. Each tick is dated.</p>${RECALL.map(([k, l]) => `<label class="row small" style="gap:8px"><input type="checkbox" data-ch="recall" data-s="${sid}" data-n="${n}" data-k="${k}"${rc[k] ? ' checked' : ''}> <span style="flex:1">${l}</span>${rc[k] ? `<span class="mute">${esc(fD(rc[k]))}</span>` : ''}</label>`).join('')}
+ <h3>Papers (${ps.length})</h3>${ps.map(p => `<div class="small">${esc(fD(p.date || today()))} · ${esc(p.title)} · ${p.score != null && p.marks ? Math.round((p.score / p.marks) * 100) + '%' : 'not marked'}</div>`).join('') || '<div class="small mute">None linked. Add topical papers with this chapter number.</div>'}
+ <h3>Mistakes (${es.length}: ${ev.open} unresolved)</h3>${es.map(e => `<div class="small">${errState(e) === 'open' ? '○' : '✓'} ${esc(e.topic)}${e.skill ? ' · ' + esc(skName(e.skill)) : ''} <span class="mute">(${errState(e)})</span></div>`).join('') || '<div class="small mute">None logged.</div>'}
+ <div class="row" style="margin-top:8px"><button class="btn sm" data-act="errNew" data-s="${sid}" data-n="${n}">Log a mistake</button></div>
+ <h3>Sittings</h3>${
+   ss
+     .slice(0, 5)
+     .map(
+       x =>
+         `<div class="small">${esc(fD(x.date))} · ${esc(KL[x.kind] || x.kind || '')} · ${fM(sitMins(x))}</div>`,
+     )
+     .join('') || '<div class="small mute">None logged.</div>'
+ }
+ <div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`);
+};
+CHG.recall = el => {
+  const c = chap(el.dataset.s, el.dataset.n);
+  if (!c) return;
+  c.recall = c.recall || {};
+  if (el.checked) c.recall[el.dataset.k] = today();
+  else delete c.recall[el.dataset.k];
+  save('study', 1);
+};
 
 // ---------- Stage 4: school term — timetable, CCA and travel, homework and assessments, term breaks ----------
 // Data: S.sched.term = {weekly:[{id,day,start,end,title,subj,kind:'lesson'|'cca'|'travel'|'other',weeks:'all'|'A'|'B',hol}], changes:[{id,date,type:'cancel'|'extra'|'noschool',ref,start,end,title}], breaks:[{id,from,to,title}], weekA:'YYYY-MM-DD'}
@@ -3032,11 +4122,6 @@ function hwScore(h){const t=today(),dd=diffDays(t,h.due||addDays(t,14));let s,w;
 {const _sk=skippedItems;skippedItems=function(){const P=pins();return _sk().concat(hwOpen().filter(h=>h.kind!=='test'&&P['hw:'+h.id]==='skip').map(h=>({key:'hw:'+h.id,subj:h.subj,kind:'hw',label:`Homework — ${h.title}`,est:hwLeft(h)})))}}
 // Class tests and assessments count like exams for their subject (they lift its chapters as the date nears).
 {const _ne=nearExam;nearExam=function(){const n=_ne(),t=today();for(const h of hwOpen().filter(h=>h.kind==='test'&&h.subj&&h.due>=t)){const d=diffDays(t,h.due);if(n[h.subj]==null||d<n[h.subj])n[h.subj]=d}return n}}
-// Ticking a homework block records the time and asks whether it's finished.
-{const _tick=ACT.tick;ACT.tick=(ds,el)=>{const r=peekDay(ds.d);const a=(r.assign||{})[ds.b];if(!a||!a.key||!a.key.startsWith('hw:'))return _tick(ds,el);
- const rr=dayRec(ds.d);rr.ticks=rr.ticks||{};rr.ticks[ds.b]=el.checked;const h=hwAll().find(x=>'hw:'+x.id===a.key);const b=dayBlocks(ds.d).find(x=>x.id===ds.b);
- if(h&&b){const len=dur(b.start,b.end);h.spent=Math.max(0,(+h.spent||0)+(el.checked?len:-len));if(el.checked&&h.status==='todo')h.status='doing'}
- save('sched',1);save('study');if(el.checked&&h)openModal(`<h2>${esc(h.title)}</h2><p>Is this homework finished?</p><div class="row"><button class="btn pri" data-act="hwSet" data-id="${h.id}" data-v="done">Yes, done</button><button class="btn" data-act="closeModal">Not yet</button></div>`)}}
 {const _m=missed;missed=function(){return _m().filter(o=>{if(!o.a.key||!o.a.key.startsWith('hw:'))return true;const h=hwAll().find(x=>'hw:'+x.id===o.a.key);return h&&h.status!=='done'})}}
 // Will open homework fit before it's due? Walk due dates in order, using usable study time from today up to the day before.
 function hwRisk(){const t=today();const L=hwOpen().filter(h=>h.kind!=='test'&&h.due).sort((a,b)=>a.due.localeCompare(b.due));let need=0,have=0,x=t;const out=[];
@@ -3112,51 +4197,99 @@ function schoolDates(){const T=termCfg();const t=today();const ch=T.changes.filt
 {const _tv=VIEWS.today;VIEWS.today=()=>{const h=_tv();const t=today();const due=hwOpen().filter(x=>x.kind!=='test'&&x.due&&x.due<=addDays(t,2)).sort((a,b)=>a.due.localeCompare(b.due));
  const tests=hwOpen().filter(x=>x.kind==='test'&&x.due>=t&&x.due<=addDays(t,7));const chg=termCfg().changes.filter(c=>c.date===t);if(!due.length&&!tests.length&&!chg.length)return h;
  return h+`<div class="card" style="margin-top:16px"><h2>School</h2>${chg.length?`<div class="small" style="margin-bottom:6px">${chg.map(c=>c.type==='noschool'?'No school today':c.type==='cancel'?'A lesson is cancelled today':'Extra lesson '+fT(c.start)).join(' · ')}</div>`:''}<div class="list">${due.map(hwRow).join('')}${tests.map(x=>`<div class="row small"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">Test: ${esc(x.title)}</span><b class="num">${diffDays(t,x.due)===0?'today':diffDays(t,x.due)+' days'}</b></div>`).join('')}</div><a class="small" href="#school">Open School</a></div>`}}
-// Navigation: School sits after Revision
-{const i=NAV.findIndex(n=>n[0]==='study');if(!NAV.some(n=>n[0]==='school'))NAV.splice(i+1,0,['school','School','Plan']);IC.school='M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5'}
-// Estimated blocks are labelled wherever the day is shown
-{const _br=blockRow;blockRow=function(d,b,o){const h=_br(d,b,o);return b.est?h.replace(`<div class="ttl">${esc(b.title)}</div>`,`<div class="ttl">${esc(b.title)} <span class="pill" title="No timetable for this day yet: school hours are an estimate">estimated</span></div>`):h}}
+
+// Gives every control a readable name for screen readers after each redraw.
 
 // ---------- Stage 5: Today at a glance, quick add for everything, accessibility ----------
 // --- Accessibility: every form control gets an accessible name; the modal behaves as a dialog ---
-const A11Y_NAMES={subj:'Subject',type:'Type',kind:'Kind',date:'Date',due:'Due date',from:'From',to:'To',start:'Start time',end:'End time',time:'Time',paper:'Paper',skill:'Type of mistake',follow:'Follow-up',weeks:'Which weeks',ref:'Lesson',theme:'Theme',g:'Group',k:'Item',s:'Status',fitKey:'Item to fit',focusKey:'Item to focus on',start2:'Start',ch:'Chapter',title:'Title',text:'Text',note:'Note',est:'Minutes needed',score:'Score',marks:'Out of'};
-const STAT_K={lec:'lectures',ws:'worksheet',tys:'TYS'};
-function nameControls(root){if(!root)return;for(const el of root.querySelectorAll('input:not([type=hidden]),select,textarea')){
-  if(el.getAttribute('aria-label')||el.closest('label')||(el.id&&root.querySelector(`label[for="${CSS.escape(el.id)}"]`)))continue;
-  const d=el.dataset;let n='';
-  if(d.ch==='chStat')n=`${sname(d.s)} Ch ${d.n} ${STAT_K[d.k]||d.k} status`;
-  else if(d.ch==='blk'||d.ch==='tpl')n=`Block ${d.f||el.name||''}`.trim();
-  else if(d.ch==='tPick'||d.ch==='pickDate')n='Choose a date';
-  else if(d.ch==='subj'&&d.f)n=`Subject ${d.f}`;
-  else n=A11Y_NAMES[el.name]||A11Y_NAMES[d.f]||el.placeholder||(el.name?el.name.replace(/([A-Z])/g,' $1'):'')||(d.ch||'Field');
-  el.setAttribute('aria-label',n)}}
-{const _r=render;render=function(){_r();nameControls($('#main'))}}
-let modalReturn=null;
-{const _o=openModal;openModal=function(html){if(!$('#modal').classList.contains('on'))modalReturn=document.activeElement;_o(html);const m=$('#mbox');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');const h=m.querySelector('h2');if(h){h.id='mttl';m.setAttribute('aria-labelledby','mttl')}nameControls(m);if(!m.contains(document.activeElement)){m.tabIndex=-1;m.focus({preventScroll:true})}}}
-{const _c=closeModal;closeModal=function(){const was=$('#modal').classList.contains('on');_c();if(was&&modalReturn&&document.contains(modalReturn))try{modalReturn.focus({preventScroll:true})}catch(e){}modalReturn=null}}
+const A11Y_NAMES = {
+  subj: 'Subject',
+  type: 'Type',
+  kind: 'Kind',
+  date: 'Date',
+  due: 'Due date',
+  from: 'From',
+  to: 'To',
+  start: 'Start time',
+  end: 'End time',
+  time: 'Time',
+  paper: 'Paper',
+  skill: 'Type of mistake',
+  follow: 'Follow-up',
+  weeks: 'Which weeks',
+  ref: 'Lesson',
+  theme: 'Theme',
+  g: 'Group',
+  k: 'Item',
+  s: 'Status',
+  fitKey: 'Item to fit',
+  focusKey: 'Item to focus on',
+  start2: 'Start',
+  ch: 'Chapter',
+  title: 'Title',
+  text: 'Text',
+  note: 'Note',
+  est: 'Minutes needed',
+  score: 'Score',
+  marks: 'Out of',
+};
+const STAT_K = { lec: 'lectures', ws: 'worksheet', tys: 'TYS' };
+function nameControls(root) {
+  if (!root) return;
+  for (const el of root.querySelectorAll('input:not([type=hidden]),select,textarea')) {
+    if (
+      el.getAttribute('aria-label') ||
+      el.closest('label') ||
+      (el.id && root.querySelector(`label[for="${CSS.escape(el.id)}"]`))
+    )
+      continue;
+    const d = el.dataset;
+    let n = '';
+    if (d.ch === 'chStat') n = `${sname(d.s)} Ch ${d.n} ${STAT_K[d.k] || d.k} status`;
+    else if (d.ch === 'blk' || d.ch === 'tpl') n = `Block ${d.f || el.name || ''}`.trim();
+    else if (d.ch === 'tPick' || d.ch === 'pickDate') n = 'Choose a date';
+    else if (d.ch === 'subj' && d.f) n = `Subject ${d.f}`;
+    else
+      n =
+        A11Y_NAMES[el.name] ||
+        A11Y_NAMES[d.f] ||
+        el.placeholder ||
+        (el.name ? el.name.replace(/([A-Z])/g, ' $1') : '') ||
+        d.ch ||
+        'Field';
+    el.setAttribute('aria-label', n);
+  }
+}
+{
+  const _r = render;
+  render = function () {
+    _r();
+    nameControls($('#main'));
+  };
+}
+
+// Keeps the Tab key inside an open dialog (for keyboard users).
+
 // Keep Tab inside an open dialog
-document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!$('#modal').classList.contains('on'))return;const f=[...$('#mbox').querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];
- if(e.shiftKey&&(document.activeElement===a||document.activeElement===$('#mbox'))){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
-// --- Quick add: one sheet for to-dos, homework, tests, events, mistakes, paper scores and leftovers ---
-let qaKind=(()=>{try{return localStorage.getItem('gyplanner:qa')||'todo'}catch(e){return'todo'}})();
-const QA=[['todo','To-do'],['hw','Homework'],['test','Test'],['event','Event'],['mistake','Mistake'],['paper','Paper score'],['left','Leftover']];
-function qaBody(k){const t=today();
- if(k==='todo')return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><input name="text" placeholder="e.g. Buy calculator batteries" required aria-label="To-do"><div class="row"><label class="small" style="flex:1">Due (optional) <input type="date" name="due"></label><button class="btn sm pri">Add to-do</button></div></form>`;
- if(k==='hw')return hwForm('hw');
- if(k==='test')return hwForm('test');
- if(k==='event')return `<form data-form="qaEv" class="grid" style="gap:8px"><input name="title" placeholder="e.g. Tuition, dentist, outing" required aria-label="Event"><div class="fg"><label class="small">Date <input type="date" name="date" value="${t}" required></label><label class="small">Start <input type="time" name="start" required></label><label class="small">End <input type="time" name="end"></label></div>
-  <label class="small">How it affects your day ${sel('effect',Object.entries(EFFECTS),'block')}</label><button class="btn sm pri">Add event</button></form>`;
- if(k==='mistake')return errForm();
- if(k==='paper')return `<form data-form="qaPaper" class="grid" style="gap:8px"><input name="title" placeholder="e.g. 2021 Paper 1 or Topical: Kinematics" required aria-label="Paper"><div class="fg">${sel('subj',subjOpts(),S.study.subjects[0]?.id)}${sel('type',[['topical','Topical TYS'],['yearly','Yearly TYS'],['promo','Promo paper'],['other','Other']],'topical')}<input name="ch" placeholder="Chapter (topical)" inputmode="numeric"></div>
-  <div class="fg"><label class="small">Score <input name="score" type="number" step="0.5" min="0" required></label><label class="small">Out of <input name="marks" type="number" min="1" required></label><label class="small">Date <input type="date" name="date" value="${t}"></label><label class="small">Minutes taken <input name="taken" type="number" min="0"></label></div><button class="btn sm pri">Save score</button></form>`;
- return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required aria-label="Leftover"><button class="btn sm pri">Add leftover</button></form>`}
-function qaSheet(){return `<h2>Quick add</h2><div class="row" role="tablist" aria-label="What to add" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${QA.map(([k,l])=>`<button class="btn sm ${qaKind===k?'hi':''}" role="tab" aria-selected="${qaKind===k}" data-act="qaPick" data-k="${k}">${l}</button>`).join('')}</div>
- <div id="qabody">${qaBody(qaKind)}</div><div class="row small" style="margin-top:12px;gap:6px"><button class="btn sm ghost" data-act="logNew">Log a study sitting</button><a class="btn sm ghost" href="#gp" data-act="modalClose">Log GP article</a><button class="btn sm ghost" data-act="tradeNew">Log a paper trade</button></div>`}
-ACT.quickAdd=()=>openModal(qaSheet());
-ACT.qaPick=ds=>{qaKind=ds.k;try{localStorage.setItem('gyplanner:qa',qaKind)}catch(e){}openModal(qaSheet());const f=$('#qabody input:not([type=hidden]),#qabody select');if(f)f.focus()};
-FORM.qaEv=o=>{if(!o.title||!o.date||!o.start)return;const end=o.end&&o.end!==o.start?o.end:o.start;S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end,title:o.title,kind:'other',effect:end===o.start?'none':(o.effect||'block')});closeModal();save('sched');toast(end===o.start?'Event added':'Event added: your blocks around it are adjusted')};
-FORM.qaPaper=o=>{const sc=+o.score,mk=+o.marks;if(!o.title||!(mk>0)||!(sc>=0))return toast('Add a score and the total marks');if(sc>mk)return toast('The score is higher than the total');
- S.study.papers.push({id:'p'+uid(),subj:o.subj,type:o.type||'topical',title:o.title,ch:o.ch?+o.ch:null,date:o.date||today(),score:sc,marks:mk,taken:o.taken?+o.taken:null,allowed:null,links:[],status:'done',note:''});closeModal();save('study');toast(`Saved: ${Math.round(sc/mk*100)}%`)};
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !$('#modal').classList.contains('on')) return;
+  const f = [
+    ...$('#mbox').querySelectorAll(
+      'a[href],button,input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"])',
+    ),
+  ].filter(x => !x.disabled && x.offsetParent !== null);
+  if (!f.length) return;
+  const a = f[0],
+    z = f[f.length - 1];
+  if (e.shiftKey && (document.activeElement === a || document.activeElement === $('#mbox'))) {
+    e.preventDefault();
+    z.focus();
+  } else if (!e.shiftKey && document.activeElement === z) {
+    e.preventDefault();
+    a.focus();
+  }
+});
+
 // --- Today at a glance: one line of what needs attention, each linking to where it's handled ---
 function glance(){const t=today(),out=[];
  const hwDue=typeof hwOpen==='function'?hwOpen().filter(h=>h.kind!=='test'&&h.due&&h.due<=addDays(t,1)).length:0;if(hwDue)out.push([`${hwDue} homework due by tomorrow`,'#school','warnc']);
@@ -3170,11 +4303,39 @@ function glance(){const t=today(),out=[];
 {const _tv=VIEWS.today;VIEWS.today=()=>{const h=_tv();if(tView&&tView!==today())return h;const g=glance();
  const strip=`<nav class="glance" aria-label="Needs attention">${g.length?g.map(([l,href,c,extra])=>`<a class="pill ${c}" href="${href}" ${extra||''}>${esc(l)}</a>`).join(''):'<span class="pill">✓ Nothing needs attention</span>'}</nav>`;
  const i=h.indexOf('<div class="hero">');return i<0?h:h.slice(0,i)+strip+h.slice(i)}}
-// Storage use, and a lasting warning if a save could not be stored
-function storageUse(){let n=0,h=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('gyplanner:'))continue;const l=(localStorage.getItem(k)||'').length;n+=l;if(k==='gyplanner:hist')h=l}return{n,h}}
-{const _r2=render;render=function(){_r2();if(storeFull){const m=$('#main'),w=document.createElement('div');w.className='card';w.setAttribute('role','alert');w.style.cssText='border-color:var(--bad);margin-bottom:16px';w.innerHTML=`<b>Storage on this device is full.</b> Your latest changes may not be saved here. <a href="#settings">Export a backup</a>${sync.state==='ok'?' (your synced copy is still safe in the cloud)':''}.`;m.prepend(w)}}}
 {const _st=VIEWS.settings;VIEWS.settings=()=>{const u=storageUse();const mb=x=>(x/1048576*2).toFixed(1); // UTF-16: 2 bytes per character
  return _st()+`<div class="card" style="margin-top:16px"><h2>Storage on this device</h2><div class="small">Orbit is using about <b>${mb(u.n)} MB</b> (of which undo history ${mb(u.h)} MB). Browsers allow roughly 5 MB per site; history is trimmed automatically to leave room for your data.</div>${u.n*2>3.5*1048576?'<p class="small warnc">Getting full: export a backup and consider clearing old history.</p>':''}</div>`}}
+
+// Warns when this device's storage is nearly full.
+
+// Storage use, and a lasting warning if a save could not be stored
+function storageUse() {
+  let n = 0,
+    h = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || !k.startsWith('gyplanner:')) continue;
+    const l = (localStorage.getItem(k) || '').length;
+    n += l;
+    if (k === 'gyplanner:hist') h = l;
+  }
+  return { n, h };
+}
+{
+  const _r2 = render;
+  render = function () {
+    _r2();
+    if (storeFull) {
+      const m = $('#main'),
+        w = document.createElement('div');
+      w.className = 'card';
+      w.setAttribute('role', 'alert');
+      w.style.cssText = 'border-color:var(--bad);margin-bottom:16px';
+      w.innerHTML = `<b>Storage on this device is full.</b> Your latest changes may not be saved here. <a href="#settings">Export a backup</a>${sync.state === 'ok' ? ' (your synced copy is still safe in the cloud)' : ''}.`;
+      m.prepend(w);
+    }
+  };
+}
 
 // ---------- Optional AI (the app never needs it) ----------
 const AIK='gyplanner:ai';

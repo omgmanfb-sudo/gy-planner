@@ -11,28 +11,52 @@ FILES="
   core.js
   data/store.js
   data/sync.js
+  components/toast.js
   views1.js
+  components/icons.js
+  components/nav.js
   views2.js
   views3.js
+  components/charts.js
   views4.js
   actions_a.js
   data/health.js
+  components/layout.js
+  components/block-row.js
+  components/modal.js
+  components/log-session.js
+  components/checkin.js
   data/backup.js
+  components/quick-add.js
   data/conflicts.js
   ui.js
   features.js
+  components/projection-card.js
+  components/recap-card.js
+  components/patterns-card.js
   data/history.js
+  components/exam-card.js
+  components/calendar-card.js
   data/push-source.js
   data/push-alerts.js
+  components/push-card.js
   features2.js
   data/google-sync.js
+  components/google-card.js
   features3.js
   features4.js
+  components/push-back.js
   features5.js
   planner.js
+  components/replan.js
+  components/week-card.js
   academic.js
+  components/chapter-panel.js
   term.js
+  components/a11y.js
+  components/focus-trap.js
   quick.js
+  components/storage-warning.js
   ai.js
   actions_b.js
 "

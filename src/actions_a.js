@@ -1,26 +1,9 @@
 // ---------- modals ----------
 const clone=x=>JSON.parse(JSON.stringify(x));
-function openModal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox').querySelector('input:not([type=hidden]),select,textarea');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
-function closeModal(){$('#modal').classList.remove('on');$('#mbox').innerHTML=''}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-const chOpts=(s,n)=>subj(s).chapters.map(c=>`<option value="${c.n}" ${c.n==n?'selected':''}>Ch ${c.n} ${esc(c.title)}</option>`).join('');
-function openLog(p,fromT){p=p||{};const s=subj(p.subj)?p.subj:S.study.subjects[0].id;const k=p.kind||'lec';const c=chap(s,p.ch||1);
- openModal(`<h2>${p.id?'Edit sitting':'Log a sitting'}</h2>${fromT?'<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>':''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id||'')}">
- <div class="fg"><label class="f"><span>Subject</span>${sel('subj',subjOpts(),s,'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s,p.ch)}</select></label><label class="f"><span>Type</span>${sel('kind',[['lec','Lectures'],['ws','Tutorial worksheet'],['tys','TYS'],['recap','Recap / revision'],['paper','Promo paper']],k)}</label></div>
- <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date||today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start||''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end||clockNow()}" required></label></div>
- <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from??''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to??''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c&&c[k]&&c[k].t)||''}" placeholder="pages or questions" inputmode="numeric"></label></div>
- <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active??''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs?segBar(p):'<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs?JSON.stringify(p.segs):'')}">
- <label class="row"><input type="checkbox" name="complete"> This part is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note||'')}">
- <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT?'Skip':'Cancel'}</button>${p.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>`:''}</div></form>`)}
 function openTrade(t){t=t||{date:today(),dir:'Long',plan:'Yes'};const F=(n,l,ty,ex)=>`<label class="f"><span>${l}</span><input name="${n}" type="${ty||'text'}" value="${esc(t[n]??'')}" ${ex||''}></label>`;
  openModal(`<h2>${t.id?'Edit trade':'Log a paper trade'}</h2><form data-form="tradeSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(t.id||'')}"><div class="fg">${F('date','Date','date')}${F('ticker','Ticker','text','required')}<label class="f"><span>Direction</span>${sel('dir',['Long','Short'],t.dir)}</label>${F('entry','Entry price','number','step="any" inputmode="decimal"')}${F('exit','Exit price','number','step="any" inputmode="decimal"')}${F('size','Shares','number','step="any" inputmode="decimal"')}${F('fees','Fees','number','step="any" inputmode="decimal"')}${F('setup','Setup (e.g. VWAP reclaim, bull flag)')}<label class="f"><span>Followed my plan?</span>${sel('plan',['Yes','No'],t.plan)}</label></div>
  <label class="f"><span>Reason for entry</span><textarea name="reason">${esc(t.reason||'')}</textarea></label><label class="f"><span>What happened</span><textarea name="outcome">${esc(t.outcome||'')}</textarea></label><label class="f"><span>Lesson</span><input name="lesson" value="${esc(t.lesson||'')}"></label>
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button>${t.id?`<span class="sp"></span><button type="button" class="btn danger" data-act="tradeDel" data-id="${esc(t.id)}">Delete</button>`:''}</div></form>`)}
-function openCheckin(){const d=today();const r=peekDay(d);const open=dayBlocks(d).filter(b=>!(r.ticks||{})[b.id]&&!['sleep','break','meal','routine','review'].includes(b.kind));const c=S.logs.checkins[d]||{};
- openModal(`<h2>Evening check-in</h2><p class="small mute" style="margin-top:0">Tick what you finished. Anything left stays in your leftovers and gets planned first tomorrow.</p><form data-form="checkinSave" class="grid" style="gap:10px"><div class="list">${open.map(b=>{const a=(r.assign||{})[b.id];return`<div class="row"><input type="checkbox" name="b_${b.id}" id="ci-${b.id}"><label for="ci-${b.id}" style="flex:1"><b>${fT(b.start)}</b> ${esc(a?a.label:b.title)}</label></div>`}).join('')||'<div class="mute">Everything is ticked. Nice.</div>'}</div>
- <label class="f"><span>How did today go? (1–5)</span>${sel('rating',[['','—'],1,2,3,4,5],c.rating??'')}</label><label class="f"><span>Notes</span><textarea name="note">${esc(c.note||'')}</textarea></label><label class="row"><input type="checkbox" name="plan" checked> Fill tomorrow's study blocks from leftovers</label>
- <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">Cancel</button></div></form>`)}
 
 // ---------- actions ----------
 const ACT={},CHG={},FORM={};
@@ -28,12 +11,7 @@ const dayOv=d=>{const r=dayRec(d);if(!r.blocks)r.blocks=clone(tplBlocks(d));retu
 ACT.dedupe=ds=>{const sl=slotsFor(ds.key);let kept=false,inFirst=false,n=0;for(const x of sl){if(!x.cont){if(!kept){kept=true;inFirst=true;continue}inFirst=false}if(inFirst)continue;const r=dayRec(x.d);delete r.assign[x.id];n++}save('sched');toast(n?`Removed ${n} repeated slot${n>1?'s':''}`:'Nothing to remove')};
 CHG.evEffect=el=>{const e=S.sched.events.find(x=>x.id===el.dataset.id);if(e){e.effect=el.value;save('sched')}};
 const tplArr=()=>{const m=tabs.tpl||'holiday',w=+(tabs.tplDay??1);const t=S.sched.templates[m];t[w]=clone(t[w]||[]);return t[w]};
-ACT.tab=(ds,el)=>{tabs[ds.g]=ds.g==='tplDay'?+ds.k:ds.k;if(!el.getAttribute('href')||location.hash==='#'+route()&&el.getAttribute('href')==='#'+route())render()};
-ACT.tick=(ds,el)=>{const r=dayRec(ds.d);r.ticks=r.ticks||{};r.ticks[ds.b]=el.checked;save('sched');const a=(r.assign||{})[ds.b];const b=dayBlocks(ds.d).find(x=>x.id===ds.b);
- if(el.checked&&a&&a.key&&b){const[s,n,k]=a.key.split(':');const c=chap(s,n);openLog({subj:s,ch:n,kind:k,date:ds.d,start:b.start,end:b.end,from:c&&c[k]&&c[k].d?c[k].d+1:''},true)}};
 ACT.tickNow=ds=>{const d=today();const el={checked:true};ACT.tick({d,b:ds.b},el)};
-ACT.focusBlock=ds=>{const d=today();const b=dayBlocks(d).find(x=>x.id===ds.b);if(!b)return;const a=(peekDay(d).assign||{})[b.id];const left=Math.max(5,Math.round(tmin(b.start)+dur(b.start,b.end)-nowMin()));
- S.logs.timer={mode:'block',key:a?.key||'',label:a?a.label:b.title,len:left,brk:10,phase:'focus',at:Date.now(),acc:0,fStart:clockNow(),paused:false,segs:[]};save('logs',1);location.hash='focus';render()};
 ACT.planDay=ds=>{const n=planDay(ds.d);save('sched');toast(n?`Filled ${n} study block${n>1?'s':''}`:'No empty study blocks, or the queue is empty')};
 ACT.plan1=ACT.planDay;
 ACT.replan=ds=>{const r=dayRec(ds.d);for(const id in(r.assign||{}))if(!(r.ticks||{})[id])delete r.assign[id];ACT.planDay(ds)};
@@ -63,8 +41,6 @@ ACT.dismiss=ds=>{const a=S.sched.days[ds.d]?.assign?.[ds.b];if(a){a.dismissed=tr
 ACT.leftDone=ds=>{const x=S.misc.leftovers.find(l=>l.id===ds.id);if(x){x.done=true;save('misc')}};
 ACT.logNew=()=>openLog({});
 ACT.sesEdit=ds=>openLog(S.study.sessions.find(x=>x.id===ds.id));
-ACT.logDel=ds=>{S.study.sessions=S.study.sessions.filter(x=>x.id!==ds.id);closeModal();save('study')};
-ACT.modalClose=()=>closeModal();
 ACT.errRes=ds=>{const e=S.study.errors.find(x=>x.id===ds.id);if(!e)return;if(ds.v==='1'){e.stage=(e.stage||0)+1;if(e.stage>=INTV.length)e.done=true;else e.next=addDays(today(),INTV[e.stage])}else{e.stage=0;e.next=addDays(today(),1)}save('study')};
 ACT.errDel=ds=>{S.study.errors=S.study.errors.filter(x=>x.id!==ds.id);save('study')};
 ACT.tStart=()=>{const q=queue();const key=tabs.focusKey??(q[0]&&q[0].key)??'';const it=q.find(i=>i.key===key);const pr=PRESETS.find(p=>p[0]===(tabs.focusMode||'p50'));
@@ -101,17 +77,9 @@ ACT.chMove=ds=>{const sub=subj(ds.s);const a=sub.chapters.slice();const i=a.find
 ACT.subjDelAsk=ds=>{const sub=subj(ds.s);openModal(`<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`)};
 ACT.subjDel=ds=>{const sub=subj(ds.s);chRenum(sub,[]);S.study.subjects=S.study.subjects.filter(x=>x.id!==ds.s);save('study');closeModal();toast('Subject removed')};
 ACT.chFilt=ds=>{chFilter=ds.v;localStorage.setItem('gyplanner:chf',ds.v);render()};
-ACT.closeModal=()=>closeModal();
 ACT.linkDel=ds=>{S.settings.links.splice(+ds.i,1);save('settings')};
 ACT.notifPerm=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications on':'Notifications were not allowed');render()}catch(e){toast('Not supported in this browser')}};
 ACT.startBlank=()=>{S.study.subjects.push({id:'s'+uid(),name:'New subject',code:'',color:'#2f6bff',low:false,chapters:[]});save('study');location.hash='settings'};
-ACT.quickAdd=()=>openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
- <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
- <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><label class="f"><span>Study leftover</span><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required></label><button class="btn sm">Add leftover</button></form>
- <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="event"><label class="f"><span>Event</span><input name="text" placeholder="e.g. Tuition, outing, appointment" required></label><div class="row"><input type="date" name="due" value="${today()}" style="flex:1"><input type="time" name="time" style="flex:1" required><button class="btn sm">Add event</button></div></form>
- <div class="row"><a class="btn sm" href="#gp" data-act="modalClose">Log GP article</a><a class="btn sm" href="#study" data-act="qaErr">Log a mistake</a><button class="btn sm" data-act="logNew">Log a study sitting</button><button class="btn sm" data-act="tradeNew">Log a trade</button></div></div>`);
-ACT.qaErr=()=>{tabs.study='errors';closeModal();if(route()==='study')render()};
-FORM.qa=o=>{if(o.t==='todo')S.misc.todos.push({id:'td'+uid(),text:o.text,due:o.due||'',done:false}),save('misc');else if(o.t==='left')S.misc.leftovers.push({id:'l'+uid(),text:o.text,date:today(),done:false}),save('misc');else S.sched.events.push({id:'e'+uid(),date:o.due||today(),start:o.time,end:o.time,title:o.text,kind:'other'}),save('sched');closeModal();toast('Added')};
 ACT.syncNow=async()=>{if(!sync.db){toast('Sync isn\u2019t connected yet — reloading');setTimeout(()=>location.reload(),500);return}for(const k of SECS){S[k]._u=S[k]._u||Date.now();await write(k)}toast(sync.state==='ok'?'Uploaded. Other devices update within a minute (or reopen them).':'Upload had a problem — see the status lines');render()};
 ACT.testAlert=()=>notify('Test alert: your next block starts in '+S.settings.alertMins+' minutes');
 ACT.deskPerm=async()=>{try{desk=await window.claude.use('desktop');await desk.permissions.request(['notifications','menu-bar']);tray();toast('Done')}catch(e){toast('Not available: '+(e.message||e))}};
@@ -125,7 +93,6 @@ CHG.assign=el=>{const ds=el.dataset;const r=dayRec(ds.d);r.assign=r.assign||{};c
  if(v==='__c')return;const it=queue().find(i=>i.key===v);if(it){r.assign[ds.b]={key:it.key,label:it.label,subj:it.subj};save('sched')}};
 CHG.dayNote=el=>{dayRec(el.dataset.d).note=el.value;save('sched',1)};
 CHG.tpl=el=>{const a=tplArr();const b=a.find(x=>x.id===el.dataset.b);if(b){b[el.dataset.f]=el.value;save('sched',el.dataset.f==='title')}};
-CHG.chStat=el=>{const c=chap(el.dataset.s,el.dataset.n);const k=el.dataset.k;c[k].s=el.value;if(el.value==='done'&&c[k].t)c[k].d=c[k].t;save('study')};
 CHG.chTitle=el=>{chap(el.dataset.s,el.dataset.n).title=el.value;save('study',1)};
 CHG.chConf=el=>{chap(el.dataset.s,el.dataset.n).conf=+el.value;save('study',1)};
 CHG.fit=el=>{tabs[el.dataset.f]=el.value;render()};
@@ -141,7 +108,6 @@ CHG.drvDate=el=>{S.misc.driving.date=el.value;save('misc')};
 CHG.set=el=>{const f=el.dataset.f;let v=el.value;if(f==='sound')v=v==='1';if(f==='alertMins'||f==='gpTargetMins')v=num(v)||0;S.settings[f]=v;save('settings',['name'].includes(f))};
 CHG.cd=el=>{const c=S.misc.countdowns.find(x=>x.id===el.dataset.id);c[el.dataset.f]=el.value;save('misc',el.dataset.f==='title')};
 CHG.subj=el=>{const s=subj(el.dataset.s);if(el.dataset.f==='low')s.low=el.checked;else s.name=el.value;save('study',el.dataset.f==='name')};
-CHG.logSubj=el=>{const c=$('#logCh');if(c)c.innerHTML=chOpts(el.value,1)};
 // CHG.import lives in storage.js (validated, with a safety copy)
 
 FORM.sbCfg=o=>{try{const u=PlannerSB.setCfg(o.url,o.key);toast('Project saved ('+u.replace('https://','')+'). Now sign in.');render()}catch(e){toast(e.message,9000)}};
@@ -152,14 +118,7 @@ FORM.evAdd=o=>{S.sched.events.push({id:'e'+uid(),date:o.date,start:o.start,end:o
 FORM.leftAdd=o=>{S.misc.leftovers.push({id:'l'+uid(),text:o.text,subj:o.subj,date:today(),done:false});save('misc')};
 FORM.paperAdd=o=>{S.study.papers.push({id:'p'+uid(),subj:o.subj,title:o.title,date:o.date,links:o.url&&safeUrl(o.url)?[{label:'Paper',url:o.url}]:[],marks:num(o.marks),score:null,status:'todo',note:''});save('study')};
 FORM.errAdd=o=>{S.study.errors.push({id:'x'+uid(),date:today(),subj:o.subj,ch:o.ch,topic:o.topic,mistake:o.mistake,fix:o.fix,stage:0,next:addDays(today(),1),done:false});save('study');toast('Saved. First re-test tomorrow')};
-FORM.logSave=o=>{const k=o.kind;const x={id:o.id||'s'+uid(),date:o.date,subj:o.subj,ch:+o.ch,kind:k,start:o.start,end:o.end,from:num(o.from),to:num(o.to),note:o.note||''};let sg=null;try{sg=o.segs?JSON.parse(o.segs):null}catch(e){}if(Array.isArray(sg)&&sg.length)x.segs=sg;const ac=num(o.active);if(ac!=null&&ac>0)x.active=Math.round(ac);
- const i=S.study.sessions.findIndex(s=>s.id===x.id);if(i>=0)S.study.sessions[i]=x;else S.study.sessions.push(x);
- const c=chap(x.subj,x.ch);if(c&&c[k]){const p=c[k];if(num(o.total))p.t=num(o.total);if(x.to!=null)p.d=Math.max(p.d||0,x.to);
-  if(o.complete){p.s='done';if(p.t)p.d=p.t}else if(p.s!=='done')p.s=(p.t&&p.d>=p.t)?'done':'prog'}
- closeModal();save('study');toast('Logged '+fM(sitMins(x))+(sitMins(x)<dur(x.start,x.end)?' focused':''))};
 FORM.tradeSave=o=>{const t={...o,id:o.id||'tr'+uid()};const i=S.trading.trades.findIndex(x=>x.id===t.id);if(i>=0)S.trading.trades[i]=t;else S.trading.trades.push(t);closeModal();save('trading')};
-FORM.checkinSave=o=>{const d=today();const r=dayRec(d);r.ticks=r.ticks||{};for(const k in o)if(k.startsWith('b_'))r.ticks[k.slice(2)]=true;S.logs.checkins[d]={rating:num(o.rating),note:o.note||''};
- let n=0;if(o.plan)n=planDay(addDays(d,1));closeModal();save('logs',1);save('sched');toast(n?`Check-in saved. Tomorrow: ${n} study blocks planned`:'Check-in saved')};
 FORM.customAs=o=>{const r=dayRec(o.d);r.assign=r.assign||{};r.assign[o.b]={label:o.label,subj:o.subj||''};closeModal();save('sched')};
 FORM.gpAdd=o=>{S.logs.gp.push({id:'g'+uid(),date:o.date||today(),title:o.title,source:o.source,url:safeUrl(o.url),mins:num(o.mins)||0,theme:o.theme,status:o.status,points:o.points});save('logs')};
 FORM.sleepAdd=o=>{const old=S.logs.sleep.find(x=>x.date===o.date)||{};S.logs.sleep=S.logs.sleep.filter(x=>x.date!==o.date);S.logs.sleep.push(Object.assign({},old,{date:o.date,bed:o.bed||old.bed,wake:o.wake||old.wake,q:num(o.q)??old.q,e:num(o.e)??old.e,note:o.note||old.note||''}));save('logs')};

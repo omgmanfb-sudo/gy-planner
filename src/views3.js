@@ -1,13 +1,5 @@
 // ---------- charts ----------
 const ROS=[];
-function lineChart(el,series,o){if(!el)return;const draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(!W)return;const pl=W<520?40:56,pr=12,pt=12,pb=26;
- const xs=series.flatMap(s=>s.pts.map(p=>p[0])),ys=series.flatMap(s=>s.pts.map(p=>p[1])).concat(o.ymin!=null?[o.ymin]:[]);if(!xs.length){el.innerHTML='';return}
- const x0=Math.min(...xs),x1=Math.max(...xs)||1,y0=Math.min(...ys),y1=Math.max(...ys);const ry=(y1-y0)||1;const X=v=>pl+(v-x0)/((x1-x0)||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/ry)*(H-pt-pb);
- let g='';for(let i=0;i<=3;i++){const v=y0+ry*i/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${esc(o.fy?o.fy(v):Math.round(v))}</text>`}
- (o.xl||[]).forEach(([v,l],i,a)=>{g+=`<text x="${X(v)}" y="${H-6}" text-anchor="${i===0?'start':i===a.length-1?'end':'middle'}" font-size="11" fill="currentColor" opacity=".6">${esc(l)}</text>`});
- for(const s of series){const d=s.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||2.5}" ${s.dash?'stroke-dasharray="5 5"':''}/>`;if(!s.dash)g+=s.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${s.c}"/>`).join('')}
- el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="color:var(--ink)">${g}</svg>`};draw();const ro=new ResizeObserver(draw);ro.observe(el);ROS.push(ro)}
-const hbars=(rows,max,fmt)=>`<div class="grid" style="gap:8px">${rows.map(r=>`<div><div class="row small"><span>${esc(r.l)}</span><span class="sp"></span><span class="num b">${fmt(r.v)}${r.t!=null?' / '+fmt(r.t):''}</span></div><div class="bar" style="height:12px;position:relative"><i style="width:${Math.min(100,r.v/(max||1)*100)}%;background:${r.c||'var(--ink)'}"></i>${r.t!=null?`<b style="position:absolute;top:0;bottom:0;left:${Math.min(100,r.t/(max||1)*100)}%;width:2px;background:var(--bad)"></b>`:''}</div></div>`).join('')}</div>`;
 
 // ---------- Weekly review ----------
 VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7)].map((_,i)=>addDays(ws,i));const t=today();
@@ -23,8 +15,6 @@ VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const days=[...Array(7
  <div class="grid g2"><div class="card"><h2>Hours studied each day</h2><p class="small mute" style="margin-top:0">Bar = studied (logged sittings, plus ticked study blocks with no sitting). Red line = planned.</p>${hbars(days.map((d,i)=>({l:fD(d),v:A[i],t:P[i],c:A[i]>=P[i]?'var(--ok)':'var(--ink)'})),max,fM)}</div>
  <div class="grid" style="align-content:start"><div class="card"><h2>By subject</h2>${Object.keys(bySub).length?hbars(Object.entries(bySub).map(([k,v])=>({l:subj(k)?.name||k,v,c:scol(k)})),Math.max(...Object.values(bySub)),fM):'<p class="mute">No sittings logged this week. Use the focus timer or "Log a sitting" to fill this in.</p>'}</div>
  <div class="card"><h2>Reflection</h2><div class="grid" style="gap:8px">${[['wins','What went well'],['hard','What got in the way'],['next','One change for next week']].map(([k,l])=>`<label class="f"><span>${l}</span><textarea data-ch="review" data-w="${ws}" data-f="${k}">${esc(R[k]||'')}</textarea></label>`).join('')}</div></div></div></div>`};
-
-function heatCells(){const t=today();const start=addDays(weekStart(t),-15*7);let o='';for(let i=0;i<16*7;i++){const d=addDays(start,i);if(d>t){o+='<i style="opacity:.25"></i>';continue}const a=actualStudy(d);const lv=a<=0?0:a<120?.25:a<300?.5:a<480?.75:1;o+=`<i title="${fD(d)}: ${fM(a)}" style="${lv?`background:color-mix(in srgb,var(--ok) ${lv*100}%,var(--bg2))`:''}"></i>`}return o}
 function studyStreak(){let n=0,d=addDays(today(),-1);if(actualStudy(today())>=plannedStudy(today())*.8)n++;for(let i=0;i<400;i++,d=addDays(d,-1)){const p=plannedStudy(d);if(p&&actualStudy(d)>=p*.8)n++;else break}return n}
 // ---------- To-dos ----------
 VIEWS.todo=()=>{const t=today();const open=S.misc.todos.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),dn=S.misc.todos.filter(x=>x.done);

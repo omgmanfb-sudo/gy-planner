@@ -1,7 +1,6 @@
 // ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets, $10k plan,
 // trading checklist & limits, patterns, driving lessons, GP bank, history, exam mode, calendar export =================
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-const spark=(vals,c,max)=>{if(!vals.length)return'';const W=120,H=32,mx=max||Math.max(...vals,1),st=W/Math.max(1,vals.length-1);const pts=vals.map((v,i)=>`${(i*st).toFixed(1)},${(H-2-(v/mx)*(H-4)).toFixed(1)}`).join(' ');return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${vals.length===1?`<circle cx="2" cy="${H/2}" r="3" fill="${c}"/>`:''}</svg>`};
 const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
 
 // ---------- 5. Will I finish? ----------
@@ -11,14 +10,7 @@ function projection(full){const q=queue();const need=q.reduce((x,i)=>x+i.est,0);
  let have=0,cum=0,finish=null,finishStem=null;for(let d=t,i=0;i<400;i++,d=addDays(d,1)){let pl=0;for(const b of dayBlocks(d))if(b.kind==='study'){const s=tmin(b.start),L=dur(b.start,b.end);pl+=d===t?Math.max(0,Math.min(L,s+L-nm)):L}
   const got=pl*rate;if(d<=end)have+=got;cum+=got;if(!finishStem&&cum>=needStem)finishStem=d;if(!finish&&cum>=need){finish=d;break}}
  return{need,needStem,have,rate,ft,end,finish,finishStem,items:q.length}}
-function projCard(){const P=projection(projMode==='full');const ok=P.finish&&P.finish<=P.end;const okS=P.finishStem&&P.finishStem<=P.end;
- return `<div class="card" style="border-color:${ok?'var(--ok)':'var(--warn)'}"><div class="row"><h2 style="margin:0;flex:1">Will I finish by ${fD(P.end)}?</h2><div class="seg"><button class="${projMode!=='full'?'on':''}" data-act="projMode" data-v="real">At my real pace</button><button class="${projMode==='full'?'on':''}" data-act="projMode" data-v="full">If I follow the plan</button></div></div>
- <div class="kpi ${ok?'okc':'warnc'}" style="margin-top:8px">${P.items?ok?'Yes, around '+fD(P.finish):okS?'STEM yes, Economics tight':'Not at this pace':'Nothing left'}</div>
- <div class="small">${fM(P.need)} of work left (${fM(P.needStem)} STEM). ${fM(Math.round(P.have))} of study ${projMode==='full'?'is planned':'likely'} before ${fD(P.end)}${projMode!=='full'?(P.ft!=null?` at your last 7 days' follow-through of <b>${Math.round(P.rate*100)}%</b>`:' (not enough history yet, so assuming 100%)'):''}.${P.finishStem?` STEM done around <b>${fD(P.finishStem)}</b>.`:''}${!ok&&P.items?` About <b>${fM(Math.max(0,Math.round(P.need-P.have)))}</b> short: add study blocks, cut TYS, or start Economics in term.`:''}</div>
- <div class="row" style="margin-top:10px"><button class="btn sm hi" data-act="fillRange" data-to="week">Fill study blocks for this week</button><button class="btn sm" data-act="fillRange" data-to="end">Fill until ${fD(P.end)}</button></div></div>`}
 let projMode='real';
-ACT.projMode=ds=>{projMode=ds.v;render()};
-ACT.fillRange=ds=>{const t=today();const to=ds.to==='week'?addDays(weekStart(t),6):(S.settings.holidayEnd||addDays(t,14));let n=0;for(let d=t,i=0;d<=to&&i<70;i++,d=addDays(d,1))n+=planDay(d);save('sched');toast(n?`Filled ${n} study blocks up to ${fD(to)}`:'Everything up to then is already filled')};
 
 // ---------- 6. Recap reminders ----------
 const RECAP_GAPS=[7,21,45,90];
@@ -29,14 +21,6 @@ function recapList(){const R=S.study.recap||(S.study.recap={});const t=today();c
   out.push({k,s,c,due,n:r.done.length,conf:c.conf||0})}
  if(dirty){S.study._u=Date.now();lsSet('study',S.study);push('study')}
  return out.sort((a,b)=>a.due.localeCompare(b.due)||(a.conf||9)-(b.conf||9))}
-function recapCard(){const L=recapList();const t=today();const due=L.filter(x=>x.due<=t),soon=L.filter(x=>x.due>t&&x.due<=addDays(t,7));
- if(!L.length)return'';
- return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Recap due</h2><span class="pill">${due.length} due · ${soon.length} this week</span></div><p class="small mute" style="margin-top:4px">Finished chapters come back after 1, 3, 6 and 13 weeks so they stick for promos and A Levels. A quick 20–30 min recap is enough.</p>
- <div class="list">${due.slice(0,8).map(x=>`<div class="row"><span class="dot" style="background:${x.s.color}"></span><div style="flex:1"><div class="b">${esc(sname(x.s.id))} Ch ${x.c.n} ${esc(x.c.title)}</div><div class="small mute">Recap ${x.n+1} · due ${x.due===t?'today':fD(x.due)}${x.conf?` · confidence ${x.conf}/5`:''}</div></div><button class="btn sm" data-act="recapDone" data-k="${x.k}">Done</button><button class="btn sm ghost" data-act="recapLog" data-k="${x.k}">Log</button></div>`).join('')||'<div class="mute small">Nothing due today.</div>'}${due.length>8?`<div class="small mute">+${due.length-8} more</div>`:''}</div>
- ${soon.length?`<div class="small mute" style="margin-top:8px">Coming up: ${soon.slice(0,6).map(x=>`${esc(sname(x.s.id))} Ch ${x.c.n} (${fD(x.due,{weekday:'short'})})`).join(', ')}</div>`:''}</div>`}
-ACT.recapDone=ds=>{const R=S.study.recap||(S.study.recap={});(R[ds.k]=R[ds.k]||{first:today(),done:[]}).done.push(today());save('study');toast('Recap logged. Next one is scheduled further out')};
-ACT.recapLog=ds=>{const[s,n]=ds.k.split(':');openLog({subj:s,ch:+n,kind:'recap'})};
-const _logSave=FORM.logSave;FORM.logSave=(o,f)=>{if(o.kind==='recap'){const R=S.study.recap||(S.study.recap={});const k=o.subj+':'+o.ch;if(R[k]&&!R[k].done.includes(o.date||today()))R[k].done.push(o.date||today())}const n=S.study.sessions.length;const r=_logSave(o,f);if(o.pr){let pr=null;try{pr=JSON.parse(o.pr)}catch(e){}const x=o.id?S.study.sessions.find(y=>y.id===o.id):S.study.sessions[n];if(x&&Array.isArray(pr)){x.pr=pr;S.study._u=Date.now();lsSet('study',S.study);push('study')}}return r};
 const _left=STUDY.left;STUDY.left=()=>`<div class="grid" style="margin-bottom:16px">${projCard()}${recapCard()}</div>`+_left();
 
 // ---------- 9. Pause reasons ----------
@@ -44,7 +28,6 @@ const PAUSE_R=['Phone','Tired','Food / drink','Toilet','Someone needed me','Lost
 const _tPause=ACT.tPause;ACT.tPause=ds=>{_tPause(ds);const T=S.logs.timer;if(!T||T.phase!=='focus')return;openModal(`<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">Optional. It helps your weekly review show what interrupts you most.</p><div class="seg">${PAUSE_R.map(r=>`<button data-act="pauseWhy" data-r="${r}">${r}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`)};
 ACT.pauseWhy=ds=>{const T=S.logs.timer;if(T){(T.pr=T.pr||[]).push(ds.r);save('logs',1)}closeModal()};
 const _fromTimer=fromTimer;fromTimer=T=>{const p=_fromTimer(T);if(T.pr&&T.pr.length)p.pr=T.pr.slice();return p};
-const _openLog=openLog;openLog=(p,fromT)=>{_openLog(p,fromT);const f=document.querySelector('#mbox form[data-form=logSave]');if(f&&p&&p.pr&&p.pr.length){const h=document.createElement('input');h.type='hidden';h.name='pr';h.value=JSON.stringify(p.pr);f.appendChild(h);const n=document.createElement('div');n.className='small mute';n.textContent='Pauses: '+p.pr.join(', ');f.insertBefore(n,f.querySelector('label.row'))}};
 function pauseStats(from,to){const c={};for(const x of S.study.sessions)if(x.date>=from&&x.date<=to)for(const r of x.pr||[])c[r]=(c[r]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1])}
 
 // ---------- 13. Patterns ----------
@@ -59,7 +42,6 @@ function patterns(){const t=today();const rows=[];for(let i=1;i<=60;i++){const d
  const pd=rows.filter(r=>r.planned>0);if(pd.length>=10){const by=[0,1,2,3,4,5,6].map(w=>{const x=pd.filter(r=>r.dow===w);return{w,v:x.length>=2?avg(x.map(r=>r.study/r.planned)):null}}).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);if(by.length>=3){const N=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];out.push(`You follow your plan best on <b>${N[by[0].w]}s</b> (${Math.round(by[0].v*100)}%) and least on <b>${N[by[by.length-1].w]}s</b> (${Math.round(by[by.length-1].v*100)}%).`)}}
  const rt=rows.filter(r=>r.rating&&r.planned>0);if(rt.length>=5){const good=rt.filter(r=>r.rating>=4),bad=rt.filter(r=>r.rating<=2);if(good.length>=2&&bad.length>=2)out.push(`Days you rated 4–5 had ${fM(Math.round(avg(good.map(r=>r.study))))} of study; days rated 1–2 had ${fM(Math.round(avg(bad.map(r=>r.study))))}.`)}
  return{out,n:has.length}}
-function patternsCard(){const P=patterns();return `<div class="card"><h2>Patterns</h2>${P.out.length?`<div class="list">${P.out.map(s=>`<div class="small">${s}</div>`).join('')}</div>`:`<p class="small mute" style="margin:0">Log sleep (or paste from Apple Health), rate your evening check-in and log sittings for about two weeks. Then this shows how sleep, bedtime and energy affect your study. ${P.n} usable days so far.</p>`}</div>`}
 const _review=VIEWS.review;VIEWS.review=()=>{const ws=reviewWeek||weekStart(today());const ps=pauseStats(ws,addDays(ws,6));const mx=Math.max(1,...ps.map(p=>p[1]));
  return _review()+`<div class="grid g2" style="margin-top:16px">${patternsCard()}<div class="card"><h2>What interrupted you</h2>${ps.length?hbars(ps.map(([l,v])=>({l,v,c:'var(--warn)'})),mx,v=>v+'×'):'<p class="small mute" style="margin:0">When you pause the focus timer, tap a reason. They add up here each week.</p>'}</div></div>`};
 const _sleepV=VIEWS.sleep;VIEWS.sleep=()=>_sleepV()+`<div style="margin-top:16px">${patternsCard()}</div>`;
@@ -117,29 +99,9 @@ const _gp=VIEWS.gp;VIEWS.gp=()=>{const B=(S.logs.gpBank||[]).slice().sort((a,b)=
 FORM.gpBankAdd=o=>{(S.logs.gpBank=S.logs.gpBank||[]).push({id:'gb'+uid(),date:today(),kind:o.kind,theme:o.theme,text:o.text,source:o.source||''});save('logs')};
 ACT.gpBankDel=ds=>{S.logs.gpBank=(S.logs.gpBank||[]).filter(x=>x.id!==ds.id);save('logs')};
 CHG.gpFilt=el=>{gpFilter=el.value;render()};CHG.gpFiltT=el=>{gpFilter=el.value;render()};
-
-// ---------- 7. Exam mode ----------
-function examCard(){const E=(S.settings.exams||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));const t=today();return `<div class="card"><h2>Exams</h2><p class="small mute" style="margin-top:0">Add promo and A Level papers. Within 4 weeks of an exam its subject gets steadily more time (each item’s “Why” says so); class tests on the School page count too. Exam mode also lifts chapters you rated 1–3 even when no exam is near.</p><label class="row"><input type="checkbox" data-ch="examMode" ${S.settings.examMode?'checked':''} style="width:auto;min-height:0"> Exam mode</label>
- <div class="list" style="margin-top:8px">${E.map(e=>`<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(sname(e.subj))} ${esc(e.paper||'')}</span><span class="num small">${fD(e.date)} · ${diffDays(t,e.date)>=0?diffDays(t,e.date)+' days':'done'}</span><button class="btn sm ghost danger" data-act="examDel" data-id="${e.id}" aria-label="Delete">✕</button></div>`).join('')||'<div class="small mute">No exams added.</div>'}</div>
- <form class="row" data-form="examAdd" style="margin-top:8px">${sel('subj',subjOpts(),S.study.subjects[0]?.id,'style="width:auto"')}<input name="paper" placeholder="Paper, e.g. P1" style="width:110px"><input type="date" name="date" required style="width:auto"><button class="btn sm">Add</button></form></div>`}
-FORM.examAdd=o=>{(S.settings.exams=S.settings.exams||[]).push({id:'x'+uid(),subj:o.subj,paper:o.paper||'',date:o.date});save('settings')};
-ACT.examDel=ds=>{S.settings.exams=(S.settings.exams||[]).filter(e=>e.id!==ds.id);save('settings')};
-CHG.examMode=el=>{S.settings.examMode=el.checked;save('settings')};
 const _queue=queue;queue=function(){const q=_queue();if(!S.settings.examMode)return q;const t=today();const near={};for(const e of S.settings.exams||[])if(e.date>=t){const d=diffDays(t,e.date);if(near[e.subj]==null||d<near[e.subj])near[e.subj]=d}
  const pri=s=>near[s]??9999;const weak=i=>(i.c&&i.c.conf>0&&i.c.conf<=3)?0:1;return q.sort((a,b)=>a.stage-b.stage||pri(a.subj)-pri(b.subj)||weak(a)-weak(b)||a.rank-b.rank)};
 const _today=VIEWS.today;VIEWS.today=()=>{const h=_today();const t=today();const E=(S.settings.exams||[]).filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);if(!E.length)return h;
  return h+`<div class="card" style="margin-top:16px"><h2>Next exams</h2><div class="list">${E.map(e=>`<div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1">${esc(sname(e.subj))} ${esc(e.paper)}</span><b class="num">${diffDays(t,e.date)} days</b></div>`).join('')}</div></div>`};
-
-// ---------- 4. Calendar export (.ics) ----------
-function icsText(days,studyOnly){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Orbit//Study planner//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Orbit'];const t=today();const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
- const dtm=(d,m)=>{let dd=d;while(m>=1440){m-=1440;dd=addDays(dd,1)}return dd.replace(/-/g,'')+'T'+pad(Math.floor(m/60))+pad(m%60)+'00'};
- const esc2=s=>String(s||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
- const ev=(uidv,d,start,end,sum,desc)=>{const s=tmin(start),e=s+Math.max(1,dur(start,end||start));L.push('BEGIN:VEVENT','UID:'+uidv+'@orbit','DTSTAMP:'+stamp,'DTSTART:'+dtm(d,s),'DTEND:'+dtm(d,e),'SUMMARY:'+esc2(sum));if(desc)L.push('DESCRIPTION:'+esc2(desc));L.push('END:VEVENT')};
- for(let i=0;i<days;i++){const d=addDays(t,i);const r=peekDay(d);
-  for(const b of dayBlocks(d)){if(b.kind==='sleep')continue;if(studyOnly&&b.kind!=='study'&&!b.ev)continue;const a=(r.assign||{})[b.id];ev(d+'-'+b.id,d,b.start,b.end,a?a.label:b.title,a?b.title:'')}
-  for(const e of dayEvents(d))if(e.start&&!(e.effect&&e.effect!=='none'))ev(d+'-'+e.id,d,e.start,e.end,e.title)}
- L.push('END:VCALENDAR');return L.join('\r\n')}
-function calCard(){return `<div class="card"><h2>Calendar export</h2><p class="small mute" style="margin-top:0">Download your next two weeks as a calendar file and open it to add to Apple Calendar, Google Calendar or Outlook. Export again after big changes, or connect Google below to keep a Google calendar updated automatically.</p><div class="row"><button class="btn sm hi" data-act="icsDl" data-o="all">All blocks and events</button><button class="btn sm" data-act="icsDl" data-o="study">Study blocks and events only</button></div></div>`}
-ACT.icsDl=ds=>{dl('orbit-'+today()+'.ics',icsText(14,ds.o==='study'),'text/calendar');toast('Calendar file downloaded')};
 
 const _settings=VIEWS.settings;VIEWS.settings=()=>_settings()+`<div class="grid g2" style="margin-top:16px"><div class="grid" style="align-content:start">${examCard()}${calCard()}</div><div class="grid" style="align-content:start">${historyCard()}</div></div>`;

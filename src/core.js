@@ -132,7 +132,6 @@ function missed(){
 // ---------- alerts ----------
 let actx=null;
 function chime(){if(!S.settings.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[660,880].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+i*.22);g.gain.exponentialRampToValueAtTime(.25,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.5);o.start(t+i*.22);o.stop(t+i*.22+.55)})}catch(e){}}
-function toast(msg,ms){const d=document.createElement('div');d.textContent=msg;$('#toast').appendChild(d);setTimeout(()=>d.remove(),ms||3500)}
 const alerted=new Set();let desk=null;
 async function notify(msg){toast(msg,8000);chime();if(STANDALONE&&'Notification'in window&&Notification.permission==='granted'){try{const r=await navigator.serviceWorker?.getRegistration();if(r)r.showNotification('Planner',{body:msg,icon:'icon-192.png'});else new Notification('Planner',{body:msg})}catch(e){}}try{if(desk?.notification&&await desk.permissions.state('notifications')==='granted')await desk.notification.show({body:msg})}catch(e){}}
 function checkAlerts(){
