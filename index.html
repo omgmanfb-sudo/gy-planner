@@ -2755,7 +2755,7 @@ function backupObj() {
     app: 'gy-planner',
     schemaVersion: SCHEMA_VERSION,
     version: SCHEMA_VERSION,
-    appVersion: '31',
+    appVersion: '1',
     exported: new Date().toISOString(),
     data: Object.fromEntries(SECS.map(k => [k, S[k]])),
   };
@@ -7636,7 +7636,7 @@ MOUNT.settings = async () => {
     const u = await PlannerSB.user();
     const D = PlannerSB.diag;
     sbs.innerHTML = u
-      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 31 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
+      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 1 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
           pendingSecs().length
             ? `<br>Waiting to upload: ${esc(
                 pendingSecs()
