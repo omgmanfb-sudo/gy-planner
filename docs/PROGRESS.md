@@ -8,6 +8,9 @@ Concise log of stages, decisions, tests and deployments. Newest first.
 - `src/data/personal.js` (personal seed) is never committed; if present, the build also makes `dist-claude/index.html`.
 - Code rules (folders, one job per file, 300-line limit) are in `CLAUDE.md`.
 
+## v31 (20 Dec 2026): Free study can be picked in the focus timer
+- The focus timer's item list snapped back to the first chapter when "Free study (no chapter)" was picked, because the page used `||`, which treats the empty choice as "nothing chosen". It now uses `??`, like Start already did. Test added (53 tests).
+
 ## v30 (10 Dec 2026): Delete chapter fixed
 Revision › Chapters › Delete chapter did nothing since v26, because the School page's "remove change" action had the same name (`ACT.chDel`) and replaced it. The School action is now `ACT.termChangeDel`. New test checks each action does only its own job. Tests: 52 passed.
 

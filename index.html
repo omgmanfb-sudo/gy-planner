@@ -2755,7 +2755,7 @@ function backupObj() {
     app: 'gy-planner',
     schemaVersion: SCHEMA_VERSION,
     version: SCHEMA_VERSION,
-    appVersion: '30',
+    appVersion: '31',
     exported: new Date().toISOString(),
     data: Object.fromEntries(SECS.map(k => [k, S[k]])),
   };
@@ -6500,7 +6500,8 @@ VIEWS.focus = () => {
   const d = today();
   const ss = S.study.sessions.filter(x => x.date === d);
   const q = queue();
-  const key = T?.key || tabs.focusKey || (q[0] && q[0].key) || '';
+  // ?? not ||: '' means Free study, so it must not fall back to the first item.
+  const key = T ? T.key || '' : tabs.focusKey ?? (q[0] && q[0].key) ?? '';
   const mode = T?.mode || tabs.focusMode || 'p50';
   const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
   return (
@@ -7635,7 +7636,7 @@ MOUNT.settings = async () => {
     const u = await PlannerSB.user();
     const D = PlannerSB.diag;
     sbs.innerHTML = u
-      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 30 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
+      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 31 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
           pendingSecs().length
             ? `<br>Waiting to upload: ${esc(
                 pendingSecs()

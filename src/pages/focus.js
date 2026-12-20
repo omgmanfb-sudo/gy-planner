@@ -12,7 +12,8 @@ VIEWS.focus = () => {
   const d = today();
   const ss = S.study.sessions.filter(x => x.date === d);
   const q = queue();
-  const key = T?.key || tabs.focusKey || (q[0] && q[0].key) || '';
+  // ?? not ||: '' means Free study, so it must not fall back to the first item.
+  const key = T ? T.key || '' : tabs.focusKey ?? (q[0] && q[0].key) ?? '';
   const mode = T?.mode || tabs.focusMode || 'p50';
   const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
   return (
