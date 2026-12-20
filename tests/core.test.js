@@ -108,3 +108,16 @@ test('pages render without errors', async () => {
   eq(a.errors, [], 'no page errors');
   await a.close();
 });
+
+test('focus: Free study stays selected and starts a free study timer', async () => {
+  const a = await boot({ data: fixture() });
+  await a.page.evaluate(() => location.hash = 'focus'); await a.page.waitForTimeout(80);
+  const sel = '#main select[data-ch=fset]';
+  assert((await a.page.inputValue(sel)) !== '', 'first chapter is chosen by default');
+  await a.page.selectOption(sel, ''); await a.page.waitForTimeout(80);
+  eq(await a.page.inputValue(sel), '', 'Free study stays selected after re-render');
+  await a.page.click('#main [data-act=tStart]'); await a.page.waitForTimeout(80);
+  eq(await a.ev(`[S.logs.timer.key, S.logs.timer.label]`), ['', 'Free study']);
+  eq(a.errors, [], 'no page errors');
+  await a.close();
+});
