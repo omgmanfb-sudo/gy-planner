@@ -8,6 +8,9 @@ Concise log of stages, decisions, tests and deployments. Newest first.
 - `src/data/personal.js` (personal seed) is never committed; if present, the build also makes `dist-claude/index.html`.
 - Code rules (folders, one job per file, 300-line limit) are in `CLAUDE.md`.
 
+## v1 (20 Dec 2026): version renamed
+The app is now called v1 (same code as v31). From here, updates are v1.1, v1.2 and so on, and a fix to an update gets a third number (v1.1.1). The headings below keep the old numbers.
+
 ## v31 (20 Dec 2026): Free study can be picked in the focus timer
 - The focus timer's item list snapped back to the first chapter when "Free study (no chapter)" was picked, because the page used `||`, which treats the empty choice as "nothing chosen". It now uses `??`, like Start already did. Test added (53 tests).
 

@@ -1,7 +1,7 @@
 # Releasing, migrating and rolling back
 
 ## Release
-1. Edit `src/`, bump `src/VERSION`.
+1. Edit `src/`, bump `src/VERSION` (naming rules in `CLAUDE.md`: v1.1 for an update, v1.1.1 for a fix to it).
 2. `bash build.sh` then `node tests/run.js` (all must pass).
 3. Commit and push to `main`. GitHub Pages deploys automatically; confirm the "pages build and deployment" run shows success (`gh api repos/<owner>/gy-planner/actions/runs?per_page=1`).
 4. Devices pick up the new version on next open (the page is network-first; the service worker cache is versioned and old caches are deleted).

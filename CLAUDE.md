@@ -16,7 +16,7 @@ Keep this app organised so a beginner can read it.
 ## Build and test
 - `bash build.sh` joins the files in `src/` into `index.html` and `sw.js` at the repo root. The file list in `build.sh` is in load order, and **order matters**: a file can only use, while the page is loading, things defined in files above it. When you add a file, add it to that list.
 - `node tests/run.js` runs every test (Playwright, headless Chromium). All must pass before a commit. `node tests/run.js <word>` runs only matching tests.
-- Bump `src/VERSION` for each release. `docs/RELEASE.md` has the release and rollback steps; `docs/PROGRESS.md` is the development record.
+- Bump `src/VERSION` for each release. Version names (gy's rule, from 20 Dec 2026): the app is **v1**. A new update or a standalone fix adds to the second number (v1.1, v1.2). A fix or tweak to an earlier update adds a third number under it (v1.1.1 fixes v1.1). Only a significant update to the app moves to the next whole number (v2, v3 and so on). Earlier releases were numbered v1 to v31; v31 became v1. `docs/RELEASE.md` has the release and rollback steps; `docs/PROGRESS.md` is the development record.
 
 ## Good to know
 - All files are joined inside one `{ ... }` block (build.sh adds it), so names are shared between files without being global.
