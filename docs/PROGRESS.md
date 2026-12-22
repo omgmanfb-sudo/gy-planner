@@ -86,3 +86,9 @@ v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 5
 - Once the real timetable is in, check a full school week's free-time numbers and adjust the term template (e.g. travel, CCA).
 - If exam weeks feel crowded, add a per-day study cap for exam days.
 - Real-device Safari test pass after the first week of term.
+
+## v1.1: iPhone widget (22 Dec 2026)
+- Orbit is a web app, and iOS does not let web apps make widgets. The widget is a script for the free Scriptable app, so it needs no Claude and no app store release. Settings › iPhone widget copies it with the project address filled in.
+- It signs in to the same Supabase account and only reads. `build.sh` builds it from the app's own `src/logic/` day-planning files plus `src/widget/`, so the app and widget cannot disagree about a day.
+- The palettes moved from `theme.js` to `palettes.js` so the widget can use your chosen colours. No behaviour change.
+- Tests run the copied script in a stand-in for Scriptable (`tests/scriptable-mock.js`). Not verified on a real iPhone: layout and iOS refresh timing (steps in INTEGRATIONS.md).

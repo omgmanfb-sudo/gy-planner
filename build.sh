@@ -13,11 +13,13 @@ FILES="
   data/store.js
   data/sync.js
   data/push-source.js
+  data/widget-source.js
   logic/study.js
   logic/day-plan.js
   logic/alerts.js
   logic/trading.js
   logic/money.js
+  logic/palettes.js
   logic/theme.js
   logic/projection.js
   logic/recap.js
@@ -54,6 +56,7 @@ FILES="
   components/calendar-card.js
   components/push-card.js
   components/google-card.js
+  components/widget-card.js
   components/push-back.js
   components/replan.js
   components/week-card.js
@@ -99,6 +102,24 @@ FILES="
 # Turn the server code in src/push/ into strings the Settings page can show and copy.
 node -e 'const fs=require("fs"),r=f=>fs.readFileSync("src/push/"+f,"utf8");fs.writeFileSync("src/data/push-source.js","// Built by build.sh from src/push/. Do not edit.\nconst PUSH_SQL="+JSON.stringify(r("setup.sql"))+";\nconst PUSH_TS="+JSON.stringify(r("orbit-push.ts"))+";\nconst GOOGLE_SQL="+JSON.stringify(r("google.sql"))+";\nconst GOOGLE_TS="+JSON.stringify(r("orbit-google.ts"))+";\n")'
 cp src/push/*.ts src/push/*.sql push/ # keep the published copies identical to the source
+
+# The iPhone widget: one script for the Scriptable app, made of the app's own day-planning files (so both always agree)
+# plus the files in src/widget/. ORDER MATTERS here too. The Settings page shows a button that copies it.
+WIDGET_FILES="
+  logic/helpers.js
+  logic/study.js
+  logic/day-plan.js
+  logic/palettes.js
+  logic/term.js
+  widget/connect.js
+  widget/agenda.js
+  widget/draw.js
+  widget/start.js
+"
+WIDGET_JS=$(mktemp)
+{ cat src/widget/header.js; echo "{"; for f in $WIDGET_FILES; do cat "src/$f"; echo; done; echo "}"; } > "$WIDGET_JS"
+node -e 'const fs=require("fs"),t=fs.readFileSync(process.argv[1],"utf8");new (Object.getPrototypeOf(async()=>{}).constructor)(t);fs.writeFileSync("src/data/widget-source.js","// Built by build.sh from src/widget/. Do not edit.\nconst WIDGET_JS="+JSON.stringify(t)+";\n")' "$WIDGET_JS"
+rm "$WIDGET_JS"
 
 # All app files joined inside one { } block, so they share names without making them global.
 app_js(){ echo "{"; for f in $FILES; do sed "s/__APP_VERSION__/$V/g" "src/$f"; echo; done; echo "}"; }

@@ -8,6 +8,7 @@ Keep this app organised so a beginner can read it.
 - **Shared pieces go in `src/components/`.** Anything drawn on more than one page: menus, dialogs, cards, charts, icons.
 - **Saving and loading goes in `src/data/`.** Storage on the device, sync, backups, history, imports and anything sent to another service.
 - `src/logic/` holds the rules and calculations that are not a screen and not saving (dates, the planner, the study queue, term dates).
+- `src/widget/` holds the iPhone widget, a script for the Scriptable app. `build.sh` joins it with the app's own day-planning files from `src/logic/`, so those files must not touch the page while loading.
 - `src/app/` holds the app's frame: drawing the current page, connecting clicks to actions, and start-up.
 - **One job per file.** The first line of every file says what its job is. If you can't describe a file's job in one sentence, split it.
 - **No file over 300 lines.** Split by job before a file gets there.
