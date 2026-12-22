@@ -249,6 +249,13 @@ VIEWS.settings = () =>
   };
 }
 {
+  const _settings4 = VIEWS.settings;
+  VIEWS.settings = () => {
+    const h = _settings4();
+    return STANDALONE ? h + `<div style="margin-top:16px">${widgetCard()}</div>` : h;
+  };
+}
+{
   const _st = VIEWS.settings;
   VIEWS.settings = () => {
     const u = storageUse();
