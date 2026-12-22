@@ -3,7 +3,8 @@
 // The widget script with your project address, public key and email filled in, so only the password is typed on the phone.
 function widgetCode() {
   const c = PlannerSB.cfg();
-  const conf = { url: c.url, key: c.key, email: PlannerSB.diag.user || '' };
+  const app = new URL('./', location.href).href;
+  const conf = { url: c.url, key: c.key, email: PlannerSB.diag.user || '', app };
   return WIDGET_JS.replace("'__ORBIT_CONF__'", () => JSON.stringify(conf));
 }
 function widgetCard() {
@@ -16,8 +17,9 @@ function widgetCard() {
  <li>On your iPhone, install Scriptable. Then copy the widget: <button class="btn sm hi" data-act="widgetCopy">Copy widget code</button></li>
  <li>In Scriptable, tap <b>+</b>, paste, and tap the title at the top to name it <b>Orbit</b>. Tap the play button and sign in with your Orbit email and password.</li>
  <li>Hold your Home Screen, then <b>Edit → Add Widget → Scriptable</b>, and pick a size. Hold the new widget, tap <b>Edit Widget</b>, and choose <b>Orbit</b> as the script.</li>
- <li>For the Lock Screen, hold it, then <b>Customise → Lock Screen → Add Widgets → Scriptable</b>, and choose the same script.</li></ol>
- <p class="small mute">iOS decides when widgets update, usually every 15 to 60 minutes. Tap the widget to update it straight away. It only reads your plan, so tick blocks off in Orbit. Signing out of sync in Orbit signs the widget out too, within an hour.</p>`
+ <li>For the Lock Screen, hold it, then <b>Customise → Lock Screen → Add Widgets → Scriptable</b>, and choose the same script.</li>
+ <li>Tapping the widget opens Orbit in your browser, because iPhones don't let widgets open Home Screen web apps. The browser keeps its own copy of Orbit, so set up sync and sign in there once, before you change anything in it. To try opening the Home Screen app instead, type <code>app</code> under <b>Edit Widget → Parameter</b>. It only works on some iOS versions; clear it if a tap does nothing.</li></ol>
+ <p class="small mute">iOS decides when widgets update, usually every 15 to 60 minutes. To update it straight away, run the script in Scriptable. It only reads your plan, so tick blocks off in Orbit. Signing out of sync in Orbit signs the widget out too, within an hour.</p>`
      : `<p class="small">Set up <b>Sync between devices</b> above first. The widget gets your plan from there.</p>`
  }</div>`;
 }

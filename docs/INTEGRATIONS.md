@@ -32,7 +32,8 @@ These need your Supabase project, Google account and iPhone, so they have **not*
 **iPhone widget**
 1. On iPhone, open Orbit › Settings › iPhone widget and follow the four steps. Expected: after signing in, Scriptable shows today's plan.
 2. Compare the widget with Orbit's Today page: same current block, same next blocks.
-3. After an Orbit release that changes the widget or how days are planned, copy the code again and paste it over the old script. The first lines of the script show its version.
+3. Tap the widget. Expected: Orbit opens in the browser (its copy there is separate from the Home Screen app, so sign in to sync once). With `app` as the widget's Parameter it tries `webapp://`, which opens the Home Screen app on some iOS versions and does nothing or shows an error on others.
+4. After an Orbit release that changes the widget or how days are planned, copy the code again and paste it over the old script. The first lines of the script show its version.
 
 ## Known behaviour to be aware of
 - "Combine both" on a sync conflict keeps every record from both devices, so an item deleted on one device while the other was offline comes back. Delete it again after combining.

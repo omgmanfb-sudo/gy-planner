@@ -138,9 +138,15 @@ const SIZES = {
     t.centerAlignText();
   },
 };
-function newWidget(size) {
+// Where a tap goes. iOS opens a normal link in the browser, never in the Home Screen app. Typing "app" as the widget's
+// Parameter tries webapp://, an undocumented link type that opens the Home Screen app on some iOS versions only.
+const orbitLink = () =>
+  /^\s*app\s*$/i.test(args.widgetParameter || '')
+    ? CONF.app.replace(/^https?:/, 'webapp:')
+    : CONF.app;
+function newWidget(size, url) {
   const w = new ListWidget();
-  w.url = URLScheme.forRunningScript(); // a tap opens the whole day and updates it
+  w.url = url;
   if (size.startsWith('accessory')) return w;
   const bg = (TINTS[S.settings ? ui().tint : ''] || TINTS.neutral).bg;
   w.setPadding(12, 12, 12, 12);
@@ -149,8 +155,9 @@ function newWidget(size) {
     : Color.dynamic(new Color(bg[0]), new Color(bg[1]));
   return w;
 }
+// A message needs you to act in Scriptable (sign in, see the error), so a tap runs the script there.
 function messageWidget(size, title, body) {
-  const w = newWidget(size);
+  const w = newWidget(size, URLScheme.forRunningScript());
   text(w, title, Font.boldSystemFont(14), null, 2);
   if (size !== 'accessoryInline' && size !== 'accessoryCircular')
     text(w, body, Font.systemFont(12), null, 4);
@@ -158,7 +165,7 @@ function messageWidget(size, title, body) {
 }
 function planWidget(size, st) {
   const a = agenda();
-  const w = newWidget(size);
+  const w = newWidget(size, orbitLink());
   (SIZES[size] || SIZES.large)(w, a, st);
   // Ask iOS to redraw when the current block changes, or in 30 minutes. iOS decides the exact moment.
   const turn = a.now ? Math.min(a.now.end, a.next[0]?.at ?? Infinity) : (a.next[0]?.at ?? Infinity);
