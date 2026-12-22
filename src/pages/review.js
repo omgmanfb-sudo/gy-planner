@@ -45,7 +45,7 @@ VIEWS.review = () => {
  <div class="grid" style="align-content:start"><div class="card"><h2>By subject</h2>${
    Object.keys(bySub).length
      ? hbars(
-         Object.entries(bySub).map(([k, v]) => ({ l: subj(k)?.name || k, v, c: scol(k) })),
+         Object.entries(bySub).map(([k, v]) => ({ l: subj(k)?.name || k || 'Free study', v, c: scol(k) })),
          Math.max(...Object.values(bySub)),
          fM,
        )

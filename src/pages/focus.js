@@ -27,7 +27,7 @@ VIEWS.focus = () => {
      : `<div class="grid" style="gap:10px;max-width:460px;margin:0 auto;text-align:left">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="row">${PRESETS.map(p => `<button class="btn sm ${p[0] === mode ? 'pri' : ''}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn hi" data-act="tStart" style="justify-content:center">Start</button></div>`
  }</div>
  <div class="card" style="align-self:start"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
- <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sname(x.subj))} ${x.ch ? 'Ch ' + x.ch : '(removed chapter)'} ${KL[x.kind] || ''}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`
+ <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`
   );
 };
 let tickH = null;
@@ -119,10 +119,11 @@ function fromTimer(T) {
       return pad(d.getHours()) + ':' + pad(d.getMinutes());
     })();
   const segs = T.phase === 'focus' ? timerSegs(T) : [];
+  // No item picked means Free study: no subject, no chapter.
   const r = {
-    subj: s || S.study.subjects[0].id,
-    ch: n || 1,
-    kind: k || 'recap',
+    subj: s || '',
+    ch: n ? +n : null,
+    kind: k || 'free',
     start: st,
     end,
     from: c && k && c[k]?.d ? c[k].d + 1 : '',

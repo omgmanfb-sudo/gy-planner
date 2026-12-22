@@ -121,3 +121,33 @@ test('focus: Free study stays selected and starts a free study timer', async () 
   eq(a.errors, [], 'no page errors');
   await a.close();
 });
+
+test('focus: a Free study sitting logs as Free study with no subject or chapter', async () => {
+  const a = await boot({ data: fixture() });
+  await a.page.evaluate(() => location.hash = 'focus'); await a.page.waitForTimeout(80);
+  await a.page.selectOption('#main select[data-ch=fset]', ''); await a.page.waitForTimeout(80);
+  await a.page.click('#main [data-act=tStart]');
+  await a.page.clock.fastForward(20 * 60 * 1000);
+  await a.page.click('#main [data-act=tStop]'); await a.page.waitForTimeout(80);
+  const f = '#mbox form[data-form=logSave]';
+  eq([await a.page.inputValue(f + ' [name=subj]'), await a.page.inputValue(f + ' [name=ch]'), await a.page.inputValue(f + ' [name=kind]')], ['', '', 'free']);
+  await a.page.click(f + ' button.pri'); await a.page.waitForTimeout(80);
+  const x = await a.ev(`S.study.sessions.at(-1)`);
+  eq([x.subj, x.ch, x.kind], ['', null, 'free']);
+  const txt = await a.page.textContent('#main');
+  assert(/Free study/.test(txt) && !/removed chapter/.test(txt), 'today list says Free study');
+  eq(a.errors, [], 'no page errors');
+  await a.close();
+});
+
+test('insights: TYS and Free study time show in Your pace', async () => {
+  const a = await boot({ data: fixture() });
+  const sid = await a.ev(`S.study.subjects[0].id`);
+  await a.ev(`S.study.sessions.push({id:'t1',date:'2026-12-06',subj:'${sid}',ch:1,kind:'tys',start:'09:00',end:'10:30',from:null,to:null,note:''},{id:'f1',date:'2026-12-06',subj:'',ch:null,kind:'free',start:'11:00',end:'11:45',from:null,to:null,note:''});location.hash='#study';tabs.study='time';render()`);
+  await a.page.waitForTimeout(80);
+  const rows = await a.page.$$eval('#main table:not(.stack) tbody tr', t => t.map(r => r.textContent));
+  assert(rows.some(r => /TYS/.test(r) && /1h 30m/.test(r)), 'TYS row with its time: ' + rows.join(' | '));
+  assert(rows.some(r => /Free study/.test(r) && /45m/.test(r)), 'Free study row with its time');
+  eq(a.errors, [], 'no page errors');
+  await a.close();
+});
