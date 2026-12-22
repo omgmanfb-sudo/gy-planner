@@ -26,6 +26,7 @@ const KL = {
   tys: 'TYS',
   paper: 'promo paper',
   recap: 'recap',
+  free: 'Free study',
 };
 const UNIT = { lec: 'pages', ws: 'questions', tys: 'questions' };
 
@@ -34,6 +35,11 @@ const subj = id => S.study.subjects.find(s => s.id === id);
 const chap = (sid, n) => subj(sid)?.chapters.find(c => c.n == n);
 const scol = id => subj(id)?.color || 'var(--other)';
 const sname = id => (subj(id)?.name || id || '').replace(/^H[12] /, '');
+// What a logged sitting was, e.g. "Chemistry Ch 2 lectures" or "Free study".
+const sitWhat = x =>
+  [sname(x.subj), x.ch ? 'Ch ' + x.ch : x.kind === 'free' ? '' : '(removed chapter)', KL[x.kind] || x.kind]
+    .filter(Boolean)
+    .join(' ');
 // Focused minutes of a sitting: pauses taken out when known
 const sitMins = x => {
   const sp = dur(x.start, x.end);
@@ -57,7 +63,7 @@ function pace(sid, kind) {
   return u > 0 ? { v: m / u, n: false } : { v: kind === 'lec' ? 7 : 8, n: false };
 }
 function estimate(sid, c, kind) {
-  if (kind === 'tys') return 120;
+  if (kind === 'tys' && !(c.tys && c.tys.t > 0 && pace(sid, 'tys').n)) return 120;
   const p = c[kind];
   if (p && p.t > 0) {
     return Math.max(15, Math.round((p.t - (p.d || 0)) * pace(sid, kind).v));

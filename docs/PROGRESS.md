@@ -96,3 +96,8 @@ v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 5
 ### v1.1.1: a tap on the widget opens Orbit (22 Dec 2026)
 - iOS sends every https link from a widget to the browser and has no supported way to open a Home Screen web app. The undocumented `webapp://` link works on some versions only (public reports from 2025 and 2026 conflict), so it is off unless the widget's Parameter is `app`. Not verified on a real iPhone.
 - While the widget needs a sign-in or shows an error, a tap still runs the script in Scriptable.
+
+## v1.2 (22 Dec 2026): Free study sittings and TYS time in Insights
+- Stopping a Free study timer opened "Log a sitting" on the first subject and chapter, with no way to log it as free study. The log window now has "No subject", "No chapter" and a "Free study" type, and a Free study timer fills them in. Sittings with no chapter read "Free study" instead of "(removed chapter)".
+- Insights › Your pace now has TYS rows (pace per question when question ranges are logged, otherwise average time a sitting) and a Free study row. TYS estimates in the queue use your TYS pace once a chapter's TYS total and ranges are logged; otherwise they stay at 2 h.
+- Weekly review labels time with no subject as Free study. 3 new tests (62 in all).

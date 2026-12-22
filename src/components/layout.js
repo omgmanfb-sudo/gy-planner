@@ -28,8 +28,9 @@ const stSel = (s, c, k) =>
     `data-ch="chStat" data-s="${s.id}" data-n="${c.n}" data-k="${k}" style="min-height:36px;padding:5px 8px;font-size:14px;${c[k].s === 'done' ? 'color:var(--ok)' : c[k].s === 'prog' ? 'color:var(--warn)' : c[k].s === 'check' ? 'color:var(--bad)' : ''}"`,
   );
 const chOpts = (s, n) =>
-  subj(s)
-    .chapters.map(
+  `<option value="" ${n ? '' : 'selected'}>No chapter</option>` +
+  (subj(s)?.chapters || [])
+    .map(
       c =>
         `<option value="${c.n}" ${c.n == n ? 'selected' : ''}>Ch ${c.n} ${esc(c.title)}</option>`,
     )

@@ -2,11 +2,12 @@
 
 function openLog(p, fromT) {
   p = p || {};
-  const s = subj(p.subj) ? p.subj : S.study.subjects[0].id;
+  // A free study sitting may have no subject and no chapter; a new log starts on the first subject.
+  const s = subj(p.subj) || p.subj === '' ? p.subj : S.study.subjects[0].id;
   const k = p.kind || 'lec';
-  const c = chap(s, p.ch || 1);
+  const c = p.ch === undefined ? chap(s, 1) : chap(s, p.ch);
   openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}">
- <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts(), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch)}</select></label><label class="f"><span>Type</span>${sel(
+ <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts([['', 'No subject']]), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch === undefined ? 1 : p.ch)}</select></label><label class="f"><span>Type</span>${sel(
    'kind',
    [
      ['lec', 'Lectures'],
@@ -14,6 +15,7 @@ function openLog(p, fromT) {
      ['tys', 'TYS'],
      ['recap', 'Recap / revision'],
      ['paper', 'Promo paper'],
+     ['free', 'Free study'],
    ],
    k,
  )}</label></div>
@@ -30,7 +32,7 @@ ACT.logDel = ds => {
 };
 CHG.logSubj = el => {
   const c = $('#logCh');
-  if (c) c.innerHTML = chOpts(el.value, 1);
+  if (c) c.innerHTML = chOpts(el.value, el.value ? 1 : null);
 };
 FORM.logSave = o => {
   const k = o.kind;
@@ -38,7 +40,7 @@ FORM.logSave = o => {
     id: o.id || 's' + uid(),
     date: o.date,
     subj: o.subj,
-    ch: +o.ch,
+    ch: o.ch ? +o.ch : null,
     kind: k,
     start: o.start,
     end: o.end,
@@ -56,7 +58,7 @@ FORM.logSave = o => {
   const i = S.study.sessions.findIndex(s => s.id === x.id);
   if (i >= 0) S.study.sessions[i] = x;
   else S.study.sessions.push(x);
-  const c = chap(x.subj, x.ch);
+  const c = x.ch ? chap(x.subj, x.ch) : null;
   if (c && c[k]) {
     const p = c[k];
     if (num(o.total)) p.t = num(o.total);

@@ -6,18 +6,17 @@ STUDY.time = () => {
     .sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
   const rows = [];
   for (const s of S.study.subjects)
-    for (const k of ['lec', 'ws']) {
+    for (const k of ['lec', 'ws', 'tys']) {
       const xs = S.study.sessions.filter(x => x.subj === s.id && x.kind === k);
       if (!xs.length) continue;
-      const p = pace(s.id, k);
-      rows.push(
-        `<tr><td><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</td><td>${KL[k]}</td><td class="r num">${xs.length}</td><td class="r num">${fM(xs.reduce((a, x) => a + sitMins(x), 0))}</td><td class="r num b">${p.v.toFixed(1)} min/${k === 'lec' ? 'page' : 'question'}</td></tr>`,
-      );
+      rows.push(timeRow(s.name, s.color, KL[k], xs, sitPace(s.id, k, xs)));
     }
+  const fr = S.study.sessions.filter(x => x.kind === 'free');
+  if (fr.length) rows.push(timeRow('Free study', 'var(--other)', '', fr, perSitting(fr)));
   return `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><div class="row"><h2 style="margin:0">Your pace</h2><span class="sp"></span><button class="btn sm hi" data-act="logNew">+ Log a sitting</button></div>
  <div class="scroll"><table><thead><tr><th>Subject</th><th>Type</th><th class="r">Sittings</th><th class="r">Time</th><th class="r">Pace</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="5" class="mute">No sittings yet.</td></tr>'}</tbody></table></div>
  <p class="small mute">Estimates in your queue use these paces, per subject. Subjects with no sittings use your overall pace.</p></div>
- <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x => `<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sname(x.subj))} ${x.ch ? 'Ch ' + x.ch : '(removed chapter)'} ${KL[x.kind] || x.kind}${x.note ? `<div class="small mute">${esc(x.note)}</div>` : ''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${x.active != null && sitMins(x) < dur(x.start, x.end) ? `<b>${fM(sitMins(x))}</b> focused <span class="mute">of ${fM(dur(x.start, x.end))}</span>` : fM(dur(x.start, x.end))}${segBar(x)}</td><td class="num">${x.from != null && x.to != null ? (x.kind === 'lec' ? 'p. ' : 'Q') + x.from + '–' + x.to : ''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
+ <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x => `<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sitWhat(x))}${x.note ? `<div class="small mute">${esc(x.note)}</div>` : ''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${x.active != null && sitMins(x) < dur(x.start, x.end) ? `<b>${fM(sitMins(x))}</b> focused <span class="mute">of ${fM(dur(x.start, x.end))}</span>` : fM(dur(x.start, x.end))}${segBar(x)}</td><td class="num">${x.from != null && x.to != null ? (x.kind === 'lec' ? 'p. ' : 'Q') + x.from + '–' + x.to : ''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
  <div class="card" style="align-self:start"><h2>Will it fit?</h2><p class="small mute" style="margin-top:0">Pick a task and a block length.</p>
  <div class="grid" style="gap:8px">${sel(
    'fitKey',
@@ -32,6 +31,15 @@ STUDY.time = () => {
    return `<div class="kpi" style="margin-top:12px">${i.est <= L ? '<span class="okc">Fits</span>' : '<span class="badc">Needs ' + fM(i.est - L) + ' more</span>'}</div><div class="small mute">Estimated ${fM(i.est)} for ${esc(i.label)}</div>`;
  })()}</div></div>`;
 };
+// One row of the "Your pace" table.
+const timeRow = (name, col, type, xs, pc) =>
+  `<tr><td><span class="dot" style="background:${col}"></span> ${esc(name)}</td><td>${type}</td><td class="r num">${xs.length}</td><td class="r num">${fM(xs.reduce((a, x) => a + sitMins(x), 0))}</td><td class="r num b">${pc}</td></tr>`;
+const perSitting = xs => fM(Math.round(xs.reduce((a, x) => a + sitMins(x), 0) / xs.length)) + ' a sitting';
+// Pace per page or question when page/question ranges were logged; for TYS without ranges, the average sitting.
+function sitPace(sid, k, xs) {
+  if (k === 'tys' && !xs.some(x => x.from != null && x.to >= x.from)) return perSitting(xs);
+  return pace(sid, k).v.toFixed(1) + ' min/' + (k === 'lec' ? 'page' : 'question');
+}
 ACT.logNew = () => openLog({});
 ACT.sesEdit = ds => openLog(S.study.sessions.find(x => x.id === ds.id));
 CHG.fit = el => {
