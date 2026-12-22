@@ -133,6 +133,20 @@ test('widget: signing out of Orbit signs the widget out and removes its copy', a
   await a.close();
 });
 
+test('widget: a tap opens Orbit, or Scriptable when you need to act there', async () => {
+  const a = await open('2026-12-07T09:00:00');
+  const app = await a.ev(`new URL('./',location.href).href`);
+  eq((await a.go({ size: 'medium' })).tap, 'scriptable:///run/Orbit', 'not signed in: sign in first');
+  await a.signIn();
+  for (const size of ['small', 'medium', 'large', 'accessoryRectangular', 'accessoryInline', 'accessoryCircular'])
+    eq((await a.go({ size })).tap, app, size + ' opens Orbit');
+  const live = `widgetCode().replace(JSON.stringify(new URL('./',location.href).href),'"https://example.github.io/planner/"')`;
+  const tap = param => a.page.evaluate(([c, p]) => window.runWidget(window.__orbitEval(c), { ...window.phone, cloud: window.answer, param: p }).then(r => r.tap), [live, param]);
+  eq(await tap(null), 'https://example.github.io/planner/');
+  eq(await tap(' App '), 'webapp://example.github.io/planner/', 'Parameter "app" tries the Home Screen app');
+  await a.close();
+});
+
 test('widget: Settings card needs sync first, and the published app holds no address or key', async () => {
   let a = await boot({ data: fixture() });
   await a.ev(`location.hash='settings';render()`);

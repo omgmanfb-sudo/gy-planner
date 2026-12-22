@@ -1,7 +1,7 @@
 // Signs the widget in to your own Supabase project and downloads your plan (read only), keeping a copy for when you're offline.
 
 const S = {}; // the same shape the app uses, so the app's day-planning code works here unchanged
-const CONF = '__ORBIT_CONF__'; // Orbit fills in your project address, public key and email when you copy the code
+const CONF = '__ORBIT_CONF__'; // Orbit fills in its own address and your project address, public key and email when you copy the code
 const SESSION = 'orbit-widget-session';
 const NEEDED = ['settings', 'study', 'sched'];
 

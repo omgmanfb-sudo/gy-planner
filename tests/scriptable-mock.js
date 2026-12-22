@@ -41,6 +41,7 @@ module.exports = () => {
       URLScheme: { forRunningScript: () => 'scriptable:///run/Orbit' },
       Device: { screenSize: () => new Size(402, o.tall === false ? 667 : 874) },
       Script: { setWidget: w => { log.widget = w; }, complete: () => { log.done = true; } },
+      args: { widgetParameter: o.param ?? null },
       config: { runsInWidget: !o.inApp, runsInApp: !!o.inApp, widgetFamily: o.inApp ? null : o.size || 'medium' },
       // Scriptable has none of these, so the widget must not need them:
       document: undefined, window: undefined, localStorage: undefined, navigator: undefined, fetch: undefined,

@@ -92,3 +92,7 @@ v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 5
 - It signs in to the same Supabase account and only reads. `build.sh` builds it from the app's own `src/logic/` day-planning files plus `src/widget/`, so the app and widget cannot disagree about a day.
 - The palettes moved from `theme.js` to `palettes.js` so the widget can use your chosen colours. No behaviour change.
 - Tests run the copied script in a stand-in for Scriptable (`tests/scriptable-mock.js`). Not verified on a real iPhone: layout and iOS refresh timing (steps in INTEGRATIONS.md).
+
+### v1.1.1: a tap on the widget opens Orbit (22 Dec 2026)
+- iOS sends every https link from a widget to the browser and has no supported way to open a Home Screen web app. The undocumented `webapp://` link works on some versions only (public reports from 2025 and 2026 conflict), so it is off unless the widget's Parameter is `app`. Not verified on a real iPhone.
+- While the widget needs a sign-in or shows an error, a tap still runs the script in Scriptable.
