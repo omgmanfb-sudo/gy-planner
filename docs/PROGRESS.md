@@ -80,7 +80,7 @@ v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 5
 - The copy of Orbit inside Claude (artifact) is still v22; use the installed app.
 
 ### Outstanding known limitations (not defects)
-"Combine both" brings back items deleted on one device; closed-app alerts cover 3 days ahead; Google sync is one-way.
+Closed-app alerts cover 3 days ahead; Google sync is one-way.
 
 ### Recommended future improvements (only if they prove needed during term)
 - Once the real timetable is in, check a full school week's free-time numbers and adjust the term template (e.g. travel, CCA).
@@ -101,3 +101,10 @@ v23 2c19b58 · v24 c36d800 · v25 c48a25d · v26 5e642b6 · v27 f219498 · v28 5
 - Stopping a Free study timer opened "Log a sitting" on the first subject and chapter, with no way to log it as free study. The log window now has "No subject", "No chapter" and a "Free study" type, and a Free study timer fills them in. Sittings with no chapter read "Free study" instead of "(removed chapter)".
 - Insights › Your pace now has TYS rows (pace per question when question ranges are logged, otherwise average time a sitting) and a Free study row. TYS estimates in the queue use your TYS pace once a chapter's TYS total and ranges are logged; otherwise they stay at 2 h.
 - Weekly review labels time with no subject as Free study. 3 new tests (62 in all).
+
+## v1.3 (23 Dec 2026): safe timetable edits from outside the app
+For slot labels changed straight in the `planner` table by something other than Orbit.
+- **Combine both** now compares each side with the last version both had (`gyplanner:basecopy:<section>`), so a label changed elsewhere is no longer replaced by this device's old one, and deleted items stay deleted. A slot's task code, label and subject are never mixed. Without that copy (first sync after updating, or storage full) it combines as before. The code is in `src/data/merge.js`.
+- A plan that arrives by sync now refreshes the queued reminders and Google. Reminders are uploaded only if they differ from what is queued. Orbit still has to be open on a signed-in device for this to happen.
+- A slot whose task code has an unknown type (not `lec`, `ws` or `tys`) no longer stops Orbit from opening the day after. If saved data ever does stop the first page, sync still starts and a message shows.
+- The published v1.2 files still said v1.1.1, because they were built before the version was raised. This build corrects that.

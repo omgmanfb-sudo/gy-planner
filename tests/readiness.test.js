@@ -158,3 +158,23 @@ test('storage full: saving trims undo history first and never fails silently', a
   assert(/Storage on this device is full/.test(await a.page.textContent('main')), 'lasting warning shown');
   await a.close();
 });
+
+test('unknown task type or empty slot from outside the app: Orbit still opens the next day', async () => {
+  for (const assign of [{ b4: { key: 'phys:2:revision', label: 'Odd', subj: 'phys' } }, { b4: { key: 'phys:2', label: 'Odd', subj: 'phys' } }, { b4: null }]) {
+    const f = fixture(); f.sched.days['2026-12-06'] = { assign, ticks: {} };
+    const a = await boot({ data: f });
+    assert(/Timetable/.test(await a.page.textContent('main')), 'Today drawn for ' + JSON.stringify(assign));
+    eq(await a.ev(`missed().length`), assign.b4 ? 1 : 0); eq(a.errors, []);
+    await a.close();
+  }
+});
+
+test('damaged data: the app still starts, says so, and draws again once the data is right', async () => {
+  const f = fixture(); f.sched.events = null;
+  const a = await boot({ data: f });
+  assert(/couldn’t be drawn/.test(await a.page.textContent('main')), 'message shown');
+  assert(await a.ev(`sync.state`) !== undefined, 'start-up carried on');
+  await a.ev(`S.sched.events=[];render()`);
+  assert(/Timetable/.test(await a.page.textContent('main')), 'draws again');
+  await a.close();
+});

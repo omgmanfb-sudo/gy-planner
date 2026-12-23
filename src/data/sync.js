@@ -24,6 +24,8 @@ function syncHtml() {
   }[sync.state] || ['', ''];
   return `<span class="sync ${m[0]}"><i></i>${esc(m[1])}</span>`;
 }
+// Called when a section changed somewhere else has just arrived on this device. Reminders and Google add to it.
+function syncedIn(sec) {}
 async function startSync() {
   setSync('wait');
   let db = null;
@@ -68,7 +70,9 @@ async function startSync() {
             S[sec]._u = u;
             lsSet(sec, S[sec]);
             smSet(sec, { base: u });
+            baseCopySet(sec, v.json, u);
             changed = true;
+            syncedIn(sec);
           } catch (e) {}
         };
         if (base == null) {
@@ -78,9 +82,11 @@ async function startSync() {
             apply();
           } else if (live) {
             smSet(sec, { base: u });
+            baseCopySet(sec, v.json, u);
             if (u < lu) push(sec);
           }
         } else if (u === base) {
+          if (!baseCopyOf(sec)) baseCopySet(sec, v.json, u);
           if (isDirty(sec) && live) push(sec);
         } else if (!isDirty(sec))
           apply(); // cloud moved on and this device has nothing unsent

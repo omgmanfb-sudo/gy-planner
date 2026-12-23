@@ -182,14 +182,11 @@ function missed() {
     if (!r || !r.assign) continue;
     for (const id in r.assign) {
       const a = r.assign[id];
-      if ((r.ticks || {})[id] || a.dismissed) continue;
-      const done =
-        a.key &&
-        (() => {
-          const [s, n, k] = a.key.split(':');
-          const c = chap(s, n);
-          return c && (c[k].s === 'done' || c[k].s === 'check');
-        })();
+      if (!a || (r.ticks || {})[id] || a.dismissed) continue;
+      // The task may be one Orbit doesn't know (a slot filled in from outside the app): then it just isn't done yet.
+      const [s, n, k] = String(a.key || '').split(':');
+      const st = chap(s, n)?.[k]?.s;
+      const done = st === 'done' || st === 'check';
       if (done) continue;
       seen[a.key || a.label] = (seen[a.key || a.label] || 0) + 1;
       out.push({ d, id, a, carry: 0 });

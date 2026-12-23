@@ -8,7 +8,14 @@ if (!location.hash) {
       history.replaceState(null, '', '#' + st);
     } catch (e) {}
 }
-render();
+// If saved data ever stops the first page from being drawn, sync still starts, so corrected data can arrive.
+try {
+  render();
+} catch (e) {
+  console.error(e);
+  $('#main').innerHTML =
+    '<div class="card" role="alert"><h2>This page couldn’t be drawn</h2><p>Something in your saved data stopped it. Your data is still on this device. If sync is on, Orbit is checking for a corrected copy now. You can also undo recent changes in <a href="#settings">Settings</a>.</p></div>';
+}
 startSync();
 if (
   STANDALONE &&
