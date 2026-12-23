@@ -34,6 +34,7 @@ FILES="
   app/core.js
   data/health.js
   data/backup.js
+  data/merge.js
   data/conflicts.js
   data/history.js
   data/push-alerts.js

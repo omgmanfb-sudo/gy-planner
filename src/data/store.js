@@ -11,7 +11,7 @@ const lsGet = k => {
     return null;
   }
 };
-// Saving never fails silently: if the device's storage is full, older undo-history copies are trimmed first (they are only copies),
+// Saving never fails silently: if the device's storage is full, sync's spare copies and older undo-history copies are trimmed first (they are only copies),
 // and if it still can't save, a warning stays on screen until it can.
 let storeFull = false;
 const lsSet = (k, v) => {
@@ -28,6 +28,7 @@ const lsSet = (k, v) => {
       }
       return true;
     } catch (e) {
+      for (const s of SECS) localStorage.removeItem('gyplanner:basecopy:' + s); // these come back at the next sync
       try {
         const H = JSON.parse(localStorage.getItem('gyplanner:hist') || '{}');
         let cut = false;
@@ -87,8 +88,10 @@ async function write(sec) {
     lsSet(sec, S[sec]);
   }
   try {
-    await sync.db.doc('gy/' + sec).set({ json: JSON.stringify(S[sec]), u, base });
+    const json = JSON.stringify(S[sec]);
+    await sync.db.doc('gy/' + sec).set({ json, u, base });
     smSet(sec, { base: u, at: Date.now() });
+    baseCopySet(sec, json, u);
     setSync('ok');
   } catch (e) {
     if (e && e.code === 'conflict') {

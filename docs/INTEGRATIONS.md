@@ -36,6 +36,7 @@ These need your Supabase project, Google account and iPhone, so they have **not*
 4. After an Orbit release that changes the widget or how days are planned, copy the code again and paste it over the old script. The first lines of the script show its version.
 
 ## Known behaviour to be aware of
-- "Combine both" on a sync conflict keeps every record from both devices, so an item deleted on one device while the other was offline comes back. Delete it again after combining.
+- "Combine both" on a sync conflict keeps the changes from both devices; where both changed the same item, the device you are on wins. If Orbit has no copy of the last shared version, it keeps every record instead, so an item deleted on one device can come back.
+- A change made straight in the `planner` table must raise `u`, and should only be saved if `u` is still the value that was read (`update ... where user_id = ... and section = 'sched' and u = <value read>`). Without a new `u`, devices ignore the change and later overwrite it. Reminders and Google follow once Orbit is open on a signed-in device.
 - Alerts are queued for the next 3 days each time Orbit opens; if no device opens Orbit for 3 days, closed-app alerts stop until it is opened again.
 - Google is one-way: edits made in Google are overwritten at the next update.

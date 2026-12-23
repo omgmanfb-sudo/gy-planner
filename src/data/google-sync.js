@@ -201,6 +201,14 @@ function gsLoadGIS() {
     return r;
   };
 }
+// A plan changed elsewhere updates Google too. The random wait keeps two open devices from updating it at the same moment.
+{
+  const _in = syncedIn;
+  syncedIn = function (sec) {
+    _in(sec);
+    if (sec === 'sched' || sec === 'study' || sec === 'misc') gsSoon(12000 + Math.random() * 15000);
+  };
+}
 if (STANDALONE) {
   setTimeout(() => {
     if (S.settings.gsyncOn && Date.now() - (gsInfo.at || 0) > 3 * 3600000) gsSoon(0);

@@ -89,11 +89,20 @@ function pushSoon(ms) {
   clearTimeout(pushT);
   pushT = setTimeout(pushUpload, ms ?? 4000);
 }
-async function pushUpload() {
+// Are the reminders waiting in your project already the ones this device would send?
+async function pushQueued(sb, me, rows) {
+  const now = Date.now();
+  const line = x => [new Date(x.at).getTime(), x.title, x.body, x.tag].join('|');
+  const list = xs => xs.map(line).filter(l => parseInt(l) > now).sort().join('\n');
+  const { data, error } = await sb.from('alerts').select('at,title,body,tag').eq('user_id', me).eq('sent', false);
+  return !error && list(data || []) === list(rows);
+}
+async function pushUpload(onlyIfChanged) {
   if (!pushUp()) return;
   try {
     const { sb, me } = await pushSb();
     const rows = upcomingAlerts().map(x => ({ ...x, user_id: me }));
+    if (onlyIfChanged && (await pushQueued(sb, me, rows))) return;
     const d1 = await sb.from('alerts').delete().eq('user_id', me).eq('sent', false);
     if (d1.error) throw d1.error;
     if (rows.length) {
@@ -238,6 +247,17 @@ function pushSQL() {
     const r = _save2(sec, nr);
     if (sec === 'sched' || sec === 'study' || sec === 'settings') pushSoon();
     return r;
+  };
+}
+// A plan changed elsewhere (another device, or a chat that edits your schedule) refreshes the reminders too.
+// The random wait lets one open device go first; the others then find nothing left to do.
+{
+  const _in = syncedIn;
+  syncedIn = function (sec) {
+    _in(sec);
+    if (!pushUp() || !['sched', 'study', 'settings'].includes(sec)) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(() => pushUpload(true), 5000 + Math.random() * 5000);
   };
 }
 if (STANDALONE) {

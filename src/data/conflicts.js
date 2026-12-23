@@ -19,6 +19,24 @@ const smSet = (sec, o) => {
   } catch (e) {}
 };
 const baseOf = sec => smGet()[sec]?.base;
+// A copy of the last version this device and the server agreed on, so "Combine both" can tell which side changed what.
+// It is only an aid: if it can't be saved, combining still works without it.
+const BC_KEY = sec => 'gyplanner:basecopy:' + sec;
+function baseCopySet(sec, json, u) {
+  try {
+    localStorage.setItem(BC_KEY(sec), JSON.stringify({ u, json }));
+  } catch (e) {
+    localStorage.removeItem(BC_KEY(sec));
+  }
+}
+function baseCopyOf(sec) {
+  try {
+    const c = JSON.parse(localStorage.getItem(BC_KEY(sec)));
+    return c && c.u === baseOf(sec) ? JSON.parse(c.json) : null;
+  } catch (e) {
+    return null;
+  }
+}
 // A section has unsent local edits when its local version differs from the server version it was based on.
 const isDirty = sec => {
   const b = baseOf(sec);
@@ -56,46 +74,6 @@ function storeConflict(sec, json, u) {
     } catch (e) {}
   }, 0);
 }
-// Merge two versions of a section without losing records: lists of records with ids are combined (this device wins
-// on the same id), keyed maps are combined (this device wins on the same key), plain values keep this device's.
-function mergeSection(mine, theirs) {
-  const isRecList = a =>
-    Array.isArray(a) && a.length && a.every(x => x && typeof x === 'object' && x.id != null);
-  const m = (a, b, depth) => {
-    if (Array.isArray(a) && Array.isArray(b)) {
-      if (
-        (isRecList(a) || !a.length) &&
-        (isRecList(b) || !b.length) &&
-        (a.length || b.length) &&
-        [...a, ...b].every(x => x && typeof x === 'object' && x.id != null)
-      ) {
-        const ids = new Set(a.map(x => String(x.id)));
-        const byId = Object.fromEntries(b.map(x => [String(x.id), x]));
-        return a
-          .map(x => (byId[String(x.id)] && depth < 4 ? m(x, byId[String(x.id)], depth + 1) : x))
-          .concat(b.filter(x => !ids.has(String(x.id))));
-      }
-      return a;
-    }
-    if (
-      a &&
-      b &&
-      typeof a === 'object' &&
-      typeof b === 'object' &&
-      !Array.isArray(a) &&
-      !Array.isArray(b)
-    ) {
-      const o = { ...a };
-      for (const k in b) {
-        if (!(k in a)) o[k] = b[k];
-        else if (depth < 4) o[k] = m(a[k], b[k], depth + 1);
-      }
-      return o;
-    }
-    return a === undefined ? b : a;
-  };
-  return m(mine, theirs, 0);
-}
 function resolveConflict(sec, how) {
   const c = conflictOf(sec);
   if (!c) return;
@@ -113,16 +91,19 @@ function resolveConflict(sec, how) {
     S[sec]._u = c.u;
     lsSet(sec, S[sec]);
     smSet(sec, { base: c.u });
+    baseCopySet(sec, c.json, c.u);
+    syncedIn(sec);
     render();
     toast('Using the other device’s version');
     return;
   }
   if (how === 'merge') {
     const keepU = S[sec]._u;
-    S[sec] = migrate(sec, mergeSection(S[sec], theirs));
+    S[sec] = migrate(sec, mergeSection(S[sec], theirs, baseCopyOf(sec)));
     S[sec]._u = keepU;
   }
   smSet(sec, { base: c.u }); // we now build on the server's version, so the next upload is accepted
+  baseCopySet(sec, c.json, c.u);
   save(sec);
   toast(how === 'merge' ? 'Combined both versions' : 'Keeping this device’s version');
 }
@@ -174,7 +155,7 @@ ACT.cfOpen = ds => {
       : 'unknown';
   openModal(`<h2>Two versions of ${esc(SEC_NAME[sec])}</h2><p class="small">This device has changes that weren’t uploaded yet, and another device uploaded different changes. Both versions are kept in Settings → Undo and history whatever you choose.</p>
  <div class="grid g2" style="gap:8px"><div class="card"><div class="b">This device</div><div class="small mute">Last change ${esc(t(S[sec]._u))}</div><div class="small">${esc(summarise(S[sec]))}</div></div><div class="card"><div class="b">Other device</div><div class="small mute">Uploaded ${esc(t(c.u))}</div><div class="small">${esc(summarise(theirs))}</div></div></div>
- <div class="grid" style="gap:8px;margin-top:12px"><button class="btn pri" data-act="cfDo" data-s="${sec}" data-h="merge">Combine both (recommended)</button><p class="small mute" style="margin:0">Keeps every record from both. Where the same item was edited on both, this device’s edit wins. Items deleted on one device may come back.</p>
+ <div class="grid" style="gap:8px;margin-top:12px"><button class="btn pri" data-act="cfDo" data-s="${sec}" data-h="merge">Combine both (recommended)</button><p class="small mute" style="margin:0">${baseCopyOf(sec) ? 'Keeps the changes from both. Where the same item was changed on both, this device’s change wins.' : 'Keeps every record from both. Where the two differ on the same item, this device’s version wins. Items deleted on one device may come back.'}</p>
  <button class="btn" data-act="cfDo" data-s="${sec}" data-h="mine">Keep this device’s version</button><button class="btn" data-act="cfDo" data-s="${sec}" data-h="theirs">Use the other device’s version</button></div>`);
 };
 ACT.cfDo = ds => {

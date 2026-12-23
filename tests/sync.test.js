@@ -2,9 +2,14 @@
 const { test, boot, assert, eq, fixture } = require('./harness');
 
 function cloud() {
-  const rows = {}; const offline = {};
-  return { rows, offline, async handle(dev, q) {
+  const rows = {}; const offline = {}; const alerts = { rows: [], uploads: 0 };
+  return { rows, offline, alerts, async handle(dev, q) {
     if (offline[dev]) return { data: null, error: { message: 'Failed to fetch' } };
+    if (q.table === 'alerts') {
+      if (q.op === 'delete') alerts.rows = [];
+      if (q.op === 'insert') { alerts.rows = q.row; alerts.uploads++; }
+      return { data: q.op === 'select' ? alerts.rows : null, error: null };
+    }
     const key = s => 'u1:' + s; const f = q.f || {};
     const match = r => Object.entries(f).every(([k, v]) => String(r[k]) === String(v));
     const all = Object.values(rows);
@@ -19,7 +24,7 @@ const FAKE = `(() => {
   const mk = (table) => { const q = { table, op: 'select', f: {} }; const b = {
     select(c) { if (q.op === 'select') q.cols = c; return b; }, eq(k, v) { q.f[k] = v; return b; },
     maybeSingle() { q.single = true; return b; }, upsert(row) { q.op = 'upsert'; q.row = row; return b; },
-    insert(row) { q.op = 'insert'; q.row = row; return b; }, update(row) { q.op = 'update'; q.row = row; return b; },
+    insert(row) { q.op = 'insert'; q.row = row; return b; }, update(row) { q.op = 'update'; q.row = row; return b; }, delete() { q.op = 'delete'; return b; },
     then(res, rej) { return window.__cloud(JSON.stringify(q)).then(r => JSON.parse(r)).then(res, rej); } }; return b; };
   window.supabase = { createClient: () => ({
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 't@example.com' } } } }), onAuthStateChange() {} },
@@ -105,4 +110,62 @@ test('sync: "keep mine" uploads this device version over the other, and the othe
   assert(await A.ev(`(histGet().misc||[]).some(x=>x.j.includes('Elsewhere'))`), 'other version kept in history');
   eq(await A.ev(`conflictSecs()`), []);
   await A.close();
+});
+
+// A chat or another project edits the schedule straight in the cloud table, the safe way: with a new, higher u.
+const T = '2026-12-07';
+const planned = () => { const f = fixture(); f.settings.pushAcct = true; f.sched.days[T] = { assign: { b4: { key: 'phys:2:lec', label: 'Old label', subj: 'phys' }, b2: { key: 'math:1:lec', label: 'Maths', subj: 'math' } }, ticks: {}, note: '' }; return f; };
+const outside = (c, fn) => { const r = c.rows['u1:sched']; const j = JSON.parse(r.json); fn(j.days[T]); r.json = JSON.stringify(j); r.u += 5000; };
+const cloudDay = c => JSON.parse(c.rows['u1:sched'].json).days[T];
+
+test('sync: combine keeps a label changed elsewhere and this device’s own unsent changes', async () => {
+  const c = cloud(); const A = await device(c, 'A', planned()); await settle(A);
+  c.offline.A = true;
+  await A.ev(`(()=>{const r=dayRec('${T}');r.ticks.b1=true;delete r.assign.b2;save('sched')})()`); await settle(A);
+  outside(c, d => { d.assign.b4 = { label: 'New label', subj: 'chem' }; d.assign.b6 = { label: 'New slot', subj: 'math' }; });
+  c.offline.A = false; await settle(A);
+  eq(await A.ev(`conflictSecs()`), ['sched']);
+  await A.ev(`ACT.cfOpen({s:'sched'})`);
+  assert(/Keeps the changes from both/.test(await A.page.textContent('#mbox')), 'dialog says what combining does');
+  await A.page.click('[data-act=cfDo][data-h=merge]'); await settle(A);
+  eq(cloudDay(c).assign, { b4: { label: 'New label', subj: 'chem' }, b6: { label: 'New slot', subj: 'math' } }, 'new labels kept whole, removed slot stays removed');
+  eq(cloudDay(c).ticks, { b1: true }, 'the tick is kept');
+  eq(await A.ev(`conflictSecs()`), []);
+  eq(A.errors, []); await A.close();
+});
+
+test('sync: a device already in use before v1.3 gets its shared copy at the next sync', async () => {
+  const c = cloud(); const A = await device(c, 'A', planned()); await settle(A);
+  await A.ev(`SECS.forEach(s=>localStorage.removeItem('gyplanner:basecopy:'+s))`); await settle(A);
+  assert(await A.ev(`!!baseCopyOf('sched')`), 'copy restored');
+  await A.close();
+});
+
+test('sync: a label changed elsewhere refreshes queued reminders and Google; an unchanged queue is left alone', async () => {
+  const c = cloud(); const A = await device(c, 'A', planned()); await settle(A);
+  await A.page.clock.runFor(12000); await A.page.waitForTimeout(200);
+  assert(c.alerts.rows.some(x => x.body.includes('Old label')), 'first queue');
+  await A.ev(`S.settings.gsyncOn=true`); const g0 = await A.ev(`gsT`);
+  outside(c, d => { d.assign.b4 = { label: 'New label', subj: 'chem' }; });
+  await settle(A); await A.page.clock.runFor(12000); await A.page.waitForTimeout(300);
+  assert(c.alerts.rows.some(x => x.body.includes('New label')) && !c.alerts.rows.some(x => x.body.includes('Old label')), 'queue has the new label');
+  assert(await A.ev(`gsT`) !== g0, 'Google update scheduled');
+  const n = c.alerts.uploads;
+  outside(c, d => { d.note = 'nothing to remind about'; });
+  await settle(A); await A.page.clock.runFor(12000); await A.page.waitForTimeout(300);
+  eq(await A.ev(`S.sched.days['${T}'].note`), 'nothing to remind about');
+  eq(c.alerts.uploads, n, 'no needless upload');
+  await A.close();
+});
+
+test('merge: with the shared version known, one-sided changes and deletions are kept, both-sided go to this device', async () => {
+  const a = await boot({ data: fixture() });
+  const m = (x, y, b) => a.ev(`mergeSection(${JSON.stringify(x)},${JSON.stringify(y)},${JSON.stringify(b)})`);
+  const base = { l: [{ id: 1, t: 'a' }, { id: 2, t: 'b' }, { id: 3, t: 'c' }], k: { x: 1, y: 2 } };
+  eq(await m({ l: [{ id: 1, t: 'mine' }, { id: 3, t: 'c' }, { id: 4, t: 'new' }], k: { x: 5, y: 2 } }, { k: { y: 7, x: 6 }, l: [{ t: 'theirs', id: 1 }, { t: 'b', id: 2 }, { id: 5, t: 'new2' }] }, base),
+    { l: [{ id: 1, t: 'mine' }, { id: 4, t: 'new' }, { id: 5, t: 'new2' }], k: { x: 5, y: 7 } });
+  eq(await m({ l: [{ id: 1, t: 'a' }, { id: 3, t: 'c' }] }, { l: [{ id: 1, t: 'a' }, { id: 2, t: 'edited' }, { id: 3, t: 'c' }] }, base), { l: [{ id: 1, t: 'a' }, { id: 3, t: 'c' }, { id: 2, t: 'edited' }] }, 'deleted here but edited there: kept');
+  eq(await m({ l: [{ id: 1, t: 'a' }, { id: 1, t: 'twin' }] }, { l: [{ id: 2, t: 'b' }] }, null), { l: [{ id: 1, t: 'a' }, { id: 1, t: 'twin' }, { id: 2, t: 'b' }] }, 'a repeated id loses nothing');
+  eq(await m({ assign: { b: { label: 'mine', subj: 's' } } }, { assign: { b: { key: 'k', label: 'theirs', subj: 't' } } }, null), { assign: { b: { label: 'mine', subj: 's' } } }, 'a slot is never half and half');
+  await a.close();
 });
