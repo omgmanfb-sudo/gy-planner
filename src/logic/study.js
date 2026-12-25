@@ -33,8 +33,17 @@ const UNIT = { lec: 'pages', ws: 'questions', tys: 'questions' };
 // ---------- study model ----------
 const subj = id => S.study.subjects.find(s => s.id === id);
 const chap = (sid, n) => subj(sid)?.chapters.find(c => c.n == n);
+const newChapter = (n, title) => ({
+  n,
+  title,
+  lec: { s: 'todo', d: 0, t: 0 },
+  ws: { s: 'todo', d: 0, t: 0 },
+  tys: { s: 'todo' },
+  conf: 0,
+  note: '',
+});
 const scol = id => subj(id)?.color || 'var(--other)';
-const sname = id => (subj(id)?.name || id || '').replace(/^H[12] /, '');
+const sname = id => (subj(id)?.name || S.study.gone?.[id] || id || '').replace(/^H[12] /, '');
 // What a logged sitting was, e.g. "Chemistry Ch 2 lectures" or "Free study".
 const sitWhat = x =>
   [sname(x.subj), x.ch ? 'Ch ' + x.ch : x.kind === 'free' ? '' : '(removed chapter)', KL[x.kind] || x.kind]
@@ -107,7 +116,7 @@ function queue() {
       }
     }
   });
-  // partly done first, then lectures, then worksheets; chapters in order; subjects take turns; Economics last
+  // partly done first, then lectures, then worksheets; chapters in order; subjects take turns; lowest-priority subjects last
   return out.sort((a, b) => a.stage - b.stage || a.rank - b.rank || a.si - b.si);
 }
 const checks = () => {

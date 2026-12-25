@@ -51,7 +51,7 @@ function aiContext() {
       'Lectures before tutorial worksheets',
       'Chapters in order',
       'Partly done chapters first',
-      'Economics is always lowest priority',
+      ...S.study.subjects.filter(s => s.low).map(s => sname(s.id) + ' is always lowest priority'),
     ],
     todayBlocks: bl(d),
     tomorrowBlocks: bl(t2),

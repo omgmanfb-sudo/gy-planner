@@ -47,6 +47,7 @@ FILES="
   components/block-row.js
   components/charts.js
   components/modal.js
+  components/subject-form.js
   components/log-session.js
   components/checkin.js
   components/quick-add.js

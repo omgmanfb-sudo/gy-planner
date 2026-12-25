@@ -9,9 +9,9 @@ STUDY.chapters =
         ld = s.chapters.filter(c => c.lec.s === 'done' || c.lec.s === 'check').length,
         wd = s.chapters.filter(c => c.ws.s === 'done' || c.ws.s === 'check').length,
         td = s.chapters.filter(c => c.tys.s === 'done' || c.tys.s === 'check').length;
-      return `<div class="card subj" style="--c:${s.color}"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">${esc(s.name)} <span class="mute small">${esc(s.code)}</span></h2><span class="sp"></span>${s.low ? '<span class="pill">Lowest priority</span>' : ''}<button class="btn sm" data-act="chAdd" data-s="${s.id}">+ Chapter</button></div>
+      return `<div class="card subj" style="--c:${s.color}"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">${esc(s.name)} <span class="mute small">${esc(s.code)}</span></h2><span class="sp"></span>${s.low ? '<span class="pill">Lowest priority</span>' : ''}<button class="btn sm" data-act="chAdd" data-s="${s.id}">+ Chapter</button><button class="btn sm" data-act="subjEdit" data-s="${s.id}" aria-label="Edit ${esc(s.name)}">Edit</button></div>
  <div class="grid g3" style="margin-bottom:10px"><div><div class="small mute">Lectures ${ld}/${n}</div>${bar((ld / n) * 100, s.color)}</div><div><div class="small mute">Worksheets ${wd}/${n}</div>${bar((wd / n) * 100, s.color)}</div><div><div class="small mute">TYS ${td}/${n}</div>${bar((td / n) * 100, s.color)}</div></div>
- <div class="scroll"><table class="stack"><thead><tr><th>Chapter</th><th>Lectures</th><th>Worksheet</th><th>TYS</th><th>Confidence</th></tr></thead><tbody>${s.chapters
+ ${n ? '' : '<p class="small mute">No chapters yet. Press Edit to paste a whole list, or + Chapter to add one.</p>'}<div class="scroll"${n ? '' : ' hidden'}><table class="stack"><thead><tr><th>Chapter</th><th>Lectures</th><th>Worksheet</th><th>TYS</th><th>Confidence</th></tr></thead><tbody>${s.chapters
    .filter(c =>
      chFilter === 'open' ? !chDone(c) : chFilter === 'weak' ? c.conf > 0 && c.conf <= 3 : true,
    )
@@ -39,15 +39,7 @@ STUDY.chapters =
  <div class="card flat small">"Done? Please confirm" marks chapters your old planner assumed were finished but you haven't confirmed. Confirm them in Leftovers so free slots go to TYS instead.</div></div>`;
 ACT.chAdd = ds => {
   const s = subj(ds.s);
-  s.chapters.push({
-    n: s.chapters.length + 1,
-    title: 'New chapter',
-    lec: { s: 'todo', d: 0, t: 0 },
-    ws: { s: 'todo', d: 0, t: 0 },
-    tys: { s: 'todo' },
-    conf: 0,
-    note: '',
-  });
+  s.chapters.push(newChapter(s.chapters.length + 1, 'New chapter'));
   save('study');
   toast('Chapter added at the end — rename it on the Revision page');
 };
@@ -103,7 +95,7 @@ STUDY.chapters = () => {
       const left = s.chapters.filter(c => !chDone(c)).length;
       return `<button class="btn sm ${chSubj === s.id ? 'hi' : ''}" data-act="chSubj" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name.replace(/^H[12]\s+/, ''))}${left ? ` <span class="small mute">${left}</span>` : ''}</button>`;
     })
-    .join('')}</div>`;
+    .join('')}<button class="btn sm" data-act="subjNew">+ Subject</button></div>`;
   if (chSubj === 'all') return bar + _chapters();
   S.study.subjects = all.filter(s => s.id === chSubj);
   try {
@@ -112,6 +104,12 @@ STUDY.chapters = () => {
     S.study.subjects = all;
   }
 };
+// Makes the tab show one subject, with all its chapters.
+function showSubject(id) {
+  chSubj = id;
+  localStorage.setItem('gyplanner:chs', id);
+  if (chFilter !== 'all') ACT.chFilt({ v: 'all' });
+}
 ACT.chSubj = ds => {
   chSubj = ds.v;
   localStorage.setItem('gyplanner:chs', ds.v);

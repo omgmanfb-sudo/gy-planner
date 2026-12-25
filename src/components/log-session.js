@@ -3,7 +3,7 @@
 function openLog(p, fromT) {
   p = p || {};
   // A free study sitting may have no subject and no chapter; a new log starts on the first subject.
-  const s = subj(p.subj) || p.subj === '' ? p.subj : S.study.subjects[0].id;
+  const s = subj(p.subj) || p.subj === '' ? p.subj : S.study.subjects[0]?.id || '';
   const k = p.kind || 'lec';
   const c = p.ch === undefined ? chap(s, 1) : chap(s, p.ch);
   openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}">
