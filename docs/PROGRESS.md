@@ -115,3 +115,8 @@ For slot labels changed straight in the `planner` table by something other than 
 - Removing a subject keeps its name in `S.study.gone`, so sittings, papers and mistakes left behind still say what they were for. Older versions ignore it.
 - "Will I finish", the Schedule note and the AI summary said "STEM" and "Economics" in fixed words. They now name the subjects marked lowest priority.
 - Adding a subject does not change days already planned. 4 new tests (72 in all).
+
+## v1.5 (26 Dec 2026): taller iPhone widget
+- The widget now has a layout for Scriptable's `extraLargePortrait` size, which fills a Home Screen page on iOS 27 and later (Scriptable 1.8.3 or later).
+- The large size used to stop at 10 lines and leave space at the bottom. The list now works out how many lines fit, closes the gaps on a busy day so more of today shows, and fills spare room with tomorrow. Times like 10:35am are no longer cut off.
+- The large size was confirmed on a real iPhone from gy's screenshot; the extra large one has only been tested in the stand-in.

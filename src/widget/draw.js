@@ -1,4 +1,4 @@
-// Draws the widget in each size: small, medium and large on the Home Screen, and the three Lock Screen shapes.
+// Draws the widget in each size: small, medium, large and extra large on the Home Screen, and the three Lock Screen shapes.
 
 const two = (light, dark) => {
   const m = ui().mode;
@@ -62,7 +62,7 @@ function row(to, x) {
   const r = to.addStack();
   r.centerAlignContent();
   const t = r.addStack();
-  t.size = new Size(58, 0);
+  t.size = new Size(66, 0); // wide enough for 10:35am
   text(t, x.time, Font.mediumSystemFont(12), mute());
   t.addSpacer();
   bar(r, barColor(x.color), 15);
@@ -88,6 +88,39 @@ function rows(to, a, n, gap) {
     left--;
   }
 }
+// How tall the large widget is on this device, in points (Apple's published sizes, rounded down where unsure).
+function largeHeight() {
+  if (Device.isPad()) return 305;
+  const h = Device.screenSize().height;
+  return h >= 926 ? 382 : h >= 896 ? 379 : h >= 844 ? 354 : h >= 812 ? 345 : 324;
+}
+// Fits as much of the rest of today as the space allows: rows sit closer together on a busy day, and tomorrow fills
+// any room left over. Returns the number of lines and the gap above each.
+const LINE = 16;
+function fitRows(a, room) {
+  const rest = a.next.filter(x => x.d === today()).length;
+  const all = a.next.length + (a.next.length > rest ? 1 : 0); // one more line for "Tomorrow"
+  const fits = Math.max(Math.floor(room / (LINE + 8)), rest);
+  const n = Math.max(1, Math.min(Math.floor(room / (LINE + 4)), fits, all));
+  return [n, Math.min(14, Math.floor(room / n - LINE))];
+}
+// The whole-day list, used by the large and extra large sizes.
+function dayList(w, a, st, height) {
+  const h = w.addStack();
+  text(h, fD(today(), { weekday: 'long', day: 'numeric', month: 'short' }), Font.boldSystemFont(16), ink());
+  h.addSpacer();
+  text(h, oldText(st) || studyText(a), Font.systemFont(12), mute());
+  w.addSpacer(8);
+  nowCard(w, a, '', 1);
+  let room = height - 102; // the padding, date line and highlighted block
+  if (a.allDay.length) {
+    w.addSpacer(8);
+    text(w, 'Today: ' + a.allDay.join(', '), Font.mediumSystemFont(12), mute());
+    room -= 23;
+  }
+  rows(w, a, ...fitRows(a, room));
+  w.addSpacer();
+}
 const SIZES = {
   small(w, a, st) {
     nowCard(w, a, '', 3);
@@ -104,20 +137,11 @@ const SIZES = {
     w.addSpacer();
   },
   large(w, a, st) {
-    const h = w.addStack();
-    text(h, fD(today(), { weekday: 'long', day: 'numeric', month: 'short' }), Font.boldSystemFont(16), ink());
-    h.addSpacer();
-    text(h, oldText(st) || studyText(a), Font.systemFont(12), mute());
-    w.addSpacer(8);
-    nowCard(w, a, '', 1);
-    let n = Device.screenSize().height >= 850 ? 10 : 8;
-    if (a.allDay.length) {
-      w.addSpacer(8);
-      text(w, 'Today: ' + a.allDay.join(', '), Font.mediumSystemFont(12), mute());
-      n--;
-    }
-    rows(w, a, n, 8);
-    w.addSpacer();
+    dayList(w, a, st, largeHeight());
+  },
+  // The tall size that fills a Home Screen page (iOS 27 and later): the same width, a little over 1.5 times as tall.
+  extraLargePortrait(w, a, st) {
+    dayList(w, a, st, largeHeight() * 1.54);
   },
   accessoryRectangular(w, a) {
     const n = nowText(a);
