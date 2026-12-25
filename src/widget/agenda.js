@@ -13,6 +13,9 @@ function dayItems(d) {
       const s = tmin(b.start);
       return {
         d,
+        from: s, // minutes after midnight on day d, past 1440 for the small hours
+        to: s + dur(b.start, b.end),
+        kind: b.kind,
         at: atTime(d, s),
         end: atTime(d, s + dur(b.start, b.end)),
         time: fT(b.start),
@@ -31,6 +34,7 @@ function agenda() {
   return {
     now: all.filter(x => x.at <= now && x.end > now).pop() || null,
     next: all.filter(x => x.at > now),
+    day: all.filter(x => x.d === t),
     allDay: dayEvents(t)
       .filter(e => !e.start)
       .map(e => e.title),

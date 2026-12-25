@@ -115,6 +115,7 @@ WIDGET_FILES="
   logic/term.js
   widget/connect.js
   widget/agenda.js
+  widget/timeline.js
   widget/draw.js
   widget/start.js
 "
