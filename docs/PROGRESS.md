@@ -120,3 +120,8 @@ For slot labels changed straight in the `planner` table by something other than 
 - The widget now has a layout for Scriptable's `extraLargePortrait` size, which fills a Home Screen page on iOS 27 and later (Scriptable 1.8.3 or later).
 - The large size used to stop at 10 lines and leave space at the bottom. The list now works out how many lines fit, closes the gaps on a busy day so more of today shows, and fills spare room with tomorrow. Times like 10:35am are no longer cut off.
 - The large size was confirmed on a real iPhone from gy's screenshot; the extra large one has only been tested in the stand-in.
+
+## v1.6 (26 Dec 2026): calendar-style iPhone widget
+- The large and extra large sizes now draw the day like Apple Calendar: two columns of hours, each block as tall as it is long, and a red line at the current time. Large shows 12 hours around now; extra large shows the whole day. Overlapping blocks sit side by side. The code is in `src/widget/timeline.js`. Small, medium and Lock Screen sizes are unchanged.
+- iOS limits widget updates to about 40 to 70 a day (Apple's figure), so the line cannot move every minute. The widget asks for an update every 15 minutes and at each block change, ↻ updates it on a tap, and a clock at the top ticks by itself (a timer counting from midnight, which iOS keeps live).
+- Colours are drawn see-through so one picture works in light, dark and tinted modes. Tested in the stand-in only, not yet on a real iPhone.

@@ -61,6 +61,6 @@ async function showWidget() {
   Script.setWidget(w);
 }
 if (!CONF.url) await say('Copy the code from Orbit', 'Open Orbit, go to Settings, iPhone widget, and copy the code from there.');
-else if (config.runsInWidget) await showWidget();
+else if (config.runsInWidget || args.widgetAction) await showWidget(); // widgetAction: ↻ was tapped
 else await openInApp();
 Script.complete();

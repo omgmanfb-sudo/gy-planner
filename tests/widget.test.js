@@ -61,17 +61,16 @@ test('widget: same blocks as the app, including timetable lessons and events tha
   d.sched.events.push({ id: 'e3', date: '2026-12-07', start: '14:30', end: '15:00', title: 'Call', effect: 'block' });
   const a = await open('2026-12-07T09:00:00', d);
   await a.signIn();
-  const r = await a.go({ size: 'large' });
-  const app = await a.ev(`dayBlocks('2026-12-07').filter(b=>tmin(b.start)>nowMin()).map(b=>fT(b.start)+' '+(peekDay('2026-12-07').assign[b.id]?.label||b.title))`);
-  const t = r.texts.slice(r.texts.indexOf('10:30am'));
-  const shown = t.filter((_, i) => i % 2 === 0).map((x, i) => x + ' ' + t[i * 2 + 1]);
-  assert(shown.some(x => x === '11:30am Maths lecture') && shown.some(x => x === '2:30pm Call'), 'lesson and event shown: ' + shown);
-  eq(shown.filter(x => !/Dentist/.test(x)), app.slice(0, shown.filter(x => !/Dentist/.test(x)).length), 'matches the app');
+  const app = await a.ev(`dayBlocks('2026-12-07').map(b=>peekDay('2026-12-07').assign[b.id]?.label||b.title)`);
+  const cols = await columns(a, { size: 'extraLargePortrait', screen: 932 });
+  const shown = new Set(cols.flatMap(c => c.boxes.map(b => b[0])));
+  assert(shown.has('Maths lecture') && shown.has('Call'), 'lesson and event shown: ' + [...shown]);
+  eq([...shown].filter(x => x !== 'Dentist').sort(), [...new Set(app)].sort(), 'matches the app');
   await a.close();
 });
 
 test('widget: right after midnight, during sleep and when the day turns over', async () => {
-  let a = await open('2026-12-08T00:10:00');
+  let a = await open('2026-12-08T00:20:00');
   await a.signIn();
   let r = await a.go({ size: 'medium' });
   eq(r.texts.slice(0, 3), ['Now, until 12:30am', '0m of 7h 30m studied', 'Night study'], 'still the night before');
@@ -133,34 +132,90 @@ test('widget: signing out of Orbit signs the widget out and removes its copy', a
   await a.close();
 });
 
-test('widget: the list fills the large and extra large sizes without running over', async () => {
-  const d = plan();
-  // a busy day: 24 half-hour blocks from 8am
-  const at = i => String(8 + (i >> 1)).padStart(2, '0') + ':' + (i % 2 ? '30' : '00');
-  const busy = Array.from({ length: 24 }, (_, i) => ({ id: 'q' + i, start: at(i), end: at(i + 1), title: 'Block ' + i, kind: 'study' }));
-  for (const data of [plan(), { ...d, sched: { ...d.sched, days: { '2026-12-07': { assign: {}, ticks: {}, blocks: busy } } } }]) {
-    const a = await open('2026-12-07T08:10:00', data);
-    await a.signIn();
-    const isBusy = !!data.sched.days['2026-12-07'].blocks;
-    for (const [screen, large] of [[667, 324], [874, 354], [932, 382]]) {
-      const count = {};
-      for (const [size, tall] of [['large', large], ['extraLargePortrait', large * 1.54]]) {
-        // Add up what was drawn, top to bottom: gaps, plus 16 points for each line of the list
-        const [n, used] = await a.page.evaluate(async o => {
-          const w = (await window.runWidget(window.__orbitEval('widgetCode()'), { ...window.phone, cloud: window.answer, ...o })).widget;
-          const list = w.kids.slice(3).filter(k => k.type !== 'spacer' || k.len != null);
-          const lines = list.filter(k => k.type !== 'spacer').length;
-          return [lines, 24 + 20 + 8 + 48 + lines * 16 + list.reduce((t, k) => t + (k.len || 0), 0)];
-        }, { size, screen });
-        assert(used <= tall, `${size} on ${screen} fits: ${used} of ${tall}`);
-        assert(used > tall - 45, `${size} on ${screen} is filled: ${used} of ${tall}`);
-        count[size] = n;
+// The two columns of a large or extra large widget: the picture behind each, and the boxes holding the words.
+const columns = (a, o) => a.page.evaluate(async o => {
+  const { widget } = await window.runWidget(window.__orbitEval('widgetCode()'), { ...window.phone, cloud: window.answer, ...o });
+  const cols = widget.kids.find(k => k.kids.some(c => c.backgroundImage)).kids.filter(k => k.backgroundImage);
+  const boxes = c => { // [title, top, height, width] of every box, worked out from the gaps and sizes
+    const out = [];
+    let y = 0;
+    for (const g of c.kids[1].kids) {
+      if (g.type === 'spacer') { y += g.len || 0; continue; }
+      for (const lane of g.kids) {
+        let ly = y;
+        for (const b of lane.kids) {
+          if (b.type === 'spacer') { ly += b.len || 0; continue; }
+          out.push([b.kids.flatMap(k => k.kids).find(k => k.type === 'text')?.text || '', ly, b.size.height, b.size.width]);
+          ly += b.size.height;
+        }
       }
-      assert(count.extraLargePortrait >= count.large + 7, 'the tall size shows more: ' + JSON.stringify(count));
-      if (isBusy && screen === 932) assert(count.large >= 13 && count.extraLargePortrait >= 24, 'busy day packs closer: ' + JSON.stringify(count));
+      y += g.size.height;
     }
-    await a.close();
+    return out;
+  };
+  return JSON.parse(JSON.stringify(cols.map(c => ({ size: c.size, ops: c.backgroundImage.ops, boxes: boxes(c) }))));
+}, o);
+const near = (x, y, msg) => assert(Math.abs(x - y) < 0.1, `${msg}: ${x}, expected ${y}`);
+
+test('widget: timeline blocks are as tall as they are long, with a red line at the current time', async () => {
+  const a = await open('2026-12-07T11:30:00');
+  await a.signIn();
+  // 8am to 12:30am is 17 hours, so 9 in each column
+  const [l, r] = await columns(a, { size: 'extraLargePortrait', screen: 932 });
+  const hour = (l.size.height - 12) / 9;
+  assert(hour > 50, 'an hour is easy to see: ' + hour);
+  const box = Object.fromEntries(l.boxes.concat(r.boxes).map(([t, y, h]) => [t, [y, h]]));
+  near(box.Breakfast[0], 6, 'day starts at the top');
+  near(box.Breakfast[1], hour / 2, '30 minutes');
+  near(box['Physics Ch 2 Forces — lectures'][1], hour * 2, '2 hours');
+  near(box['Study C'][1], hour * 1.5, '90 minutes');
+  near(box['Physics Ch 2 Forces — lectures'][0], 6 + hour * 3, '11am is 3 hours down');
+  near(box['Night study'][0], 6 + hour * 5.5, 'second column starts at 5pm');
+  // words and colours line up
+  for (const c of [l, r]) {
+    const drawn = c.ops.filter(o => o.op === 'block');
+    eq(drawn.length, c.boxes.length, 'one coloured block for each box');
+    for (const [, y, h] of c.boxes) assert(drawn.some(o => Math.abs(o.y - 0.75 - y) < 0.1 && Math.abs(o.height + 1.5 - h) < 0.1), 'colour behind the words at ' + y);
   }
+  const red = c => c.ops.filter(o => o.color.hex === '#ff453a');
+  near(red(l).find(o => o.op === 'rect').y + 0.75, 6 + hour * 3.5, 'line at 11:30am');
+  eq(red(l).find(o => o.op === 'text').text, '11:30', 'line says its time');
+  eq(red(r).length, 0, 'one line only');
+  const clock = () => a.page.evaluate(async () => {
+    const { widget } = await window.runWidget(window.__orbitEval('widgetCode()'), { ...window.phone, cloud: window.answer, size: 'large' });
+    const t = widget.kids[0].kids.flatMap(k => k.kids).find(k => k.type === 'date');
+    return [t.style, Math.round((Date.now() - t.from) / 60000)];
+  });
+  eq(await clock(), ['timer', 11 * 60 + 30], 'live clock reads 11:30');
+  await a.page.clock.setFixedTime(new Date('2026-12-08T00:45:00+08:00'));
+  eq(await clock(), ['timer', 12 * 60 + 45], 'just after midnight it reads 12:45');
+  assert(l.ops.indexOf(red(l)[0]) > l.ops.findLastIndex(o => o.op === 'block'), 'line is over the blocks');
+  await a.close();
+});
+
+test('widget: timeline fits every size, splits blocks between columns and puts overlaps side by side', async () => {
+  const d = plan();
+  d.sched.events.push({ id: 'e4', date: '2026-12-07', start: '14:30', end: '15:30', title: 'Call', effect: 'none' }, { id: 'e5', date: '2026-12-07', start: '16:30', end: '17:30', title: 'Errand', effect: 'none' });
+  const a = await open('2026-12-07T14:00:00', d);
+  await a.signIn();
+  for (const [screen, width, large] of [[667, 321, 324], [844, 338, 354], [932, 364, 382]])
+    for (const [size, tall] of [['large', large], ['extraLargePortrait', large * 1.54]])
+      for (const now of ['08:05', '14:00', '23:50']) {
+        await a.page.clock.setFixedTime(new Date(`2026-12-07T${now}:00+08:00`));
+        const cols = await columns(a, { size, screen });
+        assert(cols.length === 2 && cols[0].size.height <= tall - 24 - 26 - 17 + 0.1, `${size} ${screen} height`);
+        assert(cols[0].size.width * 2 + 10 <= width - 24 + 0.1, `${size} ${screen} width`);
+        assert(cols.flatMap(c => c.ops).filter(o => o.op === 'dot').length === 1, `${size} ${screen} ${now}: the current time is on screen`);
+        for (const c of cols) for (const [t, y, h] of c.boxes) assert(y > 5.9 && y + h < c.size.height - 5.9, `${size} ${screen} ${t} stays inside`);
+      }
+  await a.page.clock.setFixedTime(new Date('2026-12-07T14:00:00+08:00'));
+  const [l, r] = await columns(a, { size: 'extraLargePortrait', screen: 932 });
+  const get = (c, t) => c.boxes.find(b => b[0] === t);
+  near(get(l, 'Study C')[3], get(l, 'Call')[3], 'overlap: same width');
+  near(get(l, 'Study C')[3] * 2 + 30, l.size.width, 'overlap: half each');
+  assert(get(l, 'Errand') && get(r, 'Errand'), 'a block across 5pm shows in both columns');
+  near(get(l, 'Errand')[2] + get(r, 'Errand')[2], (l.size.height - 12) / 9, 'and its two parts add up to an hour');
+  await a.close();
 });
 
 test('widget: a tap opens Orbit, or Scriptable when you need to act there', async () => {
