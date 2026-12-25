@@ -74,7 +74,7 @@ STUDY.time = () => {
     .map(s => {
       const r = readiness(s.id);
       const acts = nextActions(s.id);
-      return `<div class="card subj" style="--c:${s.color}"><h3 style="margin:0 0 6px">${esc(s.name)}</h3><div class="small">Coverage: <b>${r.cov}/${r.n}</b> chapters with lectures and worksheets done · Recent accuracy: <b>${r.acc == null ? 'no marked papers in 45 days' : Math.round(r.acc) + '% over ' + r.recentN}</b> · Timed: <b>${r.timedN ? r.onTime + '/' + r.timedN + ' on time' : 'none recorded'}</b> · Unresolved mistakes: <b>${r.open}</b></div>
+      return `<div class="card subj" style="--c:${s.color}"><h3 style="margin:0 0 6px">${esc(s.name)}</h3><div class="small">${s.chapters.length ? `Coverage: <b>${r.cov}/${r.n}</b> chapters with lectures and worksheets done` : 'No chapters yet'} · Recent accuracy: <b>${r.acc == null ? 'no marked papers in 45 days' : Math.round(r.acc) + '% over ' + r.recentN}</b> · Timed: <b>${r.timedN ? r.onTime + '/' + r.timedN + ' on time' : 'none recorded'}</b> · Unresolved mistakes: <b>${r.open}</b></div>
   ${acts.length ? `<div class="small b" style="margin-top:8px">Best next actions</div><ol class="small" style="margin:4px 0 0;padding-left:18px">${acts.map(a => `<li>${a.ch ? `<a href="#study" data-act="chPanel" data-s="${s.id}" data-n="${a.ch}">${esc(a.t)}</a>` : a.go ? `<a href="#study" data-act="tab" data-g="study" data-k="${a.go}">${esc(a.t)}</a>` : esc(a.t)}</li>`).join('')}</ol>` : '<div class="small mute" style="margin-top:6px">No actions suggested yet: log papers and mistakes to get specific ones.</div>'}</div>`;
     })
     .join('');

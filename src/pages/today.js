@@ -4,7 +4,7 @@ VIEWS.today = () => {
   if (!S.study.subjects.length)
     return (
       top('Welcome', '') +
-      `<div class="card" style="max-width:620px"><h2>Load your data</h2><p>This app keeps everything on your device. Import the backup file you were given (or one you exported) to load your subjects, schedule and progress.</p><div class="row"><button class="btn hi" data-act="importClick">Import backup file</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn" data-act="startBlank">Start blank</button></div></div>`
+      `<div class="card" style="max-width:620px"><h2>Load your data</h2><p>This app keeps everything on your device. Import the backup file you were given (or one you exported) to load your subjects, schedule and progress.</p><div class="row"><button class="btn hi" data-act="importClick">Import backup file</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn" data-act="subjNew">Start by adding a subject</button></div></div>`
     );
   const d = tView || today(),
     isT = d === today(),
@@ -184,18 +184,6 @@ ACT.todoDone = ds => {
     t.done = !t.done;
     save('misc');
   }
-};
-ACT.startBlank = () => {
-  S.study.subjects.push({
-    id: 's' + uid(),
-    name: 'New subject',
-    code: '',
-    color: '#2f6bff',
-    low: false,
-    chapters: [],
-  });
-  save('study');
-  location.hash = 'settings';
 };
 FORM.todoAdd = o => {
   if (!o.text) return;

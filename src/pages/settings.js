@@ -26,7 +26,7 @@ VIEWS.settings = () => {
    'data-ch="set" data-f="mode"',
  )}</label><label class="f"><span>Driving test date</span><input type="date" value="${S.misc.driving.date}" data-ch="drvDate"></label></div></div>
  <div class="card"><h2>Countdowns</h2><div class="list">${S.misc.countdowns.map(c => `<div class="row"><input value="${esc(c.title)}" data-ch="cd" data-id="${c.id}" data-f="title" style="flex:2"><input type="date" value="${c.date || ''}" data-ch="cd" data-id="${c.id}" data-f="date" style="flex:1"><button class="btn sm ghost danger" data-act="cdDel" data-id="${c.id}" aria-label="Delete">✕</button></div>`).join('')}</div><button class="btn sm" data-act="cdAdd" style="margin-top:8px">+ Add countdown</button></div>
- <div class="card"><h2>Subjects</h2><div class="list">${S.study.subjects.map(su => `<div class="row"><span class="dot" style="background:${su.color}"></span><input value="${esc(su.name)}" data-ch="subj" data-s="${su.id}" data-f="name" style="flex:1"><label class="row small"><input type="checkbox" data-ch="subj" data-s="${su.id}" data-f="low" ${su.low ? 'checked' : ''}> Lowest priority</label><button class="btn sm" data-act="chAdd" data-s="${su.id}">+ Chapter</button><button class="btn sm" title="Remove subject" data-act="subjDelAsk" data-s="${su.id}">Remove</button></div>`).join('')}</div><p class="small mute">New chapters go to the end of the list. Rename, reorder or remove chapters on the Revision page.</p></div>
+ <div class="card"><h2>Subjects</h2><div class="list">${S.study.subjects.map(su => `<div class="row"><span class="dot" style="background:${su.color}"></span><input value="${esc(su.name)}" data-ch="subj" data-s="${su.id}" data-f="name" style="flex:1 1 150px"><label class="row small"><input type="checkbox" data-ch="subj" data-s="${su.id}" data-f="low" ${su.low ? 'checked' : ''}> Lowest priority</label><button class="btn sm" data-act="chAdd" data-s="${su.id}">+ Chapter</button><button class="btn sm" data-act="subjEdit" data-s="${su.id}" aria-label="Edit ${esc(su.name)}">Edit</button><button class="btn sm" title="Remove subject" data-act="subjDelAsk" data-s="${su.id}">Remove</button></div>`).join('')}</div><button class="btn sm" data-act="subjNew" style="margin-top:8px">+ Add subject</button><p class="small mute">New chapters go to the end of the list. Rename, reorder or remove chapters on the Revision page.</p></div>
  <div class="card"><h2>Quick links</h2><div class="list">${s.links.map((l, i) => `<div class="row"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" style="flex:1">${esc(l.label)} ↗</a><button class="btn sm ghost danger" data-act="linkDel" data-i="${i}" aria-label="Delete">✕</button></div>`).join('')}</div><form class="row" data-form="linkAdd" style="margin-top:8px"><input name="label" placeholder="Name" style="flex:1" required><input name="url" type="url" placeholder="https://" style="flex:2" required><button class="btn sm">Add</button></form></div></div>
  <div class="grid" style="align-content:start">
  ${
@@ -104,20 +104,6 @@ ACT.cdDel = ds => {
 ACT.cdAdd = () => {
   S.misc.countdowns.push({ id: 'k' + uid(), title: 'New countdown', date: '' });
   save('misc');
-};
-ACT.subjDelAsk = ds => {
-  const sub = subj(ds.s);
-  openModal(
-    `<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`,
-  );
-};
-ACT.subjDel = ds => {
-  const sub = subj(ds.s);
-  chRenum(sub, []);
-  S.study.subjects = S.study.subjects.filter(x => x.id !== ds.s);
-  save('study');
-  closeModal();
-  toast('Subject removed');
 };
 ACT.linkDel = ds => {
   S.settings.links.splice(+ds.i, 1);

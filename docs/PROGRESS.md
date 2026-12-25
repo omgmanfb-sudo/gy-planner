@@ -108,3 +108,10 @@ For slot labels changed straight in the `planner` table by something other than 
 - A plan that arrives by sync now refreshes the queued reminders and Google. Reminders are uploaded only if they differ from what is queued. Orbit still has to be open on a signed-in device for this to happen.
 - A slot whose task code has an unknown type (not `lec`, `ws` or `tys`) no longer stops Orbit from opening the day after. If saved data ever does stop the first page, sync still starts and a message shows.
 - The published v1.2 files still said v1.1.1, because they were built before the version was raised. This build corrects that.
+
+## v1.4 (25 Dec 2026): add your own subjects
+- There was no way to add a subject except "Start blank" on an empty Orbit. Revision now has "+ Subject" (and Settings has "+ Add subject"), with name, syllabus code, colour, lowest priority and a chapter list you can paste, one per line. Pasted chapters can start as not started, lectures done, or lectures and worksheets done. "Edit" on a subject changes the same things and adds more chapters. The dialogs are in `src/components/subject-form.js`.
+- An empty Orbit now starts with this dialog instead of a subject called "New subject".
+- Removing a subject keeps its name in `S.study.gone`, so sittings, papers and mistakes left behind still say what they were for. Older versions ignore it.
+- "Will I finish", the Schedule note and the AI summary said "STEM" and "Economics" in fixed words. They now name the subjects marked lowest priority.
+- Adding a subject does not change days already planned. 4 new tests (72 in all).

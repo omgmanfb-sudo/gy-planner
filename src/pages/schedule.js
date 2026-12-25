@@ -56,7 +56,7 @@ VIEWS.schedule = () => {
  }</div>
  <form data-form="evAdd" class="grid" style="margin-top:10px;gap:8px"><input type="hidden" name="date" value="${d}"><input name="title" placeholder="Event, e.g. tuition, outing" required><div class="row"><input type="time" name="start" style="flex:1" required><input type="time" name="end" style="flex:1"></div>${sel('effect', Object.entries(EFFECTS), 'none')}<button class="btn sm">Add event</button></form></div>
  <div class="card"><h2>Notes for this day</h2><textarea data-ch="dayNote" data-d="${d}" placeholder="Anything to remember">${esc(r.note || '')}</textarea></div>
- <div class="card flat small mute">Study blocks are filled from your leftovers in this order: partly done items first, then lectures, then worksheets, then TYS. Chapters go in order, subjects take turns, and Economics comes last.</div></div></div>`
+ <div class="card flat small mute">Study blocks are filled from your leftovers in this order: partly done items first, then lectures, then worksheets, then TYS. Chapters go in order, subjects take turns, and subjects marked lowest priority come last.</div></div></div>`
   );
 };
 function assignSel(d, b) {
