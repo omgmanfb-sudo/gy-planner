@@ -39,7 +39,7 @@ module.exports = () => {
       Keychain: { contains: k => k in keychain, get: k => keychain[k], set: (k, v) => { keychain[k] = v; }, remove: k => { delete keychain[k]; } },
       FileManager: { local: () => ({ documentsDirectory: () => '/docs', joinPath: (a, b) => a + '/' + b, fileExists: p => p in files, remove: p => { delete files[p]; }, readString: p => { if (!(p in files)) throw new Error('no file'); return files[p]; }, writeString: (p, t) => { files[p] = t; } }) },
       URLScheme: { forRunningScript: () => 'scriptable:///run/Orbit' },
-      Device: { screenSize: () => new Size(402, o.tall === false ? 667 : 874) },
+      Device: { isPad: () => false, screenSize: () => new Size(402, o.screen || 874) },
       Script: { setWidget: w => { log.widget = w; }, complete: () => { log.done = true; } },
       args: { widgetParameter: o.param ?? null },
       config: { runsInWidget: !o.inApp, runsInApp: !!o.inApp, widgetFamily: o.inApp ? null : o.size || 'medium' },

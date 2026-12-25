@@ -133,6 +133,36 @@ test('widget: signing out of Orbit signs the widget out and removes its copy', a
   await a.close();
 });
 
+test('widget: the list fills the large and extra large sizes without running over', async () => {
+  const d = plan();
+  // a busy day: 24 half-hour blocks from 8am
+  const at = i => String(8 + (i >> 1)).padStart(2, '0') + ':' + (i % 2 ? '30' : '00');
+  const busy = Array.from({ length: 24 }, (_, i) => ({ id: 'q' + i, start: at(i), end: at(i + 1), title: 'Block ' + i, kind: 'study' }));
+  for (const data of [plan(), { ...d, sched: { ...d.sched, days: { '2026-12-07': { assign: {}, ticks: {}, blocks: busy } } } }]) {
+    const a = await open('2026-12-07T08:10:00', data);
+    await a.signIn();
+    const isBusy = !!data.sched.days['2026-12-07'].blocks;
+    for (const [screen, large] of [[667, 324], [874, 354], [932, 382]]) {
+      const count = {};
+      for (const [size, tall] of [['large', large], ['extraLargePortrait', large * 1.54]]) {
+        // Add up what was drawn, top to bottom: gaps, plus 16 points for each line of the list
+        const [n, used] = await a.page.evaluate(async o => {
+          const w = (await window.runWidget(window.__orbitEval('widgetCode()'), { ...window.phone, cloud: window.answer, ...o })).widget;
+          const list = w.kids.slice(3).filter(k => k.type !== 'spacer' || k.len != null);
+          const lines = list.filter(k => k.type !== 'spacer').length;
+          return [lines, 24 + 20 + 8 + 48 + lines * 16 + list.reduce((t, k) => t + (k.len || 0), 0)];
+        }, { size, screen });
+        assert(used <= tall, `${size} on ${screen} fits: ${used} of ${tall}`);
+        assert(used > tall - 45, `${size} on ${screen} is filled: ${used} of ${tall}`);
+        count[size] = n;
+      }
+      assert(count.extraLargePortrait >= count.large + 7, 'the tall size shows more: ' + JSON.stringify(count));
+      if (isBusy && screen === 932) assert(count.large >= 13 && count.extraLargePortrait >= 24, 'busy day packs closer: ' + JSON.stringify(count));
+    }
+    await a.close();
+  }
+});
+
 test('widget: a tap opens Orbit, or Scriptable when you need to act there', async () => {
   const a = await open('2026-12-07T09:00:00');
   const app = await a.ev(`new URL('./',location.href).href`);
