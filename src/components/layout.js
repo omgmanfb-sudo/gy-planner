@@ -12,11 +12,21 @@ const sel = (name, opts, val, attrs) =>
     .join('')}</select>`;
 const subjOpts = extra => (extra || []).concat(S.study.subjects.map(s => [s.id, s.name]));
 const tab = (group, k, l) =>
-  `<a class="${tabs[group] === k ? 'on' : ''}" data-act="tab" data-g="${group}" data-k="${k}">${l}</a>`;
+  `<button class="${tabs[group] === k ? 'on' : ''}" aria-pressed="${tabs[group] === k}" data-act="tab" data-g="${group}" data-k="${k}">${l}</button>`;
+// A filter chip. attrs say which action it runs.
+const chip = (on, attrs, l) =>
+  `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${!!on}" ${attrs}>${l}</button>`;
+const subjChip = (on, attrs, s, more) =>
+  chip(on, attrs, `<span class="dot" style="background:${s.color}"></span>${esc(s.name.replace(/^H[12]\s+/, ''))}${more || ''}`);
+// Help text that stays folded away until you want it.
+const about = (html, title) =>
+  `<details class="about"><summary>${title || 'How this works'}</summary><p>${html}</p></details>`;
+// Previous / date / next, as one control.
+const stepper = html => `<div class="stepper">${html}</div>`;
 const bar = (p, c) =>
   `<div class="bar"><i style="width:${Math.max(0, Math.min(100, p || 0)).toFixed(1)}%;${c ? 'background:' + c : ''}"></i></div>`;
 function evRow(e) {
-  return `<div class="blk"><div class="t">${e.start ? fT(e.start) : 'Today'}</div><div class="k" style="background:${e.paper ? scol(S.study.papers.find(p => p.id === e.paper)?.subj) : 'var(--gp)'}"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper ? '<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>' : 'Event'}</div></div><span></span></div>`;
+  return `<div class="blk" style="--c:${e.paper ? scol(S.study.papers.find(p => p.id === e.paper)?.subj) : 'var(--gp)'}"><div class="t">${e.start ? fT(e.start) : 'All day'}</div><div class="k"></div><div><div class="ttl">${esc(e.title)}</div><div class="as">${e.paper ? '<a href="#study" data-act="tab" data-g="study" data-k="papers">Open paper links</a>' : 'Event'}</div></div><span></span></div>`;
 }
 
 // ---------- Revision ----------
@@ -25,7 +35,7 @@ const stSel = (s, c, k) =>
     's',
     Object.keys(STAT).map(x => [x, STAT[x]]),
     c[k].s,
-    `data-ch="chStat" data-s="${s.id}" data-n="${c.n}" data-k="${k}" style="min-height:36px;padding:5px 8px;font-size:14px;${c[k].s === 'done' ? 'color:var(--ok)' : c[k].s === 'prog' ? 'color:var(--warn)' : c[k].s === 'check' ? 'color:var(--bad)' : ''}"`,
+    `data-ch="chStat" data-s="${s.id}" data-n="${c.n}" data-k="${k}" class="st" data-v="${c[k].s}"`,
   );
 const chOpts = (s, n) =>
   `<option value="" ${n ? '' : 'selected'}>No chapter</option>` +

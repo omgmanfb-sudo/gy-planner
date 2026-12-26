@@ -15,7 +15,7 @@ VIEWS.sleep = () => {
       'Sleep & wake',
       `Target: wake ${fT(S.settings.wakeTarget)}, bed ${fT(S.settings.bedTarget)}`,
     ) +
-    `<div class="grid g3" style="margin-bottom:16px"><div class="card"><div class="small mute">Average sleep (14 nights)</div><div class="kpi">${avg ? fM(avg) : '—'}</div></div><div class="card"><div class="small mute">Woke on target</div><div class="kpi">${last.length ? Math.round((hit / last.length) * 100) + '%' : '—'}</div><div class="small mute">within 10 min of ${fT(S.settings.wakeTarget)}</div></div><div class="card"><div class="small mute">Nights logged</div><div class="kpi">${L.length}</div>${(() => {
+    `<div class="grid g3 stats" style="margin-bottom:16px"><div class="card"><div class="small mute">Average sleep (14 nights)</div><div class="kpi">${avg ? fM(avg) : '—'}</div></div><div class="card"><div class="small mute">Woke on target</div><div class="kpi">${last.length ? Math.round((hit / last.length) * 100) + '%' : '—'}</div><div class="small mute">within 10 min of ${fT(S.settings.wakeTarget)}</div></div><div class="card"><div class="small mute">Nights logged</div><div class="kpi">${L.length}</div>${(() => {
       const st = L.filter(x => x.steps != null).slice(0, 7);
       return st.length
         ? `<div class="small mute">Avg steps (last ${st.length} days): ${Math.round(st.reduce((a, x) => a + +x.steps, 0) / st.length).toLocaleString()}</div>`
@@ -36,7 +36,7 @@ VIEWS.sleep = () => {
      : '<div class="empty">Log a night to see your pattern.</div>'
  }</div>
  <div class="grid" style="align-content:start"><div class="card"><div class="row"><h2 style="margin:0;flex:1">Apple Health</h2><button class="btn sm pri" data-act="healthPaste">Paste from Apple Health</button><button class="btn sm" data-act="healthHelp">Set up</button></div><p class="small mute" style="margin:8px 0 0">${L.some(x => x.src === 'health') ? 'Last added from Health: ' + fD(L.find(x => x.src === 'health').date) + '.' : 'Bring in last night’s sleep and your steps from your iPhone with a free Shortcut. Tap Set up.'}</p></div><form class="card grid" data-form="sleepAdd" style="gap:8px"><h2>Log a night</h2><label class="f"><span>Morning of</span><input type="date" name="date" value="${t}"></label><div class="row"><label class="f" style="flex:1"><span>Went to bed</span><input type="time" name="bed"></label><label class="f" style="flex:1"><span>Woke up</span><input type="time" name="wake"></label></div><div class="row"><label class="f" style="flex:1"><span>Sleep quality</span>${sel('q', [['', '—'], 1, 2, 3, 4, 5], '')}</label><label class="f" style="flex:1"><span>Energy today</span>${sel('e', [['', '—'], 1, 2, 3, 4, 5], '')}</label></div><input name="note" placeholder="Note (caffeine, late phone, nap…)"><button class="btn sm pri">Save</button></form>
- <div class="card"><h2>History</h2><table class="stack"><thead><tr><th>Date</th><th>Bed</th><th>Wake</th><th>Sleep</th><th>Steps</th><th></th></tr></thead><tbody>${L.slice(
+ <div class="card"><h2>History</h2><table class="stack slp"><thead><tr><th>Date</th><th>Bed</th><th>Wake</th><th>Sleep</th><th>Steps</th><th></th></tr></thead><tbody>${L.slice(
    0,
    30,
  )

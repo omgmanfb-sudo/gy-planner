@@ -90,7 +90,7 @@ ACT.pushAsk = ds => {
  <label class="small">Direction<select name="dir" data-ch="pushPrev"><option value="later">Later (running behind)</option><option value="earlier">Earlier (ahead of time)</option></select></label>
  <div class="grid g2" style="gap:8px"><label class="small">From<select name="from" data-ch="pushPrev"><option value="all"${def === 'all' ? ' selected' : ''}>Start of the day</option>${bl.map(b => `<option value="${b.id}"${b.id === def ? ' selected' : ''}>${fT(b.start)} ${esc(b.title)}${cur && b.id === cur.id ? ' (now)' : ''}</option>`).join('')}</select></label>
  <label class="small">To<select name="to" data-ch="pushPrev"><option value="end" selected>End of the day</option>${bl.map(b => `<option value="${b.id}">${fT(b.start)} ${esc(b.title)}, then back on schedule</option>`).join('')}</select></label></div>
- <label class="small"><input type="checkbox" name="ev" data-ch="pushPrev"> Also move timed events in that range (leave off for fixed things like lessons)</label>
+ <label class="row small" style="flex-wrap:nowrap"><input type="checkbox" name="ev" data-ch="pushPrev"> <span>Also move timed events in that range (leave off for fixed things like lessons)</span></label>
  <div id="pushprev" class="small" style="background:var(--bg2);padding:8px 10px;border-radius:8px"></div>
  <div class="row"><button class="btn pri">Push</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>
  <p class="small mute">Only ${isT ? 'today' : esc(fD(d))} changes. Your weekly template stays as it is.</p>`);

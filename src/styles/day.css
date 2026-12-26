@@ -1,0 +1,48 @@
+/* Orbit's own look: the night card with the day drawn as an orbit, plus the timetable and week strip. */
+.night{color-scheme:dark;color:var(--planet);background:var(--night);border-radius:var(--r);--hi:var(--now);--hiink:var(--nowink);--acc:var(--now);--mute:#bcb8d4;--ink:#f3efe6;--card:#1a1733;--bg2:rgba(255,255,255,.13);--line:rgba(255,255,255,.16)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 16px;align-items:center;padding:20px}
+.hero .big{font-size:calc(24*var(--pt));font-weight:700;line-height:1.15;letter-spacing:-.015em;margin:4px 0;text-wrap:balance}
+.hero .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.hero .acts .btn{flex:1 1 auto;min-height:max(40px,var(--ctl))}
+.hero .next{font-size:var(--t-foot);color:var(--mute);flex:1 0 100%}
+.dial{position:relative;width:152px;aspect-ratio:1;flex:none}
+.dial svg{display:block;width:100%;height:100%;overflow:visible}
+.dial .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#1c1938;line-height:1.1;font-size:calc(11*var(--pt));font-weight:500}
+.dial .mid b{display:block;font-size:calc(20*var(--pt));font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dial .mid b.long{font-size:calc(15*var(--pt))}
+.dial .sat{transform-origin:100px 100px;transform:rotate(var(--at))}
+.dial.arrive .sat{animation:orbit 1.1s var(--ease)}
+@keyframes orbit{from{transform:rotate(calc(var(--at) - 150deg))}}
+@media(min-width:760px){.hero{grid-template-columns:minmax(0,1fr) auto;padding:24px 28px;column-gap:28px}.hero .dial{width:208px;grid-row:1/3;grid-column:2}.hero .acts{grid-column:1;align-self:start}.hero .acts .btn{flex:0 0 auto}.hero>div:first-child{align-self:end}.hero .big{font-size:calc(28*var(--pt))}.dial .mid b{font-size:calc(26*var(--pt))}.dial .mid b.long{font-size:calc(20*var(--pt))}.dial .mid{font-size:calc(12*var(--pt))}}
+@media(max-width:359px){.hero{grid-template-columns:minmax(0,1fr)}.hero .dial{justify-self:center}}
+/* what needs attention */
+.glance{display:flex;flex-wrap:wrap;gap:8px}.glance .pill{text-decoration:none;background:var(--card);min-height:var(--ctlsm);padding-inline:13px;flex:none;white-space:nowrap}
+@media(max-width:759px){.glance{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}}
+/* timetable rows */
+.blk{display:grid;grid-template-columns:calc(62*var(--pt)) 4px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;position:relative}
+.blk+.blk::before{content:"";position:absolute;top:0;left:calc(62*var(--pt) + 28px);right:0;border-top:.5px solid var(--line)}
+.blk .t{font-weight:500;font-size:var(--t-sub);line-height:1.2;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.blk .t small{display:block;font-weight:400;font-size:calc(12*var(--pt));color:var(--mute);margin-top:2px}
+.blk .k{align-self:stretch;border-radius:4px;background:var(--c,var(--other));min-height:30px}
+.blk .ttl{font-weight:500;font-size:var(--t-body);line-height:1.25}
+.blk .as{font-size:var(--t-foot);color:var(--mute);margin-top:2px}.blk .as b{font-weight:500}
+.blk .as.s{color:color-mix(in srgb,var(--c) 62%,var(--ink))}
+.blk .end{display:flex;align-items:center;gap:10px}
+.blk.now{background:light-dark(color-mix(in srgb,var(--now) 26%,transparent),color-mix(in srgb,var(--now) 13%,transparent));border-radius:14px;margin-inline:-8px;padding-inline:8px}
+.blk.now::before,.blk.now+.blk::before{border-color:transparent!important}
+.blk.done .ttl,.blk.done .t{color:var(--mute);font-weight:400}.blk.done .k{opacity:.45}.blk.done .as.s{color:var(--mute)}
+.earlier>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:var(--ctl);color:var(--mute);font-size:var(--t-foot);font-weight:500}.earlier>summary::-webkit-details-marker{display:none}
+.earlier>summary .ico{width:14px;height:14px;transition:transform .2s}.earlier[open]>summary .ico{transform:rotate(90deg)}
+/* week strip */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:var(--gap);padding:8px 6px}
+.week a{display:grid;justify-items:center;gap:3px;text-decoration:none;color:var(--ink);border-radius:14px;padding:6px 0;font-size:calc(11*var(--pt))}
+.week a>b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:var(--t-body);font-weight:500}
+.week a.tod>b{color:var(--acc);font-weight:700}.week a.on>b{background:var(--hi);color:var(--hiink);font-weight:600}
+.week a .bar{width:70%;height:4px}
+@media(hover:hover){.week a:hover{background:var(--bg2)}}
+/* focus timer */
+.timer{padding:28px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px;text-align:center}
+.timer .dial{width:min(300px,76vw)}.timer .mid{color:var(--planet);font-size:var(--t-sub)}
+.clock{font-size:calc(58*var(--pt));font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
+.timer .set{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(440px,100%)}.timer .seg{width:100%}.timer .seg button.on{background:rgba(255,255,255,.2)}
+.timer .tbar i{background:var(--now)}

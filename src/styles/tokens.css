@@ -1,0 +1,33 @@
+/* The design's fixed values: colours, type sizes, spacing and corners. Everything else in src/styles/ uses these names. */
+/* The look: Apple's system style (grouped lists, glass only on bars, system font), with one thing of Orbit's own: the app icon's
+   night sky, planet and yellow satellite, drawn from your real day. Indigo means "you can press this"; yellow means "now". */
+:root{color-scheme:light dark;
+/* page, fill inside cards, card, line (theme.js replaces these with your chosen background) */
+--bg:light-dark(#f2f2f7,#101014);--bg2:light-dark(#eeeef3,#2c2c31);--card:light-dark(#ffffff,#1c1c20);--line:light-dark(#dcdce2,#36363c);
+--ink:light-dark(#16161a,#f2f1ee);--mute:light-dark(#5f5f66,#a5a5ac);
+/* accent as a fill, text on that fill, and accent as text (theme.js replaces these with your chosen accent) */
+--hi:light-dark(#5a55d6,#a9b4ff);--hiink:light-dark(#ffffff,#1b1a12);--acc:light-dark(#5a55d6,#a9b4ff);
+--ok:light-dark(#0f7a53,#3ccf91);--bad:light-dark(#c8352f,#ff7a72);--warn:light-dark(#8f5400,#ffb547);
+--now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
+--night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
+--chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--trade:#0891b2;--other:#7b7d85;
+/* glass, for bars and other floating controls only */
+--glass:light-dark(rgba(255,255,255,.72),rgba(38,38,44,.72));--glassline:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.12));
+--glasstop:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.14));--blur:blur(24px) saturate(1.6);
+--lift:0 1px 2px rgba(0,0,0,.06),0 8px 28px rgba(0,0,0,.12);
+/* 1pt of text. On iPhone and iPad it follows the text size set in iOS (below), up to half as big again. */
+--pt:.0625rem;
+--t-h1:calc(34*var(--pt));--t-h2:calc(20*var(--pt));--t-h3:calc(17*var(--pt));--t-body:calc(17*var(--pt));--t-sub:calc(15*var(--pt));--t-foot:calc(13*var(--pt));--t-cap:calc(11*var(--pt));
+/* touch sizes */
+--ctl:44px;--ctlsm:36px;--r:22px;--rc:12px;--pad:16px;--gap:16px;--side:264px;
+--ease:cubic-bezier(.32,.72,0,1);--zoom:1;--edge:calc(env(safe-area-inset-top) + 48px);
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@supports (font:-apple-system-body){@media(hover:none) and (pointer:coarse){html{font:-apple-system-body}:root{--pt:min(calc(1rem/17),1.5px)}}}
+/* mouse and trackpad: Mac and PC sizes */
+@media(hover:hover) and (pointer:fine){:root{--t-h1:calc(28*var(--pt));--t-h2:calc(16*var(--pt));--t-h3:calc(14*var(--pt));--t-body:calc(14*var(--pt));--t-sub:calc(13*var(--pt));--t-foot:calc(12*var(--pt));
+--ctl:34px;--ctlsm:28px;--r:16px;--rc:8px;--side:240px}}
+.compact{--pad:12px;--gap:10px;--ctl:38px;--ctlsm:32px}
+@media(hover:hover) and (pointer:fine){.compact{--ctl:30px;--ctlsm:26px}}
+@media(prefers-contrast:more){:root{--mute:light-dark(#3f3f45,#d0d0d6);--glassline:light-dark(rgba(0,0,0,.5),rgba(255,255,255,.5));--line:light-dark(#8a8a92,#8a8a92)!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root{--glass:var(--card);--blur:none}}

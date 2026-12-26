@@ -7,11 +7,11 @@ VIEWS.schedule = () => {
   const adj = dayBlocks(d);
   const mode = modeFor(d);
   const days = [...Array(7)].map((_, i) => addDays(weekStart(d), i));
-  const strip = `<div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px">${days
+  const strip = `<div class="card week">${days
     .map(x => {
       const p = plannedStudy(x),
-        a = actualStudy(x);
-      return `<a href="#" data-act="goDate" data-d="${x}" class="card" style="padding:8px;text-decoration:none;${x === d ? 'outline:3px solid var(--hi)' : ''}"><div class="small mute">${fD(x, { weekday: 'short' })}</div><div class="b">${pYmd(x).getDate()}</div><div class="small num">${x <= today() ? fM(a) + '/' : ''}${fM(p)}</div></a>`;
+        a = x <= today() ? actualStudy(x) : 0;
+      return `<a href="#" data-act="goDate" data-d="${x}" class="${x === d ? 'on' : ''}${x === today() ? ' tod' : ''}"${x === d ? ' aria-current="date"' : ''} title="${fM(p)} of study planned${x <= today() ? `, ${fM(a)} done` : ''}"><span class="mute">${fD(x, { weekday: 'short' })}</span><b>${pYmd(x).getDate()}</b><span class="num mute">${+(p / 60).toFixed(1)}h</span>${bar(p ? (a / p) * 100 : 0, 'var(--ok)')}</a>`;
     })
     .join('')}</div>`;
   if (editTpl)
@@ -26,17 +26,17 @@ VIEWS.schedule = () => {
         ' · ' +
         (mode === 'holiday' ? 'Holiday template' : 'Term template') +
         (r.blocks ? ' · changed for this day' : ''),
-      `<button class="btn sm" data-act="shiftDate" data-n="-7" aria-label="Previous week" title="Previous week">‹ Week</button><input type="date" value="${d}" data-ch="pickDate" style="width:auto"><button class="btn sm" data-act="shiftDate" data-n="7" aria-label="Next week" title="Next week">Week ›</button><button class="btn sm" data-act="goDate" data-d="${today()}">Today</button>`,
+      `${d !== today() ? `<button class="btn sm" data-act="goDate" data-d="${today()}">Today</button>` : ''}${stepper(`<button class="btn" data-act="shiftDate" data-n="-7" aria-label="Previous week" title="Previous week">${ico('left')}</button><input type="date" value="${d}" data-ch="pickDate"><button class="btn" data-act="shiftDate" data-n="7" aria-label="Next week" title="Next week">${ico('right')}</button>`)}`,
     ) +
     strip +
     `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Blocks</h2><span class="sp"></span><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill study blocks</button><button class="btn sm" data-act="replan" data-d="${d}">Re-plan all</button></div>
- <div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl
+ <div class="scroll"><table class="blocks"><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl
    .map(
      b => `<tr>
- <td style="width:110px"><input type="time" value="${b.start}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="start"></td>
- <td style="width:110px"><input type="time" value="${b.end}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="end"></td>
+ <td><input type="time" value="${b.start}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="start"></td>
+ <td><input type="time" value="${b.end}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="end"></td>
  <td class="w"><input value="${esc(b.title)}" data-ch="blk" data-d="${d}" data-b="${b.id}" data-f="title">${b.kind === 'study' ? assignSel(d, b) : ''}${evNote(b, adj)}</td>
- <td style="width:130px">${sel(
+ <td>${sel(
    'kind',
    Object.keys(KIND).map(k => [k, KIND[k][0]]),
    b.kind,
@@ -50,13 +50,13 @@ VIEWS.schedule = () => {
    dayEvents(d)
      .map(
        e =>
-         `<div><div class="row"><span class="num b">${e.start ? fT(e.start) + (e.end && e.end !== e.start ? '–' + fT(e.end) : '') : '—'}</span><span style="flex:1">${esc(e.title)}</span>${e.paper ? '' : `<button class="btn sm ghost danger" data-act="evDel" data-id="${e.id}" aria-label="Delete event">✕</button>`}</div>${e.paper ? '' : e.end && e.end !== e.start ? sel('eff', Object.entries(EFFECTS), e.effect || 'none', `data-ch="evEffect" data-id="${e.id}" style="min-height:34px;padding:4px 8px;font-size:14px;margin-top:4px"`) : '<div class="small mute">Add an end time to let this event change your blocks.</div>'}</div>`,
+         `<div><div class="row"><span class="num b">${e.start ? fT(e.start) + (e.end && e.end !== e.start ? '–' + fT(e.end) : '') : '—'}</span><span style="flex:1">${esc(e.title)}</span>${e.paper ? '' : `<button class="btn sm ghost danger" data-act="evDel" data-id="${e.id}" aria-label="Delete event">✕</button>`}</div>${e.paper ? '' : e.end && e.end !== e.start ? sel('eff', Object.entries(EFFECTS), e.effect || 'none', `data-ch="evEffect" data-id="${e.id}"`) : '<div class="small mute">Add an end time to let this event change your blocks.</div>'}</div>`,
      )
      .join('') || '<div class="mute">No events.</div>'
  }</div>
  <form data-form="evAdd" class="grid" style="margin-top:10px;gap:8px"><input type="hidden" name="date" value="${d}"><input name="title" placeholder="Event, e.g. tuition, outing" required><div class="row"><input type="time" name="start" style="flex:1" required><input type="time" name="end" style="flex:1"></div>${sel('effect', Object.entries(EFFECTS), 'none')}<button class="btn sm">Add event</button></form></div>
  <div class="card"><h2>Notes for this day</h2><textarea data-ch="dayNote" data-d="${d}" placeholder="Anything to remember">${esc(r.note || '')}</textarea></div>
- <div class="card flat small mute">Study blocks are filled from your leftovers in this order: partly done items first, then lectures, then worksheets, then TYS. Chapters go in order, subjects take turns, and subjects marked lowest priority come last.</div></div></div>`
+ <div class="card flat">${about('Study blocks are filled from your leftovers in this order: partly done items first, then lectures, then worksheets, then TYS. Chapters go in order, subjects take turns, and subjects marked lowest priority come last.', 'How blocks are filled')}</div></div></div>`
   );
 };
 function assignSel(d, b) {
@@ -67,7 +67,7 @@ function assignSel(d, b) {
   );
   if (a && !q.some(i => i.key === a.key)) opts.splice(1, 0, [a.key || '__c', a.label]);
   opts.push(['__custom', 'Custom text…']);
-  return `<div style="margin-top:6px">${sel('as', opts, a ? a.key || '__c' : '', `data-ch="assign" data-d="${d}" data-b="${b.id}"`)}</div>`;
+  return `<div class="task">${sel('as', opts, a ? a.key || '__c' : '', `data-ch="assign" data-d="${d}" data-b="${b.id}"`)}</div>`;
 }
 function tplEditor() {
   const t = S.sched.templates;
@@ -75,12 +75,13 @@ function tplEditor() {
   const m = tabs.tpl || 'holiday',
     w = +(tabs.tplDay ?? 1);
   const bl = (t[m][w] || []).slice().sort((a, b) => tmin(a.start) - tmin(b.start));
-  return `<div class="tabs"><a class="${m === 'holiday' ? 'on' : ''}" data-act="tab" data-g="tpl" data-k="holiday">Holiday</a><a class="${m === 'term' ? 'on' : ''}" data-act="tab" data-g="tpl" data-k="term">Term time</a></div>
- <div class="row" style="margin-bottom:12px">${names.map((n, i) => `<button class="btn sm ${i === w ? 'pri' : ''}" data-act="tab" data-g="tplDay" data-k="${i}">${n}</button>`).join('')}<span class="sp"></span><button class="btn sm" data-act="tplCopy">Copy ${names[w]} to all days</button><button class="btn sm pri" data-act="editTpl">Done</button></div>
- <div class="card"><div class="scroll"><table><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl
+  const m2 = (k, l) => `<button class="${m === k ? 'on' : ''}" aria-pressed="${m === k}" data-act="tab" data-g="tpl" data-k="${k}">${l}</button>`;
+  return `<div class="row" style="margin-bottom:16px"><div class="seg" style="width:auto">${m2('holiday', 'Holiday')}${m2('term', 'Term time')}</div><span class="sp"></span><button class="btn sm ghost" data-act="tplCopy">Copy ${names[w]} to all days</button><button class="btn sm pri" data-act="editTpl">Done</button></div>
+ <div class="chips" style="margin-bottom:16px">${names.map((n, i) => chip(i === w, `data-act="tab" data-g="tplDay" data-k="${i}"`, n)).join('')}</div>
+ <div class="card"><div class="scroll"><table class="blocks"><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl
    .map(
      b =>
-       `<tr><td style="width:110px"><input type="time" value="${b.start}" data-ch="tpl" data-b="${b.id}" data-f="start"></td><td style="width:110px"><input type="time" value="${b.end}" data-ch="tpl" data-b="${b.id}" data-f="end"></td><td class="w"><input value="${esc(b.title)}" data-ch="tpl" data-b="${b.id}" data-f="title"></td><td style="width:130px">${sel(
+       `<tr><td><input type="time" value="${b.start}" data-ch="tpl" data-b="${b.id}" data-f="start"></td><td><input type="time" value="${b.end}" data-ch="tpl" data-b="${b.id}" data-f="end"></td><td class="w"><input value="${esc(b.title)}" data-ch="tpl" data-b="${b.id}" data-f="title"></td><td>${sel(
          'k',
          Object.keys(KIND).map(k => [k, KIND[k][0]]),
          b.kind,

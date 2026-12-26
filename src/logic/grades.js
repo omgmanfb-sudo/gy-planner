@@ -26,7 +26,7 @@ function paperSummary() {
         'tg',
         GRADES.map(g => g[0]),
         tgt,
-        `data-ch="paperTarget" data-s="${s.id}" style="width:auto;min-height:32px;padding:3px 6px"`,
+        `data-ch="paperTarget" data-s="${s.id}" class="fit"`,
       )}</label></div>`;
     })
     .join('');

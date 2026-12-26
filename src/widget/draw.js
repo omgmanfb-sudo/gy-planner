@@ -13,7 +13,8 @@ const mute = () => two(new Color('#62646b'), new Color('#a2a39f'));
 const accent = () => ui().accent || null;
 // The highlighter stroke is see-through, so text on it stays readable on tinted and clear Home Screens too.
 const marker = () => {
-  const [l, d] = (PALETTES[ui().palette] || PALETTES.classic).hi;
+  const k = ui().palette; // with Orbit's own colour, "now" is the yellow marker, as in the app
+  const [l, d] = (PALETTES[k === 'orbit' ? 'classic' : k] || PALETTES.classic).hi;
   return two(new Color(accent() || l, 0.4), new Color(accent() || d, 0.28));
 };
 const barColor = c =>

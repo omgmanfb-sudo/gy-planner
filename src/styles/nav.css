@@ -1,0 +1,48 @@
+/* The floating layer: sidebar, tab bar, add button and the soft edge at the top while you scroll. Only these (and dialogs) use glass. */
+.glass,nav.side,nav.bottom,#sbtn{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:.5px solid var(--glassline);box-shadow:inset 0 1px 0 var(--glasstop),var(--lift)}
+.app{min-height:100vh;min-height:100dvh}
+main{width:100%;max-width:1400px;margin-inline:auto;padding:calc(env(safe-area-inset-top) + 14px) calc(16px + env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+nav.side,#sbtn{display:none}
+/* phone: tab bar at the bottom, with the add button beside it */
+nav.bottom{position:fixed;z-index:40;left:calc(12px + env(safe-area-inset-left));right:calc(84px + env(safe-area-inset-right));bottom:calc(max(env(safe-area-inset-bottom) - 8px,10px));height:62px;border-radius:31px;padding:4px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+nav.bottom a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:min(var(--t-cap),14px);font-weight:500;text-decoration:none;color:var(--ink);border-radius:27px;overflow:hidden}
+nav.bottom .ico{width:25px;height:25px}
+nav.bottom a.on{color:var(--acc);background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:600}
+.fab{position:fixed;z-index:41;right:calc(12px + env(safe-area-inset-right));bottom:calc(max(env(safe-area-inset-bottom) - 8px,10px));width:62px;height:62px;border-radius:50%;background:var(--hi);color:var(--hiink);border:0;display:grid;place-items:center;box-shadow:var(--lift);cursor:pointer;transition:transform .15s}
+.fab:active{transform:scale(.94)}.fab .ico{width:26px;height:26px}
+@media(max-width:400px){nav.bottom{left:calc(8px + env(safe-area-inset-left));right:calc(74px + env(safe-area-inset-right))}nav.bottom a{font-size:min(var(--t-cap),10.5px)}.fab{right:calc(8px + env(safe-area-inset-right))}}
+/* the soft edge: content blurs away under the top of the screen, and the page's name stays readable */
+.edge{position:fixed;z-index:30;top:0;left:0;right:0;height:var(--edge);display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:600;font-size:var(--t-h3);pointer-events:none;opacity:0;transition:opacity .2s}
+.edge::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;background:linear-gradient(var(--bg) 35%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+.scrolled .edge{opacity:1}
+.sync{font-size:var(--t-foot);color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
+.sync.ok i{background:var(--ok)}.sync.busy i{background:var(--warn)}.sync.err{color:var(--bad)}.sync.err i{background:var(--bad)}
+@media(min-width:760px){
+ main{padding:20px 28px 60px}
+ .top{padding-right:58px;min-height:40px}
+ .fab{top:16px;right:24px;bottom:auto;width:40px;height:40px;box-shadow:none}.fab .ico{width:19px;height:19px}
+ .edge{--edge:58px;justify-content:flex-start;padding:0 0 16px 30px;font-size:var(--t-h3)}
+ #sbtn{display:grid;place-items:center;position:fixed;z-index:43;top:16px;left:16px;width:40px;height:40px;border-radius:50%;padding:0;cursor:pointer;color:var(--ink)}
+ nav.side{position:fixed;z-index:42;inset:10px auto 10px 10px;width:calc(var(--side) - 14px);height:calc(100dvh/var(--zoom) - 20px);border-radius:20px;overflow:auto;padding:12px 10px;scrollbar-width:none}
+ .side-on nav.side,.side-over nav.side{display:block}
+ .side-on .app,.side-on .edge{padding-left:var(--side)}.side-on .edge{padding-left:calc(var(--side) + 30px)}
+ :is(.side-on,.side-over) nav.bottom{display:none}
+ :is(.side-on,.side-over) #sbtn{top:17px;left:calc(var(--side) - 54px);background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--mute)}
+ .side-over nav.side{animation:sidein .3s var(--ease)}
+ /* no sidebar: the tab bar sits at the top, as on iPad */
+ nav.bottom{top:16px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);height:40px;border-radius:20px;padding:3px;grid-auto-columns:auto}
+ nav.bottom a{flex-direction:row;font-size:var(--t-sub);padding:0 15px;border-radius:17px}nav.bottom .ico{display:none}
+ .side-off main{padding-top:74px}.side-off .top{padding-right:0}.side-off .edge{opacity:0!important}
+}
+@keyframes sidein{from{transform:translateX(-110%)}}
+nav.side .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:var(--t-h3);padding:4px 8px 10px;height:44px}
+.brand img{border-radius:7px;width:26px;height:26px}.brand small{display:block;font-weight:400;font-size:calc(11*var(--pt));color:var(--mute);margin-top:-1px}
+nav.side a{display:flex;align-items:center;gap:10px;min-height:var(--ctl);padding:0 10px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:var(--t-body)}
+nav.side a .ico{color:var(--acc)}
+nav.side a.on{background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:600;color:var(--acc)}
+nav.side .grp{font-size:calc(11*var(--pt));color:var(--mute);padding:12px 10px 4px;font-weight:600}
+@media(hover:hover){nav.side a:hover:not(.on),nav.bottom a:hover:not(.on){background:color-mix(in srgb,var(--ink) 5%,transparent)}}
+@media(hover:hover) and (pointer:fine){nav.side a{min-height:30px;border-radius:8px}nav.side a .ico{width:17px;height:17px}}
+@media(pointer:coarse) and (min-width:760px){.fab,#sbtn{width:44px;height:44px}nav.bottom{height:44px;border-radius:22px}nav.bottom a{border-radius:19px}}
+@media print{nav.side,nav.bottom,.fab,.edge,#sbtn{display:none!important}.app{padding:0!important}}

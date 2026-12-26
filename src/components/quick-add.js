@@ -51,7 +51,7 @@ const QA = [
 function qaBody(k) {
   const t = today();
   if (k === 'todo')
-    return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><input name="text" placeholder="e.g. Buy calculator batteries" required aria-label="To-do"><div class="row"><label class="small" style="flex:1">Due (optional) <input type="date" name="due"></label><button class="btn sm pri">Add to-do</button></div></form>`;
+    return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><input name="text" placeholder="e.g. Buy calculator batteries" required aria-label="To-do"><div class="row" style="align-items:flex-end"><label class="small" style="flex:1">Due (optional) <input type="date" name="due"></label><button class="btn pri">Add to-do</button></div></form>`;
   if (k === 'hw') return hwForm('hw');
   if (k === 'test') return hwForm('test');
   if (k === 'event')
@@ -73,7 +73,7 @@ function qaBody(k) {
   return `<form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required aria-label="Leftover"><button class="btn sm pri">Add leftover</button></form>`;
 }
 function qaSheet() {
-  return `<h2>Quick add</h2><div class="row" role="tablist" aria-label="What to add" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${QA.map(([k, l]) => `<button class="btn sm ${qaKind === k ? 'hi' : ''}" role="tab" aria-selected="${qaKind === k}" data-act="qaPick" data-k="${k}">${l}</button>`).join('')}</div>
+  return `<h2>Quick add</h2><div class="chips" role="group" aria-label="What to add" style="margin-bottom:14px">${QA.map(([k, l]) => chip(qaKind === k, `data-act="qaPick" data-k="${k}"`, l)).join('')}</div>
  <div id="qabody">${qaBody(qaKind)}</div><div class="row small" style="margin-top:12px;gap:6px"><button class="btn sm ghost" data-act="logNew">Log a study sitting</button><a class="btn sm ghost" href="#gp" data-act="modalClose">Log GP article</a><button class="btn sm ghost" data-act="tradeNew">Log a paper trade</button></div>`;
 }
 ACT.quickAdd = () => openModal(qaSheet());

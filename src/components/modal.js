@@ -11,7 +11,7 @@ function closeModal() {
   $('#mbox').innerHTML = '';
 }
 $('#modal').addEventListener('click', e => {
-  if (e.target.id === 'modal') closeModal();
+  if (e.target.id === 'modal') closeSheetSoftly();
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
@@ -22,9 +22,20 @@ let modalReturn = null;
 {
   const _o = openModal;
   openModal = function (html) {
-    if (!$('#modal').classList.contains('on')) modalReturn = document.activeElement;
+    const open = $('#modal').classList.contains('on');
+    $('#modal').classList.toggle('stay', open); // already open: change what it shows without sliding in again
+    if (!open) modalReturn = document.activeElement;
     _o(html);
+    sheetDirty = false;
     const m = $('#mbox');
+    // The title moves into a bar with the close button, which stays in view while the rest scrolls.
+    const t = m.firstElementChild?.tagName === 'H2' ? m.firstElementChild : null;
+    const bar = document.createElement('div');
+    bar.className = 'shead';
+    bar.innerHTML = `<button type="button" class="shx" data-act="closeModal" aria-label="Close">${ico('close')}</button>`;
+    if (t) bar.append(t);
+    m.prepend(bar);
+    m.scrollTop = 0;
     m.setAttribute('role', 'dialog');
     m.setAttribute('aria-modal', 'true');
     const h = m.querySelector('h2');

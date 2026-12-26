@@ -11,14 +11,14 @@ VIEWS.ai = () => {
       'Optional. The app works fully without it; AI only reads a summary when you press a button.',
     ) +
     `<div class="grid g2"><div class="grid" style="align-content:start">
- <div class="card"><h2>What do you want help with?</h2><div class="row">${Object.entries(AITASKS)
+ <div class="card"><h2>What do you want help with?</h2><div class="chips">${Object.entries(AITASKS)
    .map(
      ([k, [l]]) =>
-       `<button class="btn sm ${aiState.task === k ? 'pri' : ''}" data-act="aiTask" data-k="${k}">${l}</button>`,
+       chip(aiState.task === k, `data-act="aiTask" data-k="${k}"`, l),
    )
    .join('')}</div>
  ${aiState.task === 'ask' ? `<textarea data-ch="aiAsk" placeholder="e.g. Can I fit both promo papers into Sunday?" style="margin-top:10px">${esc(aiState.ask)}</textarea>` : ''}
- <div class="row" style="margin-top:12px">${api && canApi ? `<button class="btn hi" data-act="aiSend" ${aiState.busy ? 'disabled' : ''}>${aiState.busy ? 'Thinking…' : 'Ask ' + (c.provider === 'claude' ? 'Claude' : c.provider === 'openai' ? 'ChatGPT' : 'AI')}</button>` : `<button class="btn hi" data-act="aiCopy">Copy request for your AI</button><a class="btn sm" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a><a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a>`}</div>
+ <div class="row" style="margin-top:12px">${api && canApi ? `<button class="btn pri" data-act="aiSend" ${aiState.busy ? 'disabled' : ''}>${aiState.busy ? 'Thinking…' : 'Ask ' + (c.provider === 'claude' ? 'Claude' : c.provider === 'openai' ? 'ChatGPT' : 'AI')}</button>` : `<button class="btn pri" data-act="aiCopy">Copy request for your AI</button><a class="btn sm" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a><a class="btn sm" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a>`}</div>
  ${!api || !canApi ? '<p class="small mute">Paste it into Muse, Claude, ChatGPT, Gemini or any chat AI. Then paste the reply below.</p>' : ''}</div>
  <div class="card"><h2>AI reply</h2><textarea data-ch="aiReply" placeholder="Paste the AI's reply here" style="min-height:180px">${esc(aiState.reply)}</textarea>
  ${j ? `<div class="card flat" style="margin-top:10px"><h3>Changes it suggests</h3><div class="list small">${(j.assign || []).map(a => `<div>${fD(a.date)} · ${esc(a.blockId)} → ${esc(a.label)}</div>`).join('')}${(j.todos || []).map(t => `<div>To-do: ${esc(t.text)}</div>`).join('')}${(j.leftovers || []).map(t => `<div>Leftover: ${esc(t.text)}</div>`).join('')}${(j.events || []).map(e => `<div>Event: ${fD(e.date)} ${esc(e.start)} ${esc(e.title)}</div>`).join('')}</div><button class="btn sm pri" data-act="aiApply" style="margin-top:8px">Apply these changes</button></div>` : aiState.reply ? '<p class="small mute">No changes to apply in this reply.</p>' : ''}</div></div>

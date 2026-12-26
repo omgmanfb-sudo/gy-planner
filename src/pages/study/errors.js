@@ -141,7 +141,7 @@ STUDY.errors = () => {
   for (const e of all.filter(errOpen)) if (e.skill) by[e.skill] = (by[e.skill] || 0) + 1;
   const tot = Object.values(by).reduce((a, v) => a + v, 0);
   const fb = (k, v, l) =>
-    `<button class="btn sm ${mf[k] === v ? 'hi' : ''}" data-act="mFilt" data-k="${k}" data-v="${v}">${l}</button>`;
+    `<button class="${mf[k] === v ? 'on' : ''}" aria-pressed="${mf[k] === v}" data-act="mFilt" data-k="${k}" data-v="${v}">${l}</button>`;
   const pName = id => {
     const p = S.study.papers.find(x => x.id === id);
     return p ? p.title : '';
@@ -153,7 +153,7 @@ STUDY.errors = () => {
      ? `<div class="card"><h2>What kind of mistakes</h2>${SKILLS.filter(([k]) => by[k])
          .map(
            ([k, l]) =>
-             `<div class="row small"><span style="width:150px">${l}</span><div style="flex:1">${bar((by[k] / tot) * 100)}</div><span class="num">${by[k]}</span></div>`,
+             `<div class="row small"><span style="width:150px">${l}</span><div style="flex:1">${bar((by[k] / tot) * 100, 'var(--warn)')}</div><span class="num">${by[k]}</span></div>`,
          )
          .join(
            '',
@@ -162,7 +162,7 @@ STUDY.errors = () => {
  }
  <div class="card"><h2>Log a mistake</h2>${errForm()}</div></div>
  <div class="card" style="align-self:start"><h2>All mistakes (${all.length})</h2><input data-ch="mSearch" placeholder="Search mistakes" value="${esc(mf.q || '')}" aria-label="Search mistakes" style="margin-bottom:8px">
- <div class="row" style="gap:6px;margin-bottom:6px">${fb('state', 'open', 'Unresolved')}${fb('state', 'corrected', 'Corrected')}${fb('state', 'retired', 'Retired')}${fb('state', 'all', 'All')}</div>
- <div class="row" style="gap:6px;margin-bottom:10px">${fb('subj', 'all', 'All subjects')}${S.study.subjects.map(s => fb('subj', s.id, esc(sname(s.id)))).join('')}</div>
+ <div class="seg" style="width:100%;margin-bottom:10px">${fb('state', 'open', 'Unresolved')}${fb('state', 'corrected', 'Corrected')}${fb('state', 'retired', 'Retired')}${fb('state', 'all', 'All')}</div>
+ <div class="chips" style="margin-bottom:10px">${chip(mf.subj === 'all', 'data-act="mFilt" data-k="subj" data-v="all"', 'All subjects')}${S.study.subjects.map(s => subjChip(mf.subj === s.id, `data-act="mFilt" data-k="subj" data-v="${s.id}"`, s)).join('')}</div>
  <div class="list">${list.map(e => `<div><div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1"><b>${esc(e.topic)}</b> <span class="small mute">· ${esc(sname(e.subj))}${e.ch ? ' Ch ' + esc(e.ch) : ''}${e.skill ? ' · ' + esc(skName(e.skill)) : ''}${e.paper && pName(e.paper) ? ' · ' + esc(pName(e.paper)) : ''}</span></span><span class="pill">${errState(e)}</span><button class="btn sm ghost danger" data-act="errDel" data-id="${e.id}" aria-label="Delete mistake">✕</button></div><div class="small">${esc(e.mistake)}</div>${e.tries && e.tries.length ? `<div class="small mute">Re-tests: ${e.tries.map(x => (x.ok ? '✓' : '✗')).join(' ')}</div>` : ''}</div>`).join('') || '<div class="mute">No mistakes match.</div>'}</div></div></div>`;
 };

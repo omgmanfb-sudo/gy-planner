@@ -125,3 +125,15 @@ For slot labels changed straight in the `planner` table by something other than 
 - The large and extra large sizes now draw the day like Apple Calendar: two columns of hours, each block as tall as it is long, and a red line at the current time. Large shows 12 hours around now; extra large shows the whole day. Overlapping blocks sit side by side. The code is in `src/widget/timeline.js`. Small, medium and Lock Screen sizes are unchanged.
 - iOS limits widget updates to about 40 to 70 a day (Apple's figure), so the line cannot move every minute. The widget asks for an update every 15 minutes and at each block change, ↻ updates it on a tap, and a clock at the top ticks by itself (a timer counting from midnight, which iOS keeps live).
 - Colours are drawn see-through so one picture works in light, dark and tinted modes. Tested in the stand-in only, not yet on a real iPhone.
+
+## v2 (not released): new design for every device
+Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same features and same saved data.
+- **System**: all CSS moved from `head.html` to `src/styles/` (joined by `build.sh`). `tokens.css` names every colour, text size, touch size and corner. System font, so nothing loads from Google unless you pick Figtree. Text follows the iPhone and iPad text size setting.
+- **Meaning of colour**: indigo is something you can press, yellow is now. Subject colours are only for subjects. The old yellow is still there as "Highlighter".
+- **Orbit's own part**: the card at the top of Today draws your day as a 24-hour orbit (midnight at the bottom, noon at the top). The planet shows the time left, the yellow dot is the time now. The focus timer uses the same ring. Code in `src/components/day-dial.js`.
+- **Navigation**: iPhone has a floating tab bar with the add button beside it. iPad has the tabs along the top and a button for the sidebar. Mac and PC have a sidebar you can hide.
+- **Dialogs**: sheets on iPhone that you can drag down, cards elsewhere, always with a close button. A tap outside no longer throws away what you typed.
+- **Timetable**: finished blocks at the start of the day fold into one line. Schedule, chapters, trades, sleep and habits no longer run off the side on iPhone.
+- **Updating**: `settings.ui.look` marks the move. Only the old default colour and font change, once; anything you chose stays.
+- Fixed on the way: the 16-week grid in Weekly review wrapped wrongly because two rules shared the name `.heat`.
+- 6 new tests (80 in all) in `tests/design.test.js`. Checked in Chromium at iPhone, iPad, Mac and small window sizes in light and dark. Not yet checked in Safari on a real iPhone, iPad or Mac.

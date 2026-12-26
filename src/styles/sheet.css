@@ -1,0 +1,21 @@
+/* Dialogs (a sheet from the bottom on a phone, a centred card elsewhere) and the small messages. */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:50}
+#modal.on{display:flex;animation:fade .25s}
+#modal .box{background:light-dark(var(--bg),var(--card));width:min(620px,100%);max-height:calc(92dvh/var(--zoom));overflow:auto;overscroll-behavior:contain;border-radius:28px 28px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom));outline:0;--bg2:light-dark(#fff,#34343a)}
+#modal .box h3{margin-top:18px}#modal .box label.row{min-height:var(--ctlsm)}
+#modal .box .card{background:var(--bg2)}
+#modal .box .list{background:light-dark(#fff,transparent);border-radius:var(--rc);padding-inline:12px}
+#modal.on .box{animation:up .38s var(--ease)}
+#modal.stay,#modal.stay .box{animation:none}
+.shead{position:sticky;top:0;z-index:3;margin:0 -16px 6px;padding:18px 16px 10px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:light-dark(var(--bg),var(--card));touch-action:none}
+.shead::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:99px;background:color-mix(in srgb,var(--mute) 45%,transparent)}
+.shead h2{margin:0;text-align:center;font-size:var(--t-h3);text-wrap:balance}
+.shx{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg2);display:grid;place-items:center;cursor:pointer;color:var(--ink)}.shx .ico{width:16px;height:16px}
+@media(min-width:760px){#modal{align-items:center;padding:20px}#modal .box{border-radius:22px;max-height:calc(88dvh/var(--zoom));padding-bottom:20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}#modal.on .box{animation:pop .25s var(--ease)}#modal.stay .box{animation:none}.shead{padding-top:12px}.shead::before{display:none}}
+@media(hover:hover) and (pointer:fine){.shx{width:30px;height:30px}.shead{grid-template-columns:30px minmax(0,1fr) 30px}}
+@keyframes up{from{transform:translateY(100%)}}@keyframes pop{from{transform:scale(.96);opacity:0}}@keyframes fade{from{opacity:0}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:grid;gap:8px;justify-items:center;width:min(460px,92vw);pointer-events:none}
+@media(min-width:760px){#toast{bottom:28px}}
+#toast div{background:light-dark(#26262c,#f2f1ee);color:light-dark(#fff,#16161a);padding:12px 18px;border-radius:24px;font-size:var(--t-sub);font-weight:500;box-shadow:var(--lift);animation:tin .3s var(--ease);pointer-events:auto}
+#toast .btn{background:transparent;color:light-dark(#c3c9ff,#4a45c0);margin:-6px -8px -6px 8px;font-weight:600}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}

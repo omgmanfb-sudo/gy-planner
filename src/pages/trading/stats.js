@@ -44,7 +44,7 @@ TR.stats = () => {
     _stats() +
     `<div class="card" style="margin-top:16px"><h2>Risk multiples (R)</h2>${
       ts.length
-        ? `<div class="row"><div><div class="small mute">Average R</div><div class="kpi">${avg(R).toFixed(2)}R</div></div><div><div class="small mute">Best / worst</div><div class="kpi">${Math.max(...R).toFixed(1)}R / ${Math.min(...R).toFixed(1)}R</div></div></div><table style="margin-top:8px"><thead><tr><th>Setup</th><th class="r">Trades</th><th class="r">Avg R</th></tr></thead><tbody>${Object.entries(
+        ? `<div class="row" style="gap:28px"><div><div class="small mute">Average R</div><div class="kpi">${avg(R).toFixed(2)}R</div></div><div><div class="small mute">Best / worst</div><div class="kpi">${Math.max(...R).toFixed(1)}R / ${Math.min(...R).toFixed(1)}R</div></div></div><table style="margin-top:8px"><thead><tr><th>Setup</th><th class="r">Trades</th><th class="r">Avg R</th></tr></thead><tbody>${Object.entries(
             by,
           )
             .map(

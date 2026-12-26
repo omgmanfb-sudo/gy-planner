@@ -1,0 +1,66 @@
+/* Buttons, fields, tick circles, switches, segmented controls and filter chips. */
+.btn{border:0;background:var(--bg2);color:var(--ink);border-radius:99px;padding:0 16px;min-height:var(--ctl);font-size:var(--t-sub);font-weight:500;line-height:1.2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;position:relative;transition:transform .15s,opacity .15s,background .15s;-webkit-user-select:none;user-select:none}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn .ico{width:18px;height:18px}
+.btn.sm{min-height:var(--ctlsm);padding:0 13px}
+.btn.pri{background:var(--hi);color:var(--hiink);font-weight:600}
+.btn.hi{background:color-mix(in srgb,var(--hi) 15%,transparent);color:var(--acc);font-weight:600}
+.btn.ghost{background:transparent;color:var(--acc);padding-inline:8px}
+.btn.danger{color:var(--bad)}.btn.ghost.danger{color:var(--mute)}
+.btn.pri.danger{background:light-dark(#c8352f,#ff7a72);color:light-dark(#fff,#1b1a12)}
+.btn.icon{width:var(--ctlsm);padding:0}
+@media(hover:hover){.btn:hover{background:color-mix(in srgb,var(--ink) 7%,var(--bg2))}.btn.pri:hover{background:color-mix(in srgb,var(--ink) 12%,var(--hi))}.btn.hi:hover{background:color-mix(in srgb,var(--hi) 24%,transparent)}.btn.ghost:hover{background:var(--bg2)}.btn.ghost.danger:hover{color:var(--bad)}}
+/* small controls keep a 44pt touch area */
+@media(pointer:coarse){.btn.sm::after,.chip::after,.seg button::after{content:"";position:absolute;inset:-4px 0}}
+input,select,textarea{border:0;background:var(--bg2);border-radius:var(--rc);padding:0 12px;min-height:var(--ctl);font-size:var(--t-body);width:100%;outline-offset:0}
+textarea{min-height:84px;padding-block:10px;resize:vertical;line-height:1.35}
+::placeholder{color:var(--mute);opacity:1}
+:is(input,select,textarea):focus{outline:2px solid var(--acc)}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:28px;text-overflow:ellipsis;background-repeat:no-repeat;background-position:right 9px center;background-size:10px 14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none' stroke='%238a8a92' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E")}
+/* iPhone zooms the page when a field's text is under 16px */
+@media(pointer:coarse){input,select,textarea{font-size:max(16px,var(--t-body))!important}select{font-size:16px!important}}
+/* touch screens open the picker from anywhere in the field, so the little clock is not needed */
+@media(pointer:coarse){::-webkit-calendar-picker-indicator{display:none}}
+input[type=color]{padding:4px;cursor:pointer;width:52px;min-height:var(--ctlsm)}
+label.f{display:grid;gap:5px;font-size:var(--t-foot);color:var(--mute);font-weight:500;align-content:start}
+label.f>span{padding-left:2px}label.f :is(input,select,textarea){color:var(--ink);font-weight:400}
+label.small{color:var(--mute)}label.small :is(input,select):not([type=checkbox]){color:var(--ink);margin-top:4px}
+/* small text links get a finger-sized touch area */
+a.small,.row>a:not([class]){position:relative}a.small::after,.row>a:not([class])::after{content:"";position:absolute;inset:-13px -10px}
+/* tick circles */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px!important;height:24px!important;min-height:0!important;padding:0;flex:none;border-radius:50%;background:transparent;border:1.5px solid color-mix(in srgb,var(--mute) 65%,transparent);cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle;position:relative;margin:0;transition:background .15s}
+input[type=checkbox]::before{content:"";width:12px;height:12px;background:var(--hiink);transform:scale(0);transition:transform .2s var(--ease);clip-path:polygon(9% 48%,22% 35%,40% 53%,78% 11%,92% 23%,41% 80%)}
+input[type=checkbox]:checked{background:var(--hi);border-color:var(--hi)}input[type=checkbox]:checked::before{transform:none}
+input[type=checkbox]::after{content:"";position:absolute;inset:-11px}
+@media(hover:hover) and (pointer:fine){input[type=checkbox]{width:20px!important;height:20px!important}input[type=checkbox]::after{inset:-5px}}
+/* on/off switches, for settings that apply at once */
+input[type=checkbox].sw{width:51px!important;height:31px!important;border:0;border-radius:99px;background:light-dark(#d9d9de,#48484f);place-items:center start}
+input[type=checkbox].sw::before{width:27px;height:27px;margin-left:2px;border-radius:50%;background:#fff;clip-path:none;transform:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+input[type=checkbox].sw:checked{background:light-dark(#2fa866,#30b86a)}input[type=checkbox].sw:checked::before{transform:translateX(20px)}
+input[type=checkbox].sw::after{inset:-7px 0}
+@media(hover:hover) and (pointer:fine){input[type=checkbox].sw{width:38px!important;height:22px!important}input[type=checkbox].sw::before{width:18px;height:18px}input[type=checkbox].sw:checked::before{transform:translateX(16px)}}
+/* segmented controls: tabs inside a page, and small sets of choices */
+.tabs,.seg{display:flex;gap:2px;padding:2px;border-radius:11px;background:color-mix(in srgb,var(--mute) 16%,transparent);width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs{margin-bottom:var(--gap)}
+.tabs button,.seg button{flex:1 0 auto;border:0;background:transparent;border-radius:9px;padding:0 14px;min-height:32px;font-size:var(--t-foot);font-weight:500;white-space:nowrap;cursor:pointer;position:relative}
+:is(.tabs,.seg) button.on{background:light-dark(#fff,#5e5e66);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.06)}
+@media(hover:hover) and (pointer:fine){.tabs button,.seg button{min-height:26px}}
+@media(max-width:759px){.tabs,.seg{width:100%}.tabs button{padding:0 6px;min-height:36px}.seg button{padding:0 8px}}
+/* filter chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:99px;min-height:var(--ctlsm);padding:0 13px;background:var(--bg2);font-size:var(--t-foot);font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;position:relative;flex:none}
+.chip.on{background:color-mix(in srgb,var(--hi) 20%,var(--card));color:var(--acc);font-weight:600}
+.chip.on .mute{color:inherit}
+main>.chips .chip:not(.on),main>.grid>.chips .chip:not(.on){background:var(--card)}
+@media(max-width:759px){main>.chips,main>.grid>.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;padding-block:4px;margin-block:-4px}}
+/* a chip that is really a tick box: the chip itself shows the choice */
+.chip>input[type=checkbox]{position:absolute;opacity:0}.chip:has(>:checked){background:color-mix(in srgb,var(--hi) 20%,var(--card));color:var(--acc);font-weight:600}.chip:has(>:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+/* a menu as wide as its choices */
+select.fit{width:auto;min-width:58px;min-height:var(--ctlsm)}
+/* one group of previous / date / next buttons */
+.stepper{display:inline-flex;align-items:center;background:var(--card);border-radius:99px;padding:2px}
+.stepper>*{background:transparent;border-radius:99px;min-height:calc(var(--ctl) - 6px)}
+.stepper>.btn{min-width:calc(var(--ctl) - 6px);padding:0 10px}.stepper>input{width:auto;padding:0 6px;font-size:var(--t-sub);font-weight:500}
+/* Appearance › square corners */
+.square :is(.card,.btn,.chip,.hero,.night,.tabs,.seg,.stepper,.pill,.empty,.swatch,input:not([type=checkbox]),select,textarea,.tabs button,.seg button,.lg),.square #modal .box{border-radius:4px!important}

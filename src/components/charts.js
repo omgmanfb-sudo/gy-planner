@@ -35,7 +35,9 @@ function lineChart(el, series, o) {
       const d = s.pts
         .map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1))
         .join('');
-      g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2.5}" ${s.dash ? 'stroke-dasharray="5 5"' : ''}/>`;
+      if (!s.dash && s.pts.length > 1)
+        g += `<path d="${d}L${X(s.pts[s.pts.length - 1][0])} ${H - pb}L${X(s.pts[0][0])} ${H - pb}Z" fill="${s.c}" opacity=".1"/>`;
+      g += `<path d="${d}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="${s.c}" stroke-width="${s.w || 2.5}" ${s.dash ? 'stroke-dasharray="5 5"' : ''}/>`;
       if (!s.dash)
         g += s.pts
           .map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${s.c}"/>`)
@@ -49,7 +51,7 @@ function lineChart(el, series, o) {
   ROS.push(ro);
 }
 const hbars = (rows, max, fmt) =>
-  `<div class="grid" style="gap:8px">${rows.map(r => `<div><div class="row small"><span>${esc(r.l)}</span><span class="sp"></span><span class="num b">${fmt(r.v)}${r.t != null ? ' / ' + fmt(r.t) : ''}</span></div><div class="bar" style="height:12px;position:relative"><i style="width:${Math.min(100, (r.v / (max || 1)) * 100)}%;background:${r.c || 'var(--ink)'}"></i>${r.t != null ? `<b style="position:absolute;top:0;bottom:0;left:${Math.min(100, (r.t / (max || 1)) * 100)}%;width:2px;background:var(--bad)"></b>` : ''}</div></div>`).join('')}</div>`;
+  `<div class="grid" style="gap:8px">${rows.map(r => `<div><div class="row small"><span>${esc(r.l)}</span><span class="sp"></span><span class="num b">${fmt(r.v)}${r.t != null ? ' / ' + fmt(r.t) : ''}</span></div><div class="bar big"><i style="width:${Math.min(100, (r.v / (max || 1)) * 100)}%;background:${r.c || 'var(--hi)'}"></i>${r.t != null ? `<b style="left:${Math.min(99, (r.t / (max || 1)) * 100)}%"></b>` : ''}</div></div>`).join('')}</div>`;
 
 function heatCells() {
   const t = today();

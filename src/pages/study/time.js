@@ -16,7 +16,7 @@ STUDY.time = () => {
   return `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><div class="row"><h2 style="margin:0">Your pace</h2><span class="sp"></span><button class="btn sm hi" data-act="logNew">+ Log a sitting</button></div>
  <div class="scroll"><table><thead><tr><th>Subject</th><th>Type</th><th class="r">Sittings</th><th class="r">Time</th><th class="r">Pace</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="5" class="mute">No sittings yet.</td></tr>'}</tbody></table></div>
  <p class="small mute">Estimates in your queue use these paces, per subject. Subjects with no sittings use your overall pace.</p></div>
- <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x => `<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sitWhat(x))}${x.note ? `<div class="small mute">${esc(x.note)}</div>` : ''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${x.active != null && sitMins(x) < dur(x.start, x.end) ? `<b>${fM(sitMins(x))}</b> focused <span class="mute">of ${fM(dur(x.start, x.end))}</span>` : fM(dur(x.start, x.end))}${segBar(x)}</td><td class="num">${x.from != null && x.to != null ? (x.kind === 'lec' ? 'p. ' : 'Q') + x.from + '–' + x.to : ''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
+ <div class="card"><h2>All sittings</h2><div class="scroll"><table class="stack sit"><thead><tr><th>Date</th><th>What</th><th>Time</th><th>Range</th><th></th></tr></thead><tbody>${ss.map(x => `<tr><td class="num">${fD(x.date)}</td><td><span class="dot" style="background:${scol(x.subj)}"></span> ${esc(sitWhat(x))}${x.note ? `<div class="small mute">${esc(x.note)}</div>` : ''}</td><td class="num">${fT(x.start)}–${fT(x.end)} · ${x.active != null && sitMins(x) < dur(x.start, x.end) ? `<b>${fM(sitMins(x))}</b> focused <span class="mute">of ${fM(dur(x.start, x.end))}</span>` : fM(dur(x.start, x.end))}${segBar(x)}</td><td class="num">${x.from != null && x.to != null ? (x.kind === 'lec' ? 'p. ' : 'Q') + x.from + '–' + x.to : ''}</td><td><button class="btn sm ghost" data-act="sesEdit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div></div>
  <div class="card" style="align-self:start"><h2>Will it fit?</h2><p class="small mute" style="margin-top:0">Pick a task and a block length.</p>
  <div class="grid" style="gap:8px">${sel(
    'fitKey',
@@ -61,11 +61,11 @@ STUDY.time = () => {
               p == null
                 ? 'var(--bg2)'
                 : p >= 70
-                  ? 'color-mix(in srgb,var(--ok) 55%,transparent)'
+                  ? 'color-mix(in srgb,var(--ok) 30%,var(--card))'
                   : p >= 55
-                    ? 'color-mix(in srgb,var(--warn) 55%,transparent)'
-                    : 'color-mix(in srgb,var(--bad) 55%,transparent)';
-            return `<button role="listitem" class="hcell" style="background:${bg}${ev.n === 1 ? ';opacity:.7' : ''}" data-act="chPanel" data-s="${s.id}" data-n="${c.n}" title="Ch ${c.n} ${esc(c.title)}: ${esc(evidenceLabel(ev).t)}${ev.open ? ', ' + ev.open + ' open mistakes' : ''}" aria-label="Chapter ${c.n} ${esc(c.title)}: ${esc(evidenceLabel(ev).t)}">${c.n}${ev.open ? '<i>' + ev.open + '</i>' : ''}</button>`;
+                    ? 'color-mix(in srgb,var(--warn) 30%,var(--card))'
+                    : 'color-mix(in srgb,var(--bad) 30%,var(--card))';
+            return `<button role="listitem" class="hcell" style="background:${bg}${ev.n === 1 ? ';background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--card) 55%,transparent) 5px 8px)' : ''}" data-act="chPanel" data-s="${s.id}" data-n="${c.n}" title="Ch ${c.n} ${esc(c.title)}: ${esc(evidenceLabel(ev).t)}${ev.open ? ', ' + ev.open + ' open mistakes' : ''}" aria-label="Chapter ${c.n} ${esc(c.title)}: ${esc(evidenceLabel(ev).t)}">${c.n}${ev.open ? '<i>' + ev.open + '</i>' : ''}</button>`;
           })
           .join('')}</div></div>`,
     )
@@ -78,6 +78,6 @@ STUDY.time = () => {
   ${acts.length ? `<div class="small b" style="margin-top:8px">Best next actions</div><ol class="small" style="margin:4px 0 0;padding-left:18px">${acts.map(a => `<li>${a.ch ? `<a href="#study" data-act="chPanel" data-s="${s.id}" data-n="${a.ch}">${esc(a.t)}</a>` : a.go ? `<a href="#study" data-act="tab" data-g="study" data-k="${a.go}">${esc(a.t)}</a>` : esc(a.t)}</li>`).join('')}</ol>` : '<div class="small mute" style="margin-top:6px">No actions suggested yet: log papers and mistakes to get specific ones.</div>'}</div>`;
     })
     .join('');
-  return `<div class="grid"><div class="card"><h2>Topic heatmap</h2><p class="small mute" style="margin-top:0">Each square is a chapter, coloured by recent paper results (newer papers count more). Faded = only one paper; grey = no evidence yet. The small number is unresolved mistakes. Tap a chapter for its evidence.</p>${heat}<div class="row small" style="gap:12px"><span><span class="hkey" style="background:color-mix(in srgb,var(--ok) 55%,transparent)"></span>70%+</span><span><span class="hkey" style="background:color-mix(in srgb,var(--warn) 55%,transparent)"></span>55–69%</span><span><span class="hkey" style="background:color-mix(in srgb,var(--bad) 55%,transparent)"></span>under 55%</span></div></div>
+  return `<div class="grid"><div class="card"><h2>Topic heatmap</h2>${about('Each square is a chapter, coloured by recent paper results (newer papers count more). Striped = only one paper; grey = no evidence yet. The small number is unresolved mistakes. Tap a chapter for its evidence.', 'How to read this')}${heat}<div class="row small" style="gap:12px"><span><span class="hkey" style="background:color-mix(in srgb,var(--ok) 30%,var(--card))"></span>70%+</span><span><span class="hkey" style="background:color-mix(in srgb,var(--warn) 30%,var(--card))"></span>55–69%</span><span><span class="hkey" style="background:color-mix(in srgb,var(--bad) 30%,var(--card))"></span>under 55%</span></div></div>
  <div class="grid g2">${ready}</div><p class="small mute">Readiness is descriptive (what you’ve covered and how recent papers went), not a grade prediction.</p><h2 style="margin:8px 0 0">Timings</h2>${_time()}</div>`;
 };
