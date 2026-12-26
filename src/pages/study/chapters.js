@@ -3,15 +3,15 @@
 let chFilter = localStorage.getItem('gyplanner:chf') || 'all';
 const chDone = c => ['lec', 'ws'].every(k => c[k].s === 'done' || c[k].s === 'check');
 STUDY.chapters =
-  () => `<div class="grid"><div class="row"><span class="small mute">Show</span><button class="btn sm ${chFilter === 'all' ? 'hi' : ''}" data-act="chFilt" data-v="all">All chapters</button><button class="btn sm ${chFilter === 'open' ? 'hi' : ''}" data-act="chFilt" data-v="open">Lectures or worksheet left</button><button class="btn sm ${chFilter === 'weak' ? 'hi' : ''}" data-act="chFilt" data-v="weak">Low confidence (1–3)</button></div>${S.study.subjects
+  () => `<div class="grid"><div class="chips">${chip(chFilter === 'all', 'data-act="chFilt" data-v="all"', 'All chapters')}${chip(chFilter === 'open', 'data-act="chFilt" data-v="open"', 'Lectures or worksheet left')}${chip(chFilter === 'weak', 'data-act="chFilt" data-v="weak"', 'Low confidence (1–3)')}</div>${S.study.subjects
     .map(s => {
       const n = s.chapters.length,
         ld = s.chapters.filter(c => c.lec.s === 'done' || c.lec.s === 'check').length,
         wd = s.chapters.filter(c => c.ws.s === 'done' || c.ws.s === 'check').length,
         td = s.chapters.filter(c => c.tys.s === 'done' || c.tys.s === 'check').length;
       return `<div class="card subj" style="--c:${s.color}"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">${esc(s.name)} <span class="mute small">${esc(s.code)}</span></h2><span class="sp"></span>${s.low ? '<span class="pill">Lowest priority</span>' : ''}<button class="btn sm" data-act="chAdd" data-s="${s.id}">+ Chapter</button><button class="btn sm" data-act="subjEdit" data-s="${s.id}" aria-label="Edit ${esc(s.name)}">Edit</button></div>
- <div class="grid g3" style="margin-bottom:10px"><div><div class="small mute">Lectures ${ld}/${n}</div>${bar((ld / n) * 100, s.color)}</div><div><div class="small mute">Worksheets ${wd}/${n}</div>${bar((wd / n) * 100, s.color)}</div><div><div class="small mute">TYS ${td}/${n}</div>${bar((td / n) * 100, s.color)}</div></div>
- ${n ? '' : '<p class="small mute">No chapters yet. Press Edit to paste a whole list, or + Chapter to add one.</p>'}<div class="scroll"${n ? '' : ' hidden'}><table class="stack"><thead><tr><th>Chapter</th><th>Lectures</th><th>Worksheet</th><th>TYS</th><th>Confidence</th></tr></thead><tbody>${s.chapters
+ <div class="grid g3 stats" style="margin-bottom:12px"><div><div class="small mute">Lectures ${ld}/${n}</div>${bar((ld / n) * 100, s.color)}</div><div><div class="small mute">Worksheets ${wd}/${n}</div>${bar((wd / n) * 100, s.color)}</div><div><div class="small mute">TYS ${td}/${n}</div>${bar((td / n) * 100, s.color)}</div></div>
+ ${n ? '' : '<p class="small mute">No chapters yet. Press Edit to paste a whole list, or + Chapter to add one.</p>'}<div class="scroll"${n ? '' : ' hidden'}><table class="stack chaps"><thead><tr><th>Chapter</th><th>Lectures</th><th>Worksheet</th><th>TYS</th><th>Confidence</th></tr></thead><tbody>${s.chapters
    .filter(c =>
      chFilter === 'open' ? !chDone(c) : chFilter === 'weak' ? c.conf > 0 && c.conf <= 3 : true,
    )
@@ -30,7 +30,7 @@ STUDY.chapters =
      ['5', '5 could teach'],
    ],
    c.conf,
-   `data-ch="chConf" data-s="${s.id}" data-n="${c.n}" style="min-height:36px;padding:5px 8px;font-size:14px"`,
+   `data-ch="chConf" data-s="${s.id}" data-n="${c.n}" class="st"`,
  )}</td></tr>`,
    )
    .join('')}</tbody></table></div></div>`;
@@ -49,7 +49,7 @@ ACT.chDelAsk = ds => {
   if (!c) return;
   const logs = S.study.sessions.filter(x => x.subj === sub.id && x.ch == c.n).length;
   openModal(
-    `<h2>Remove Ch ${c.n} ${esc(c.title)}?</h2><p class="small">This removes the chapter from ${esc(sub.name)} and renumbers the chapters after it.${logs ? ` Its ${logs} logged sitting${logs > 1 ? 's stay' : ' stays'} in your timings, without a chapter.` : ''} Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="chDel" data-s="${sub.id}" data-n="${c.n}">Remove chapter</button></div>`,
+    `<h2>Remove Ch ${c.n} ${esc(c.title)}?</h2><p class="small">This removes the chapter from ${esc(sub.name)} and renumbers the chapters after it.${logs ? ` Its ${logs} logged sitting${logs > 1 ? 's stay' : ' stays'} in your timings, without a chapter.` : ''} Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri danger" data-act="chDel" data-s="${sub.id}" data-n="${c.n}">Remove chapter</button></div>`,
   );
 };
 ACT.chDel = ds => {
@@ -90,12 +90,12 @@ const _chapters = STUDY.chapters;
 STUDY.chapters = () => {
   const all = S.study.subjects;
   if (chSubj !== 'all' && !all.some(s => s.id === chSubj)) chSubj = 'all';
-  const bar = `<div class="row subjbar" style="gap:6px;margin-bottom:12px"><button class="btn sm ${chSubj === 'all' ? 'hi' : ''}" data-act="chSubj" data-v="all">All subjects</button>${all
+  const bar = `<div class="chips subjbar">${chip(chSubj === 'all', 'data-act="chSubj" data-v="all"', 'All subjects')}${all
     .map(s => {
       const left = s.chapters.filter(c => !chDone(c)).length;
-      return `<button class="btn sm ${chSubj === s.id ? 'hi' : ''}" data-act="chSubj" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name.replace(/^H[12]\s+/, ''))}${left ? ` <span class="small mute">${left}</span>` : ''}</button>`;
+      return subjChip(chSubj === s.id, `data-act="chSubj" data-v="${s.id}"`, s, left ? ` <span class="mute">${left}</span>` : '');
     })
-    .join('')}<button class="btn sm" data-act="subjNew">+ Subject</button></div>`;
+    .join('')}${chip(false, 'data-act="subjNew"', '+ Subject')}</div>`;
   if (chSubj === 'all') return bar + _chapters();
   S.study.subjects = all.filter(s => s.id === chSubj);
   try {

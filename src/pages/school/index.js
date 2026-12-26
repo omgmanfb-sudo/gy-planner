@@ -72,8 +72,8 @@ tabs.school = tabs.school || 'week';
 VIEWS.school = () => {
   const g = tabs.school;
   const head =
-    top('School', 'Timetable, homework, tests and term dates') +
-    `<div class="tabs">${tab('school', 'week', 'This week')}${tab('school', 'hw', 'Homework & tests')}${tab('school', 'tt', 'Timetable')}${tab('school', 'dates', 'Term dates & changes')}</div>`;
+    top('School', '') +
+    `<div class="tabs">${tab('school', 'week', 'Week')}${tab('school', 'hw', 'Homework')}${tab('school', 'tt', 'Timetable')}${tab('school', 'dates', 'Term dates')}</div>`;
   return (
     head + ({ week: schoolWeek, hw: schoolHw, tt: schoolTT, dates: schoolDates }[g] || schoolWeek)()
   );

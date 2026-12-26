@@ -13,7 +13,7 @@ function toastUndo(msg) {
     if (t && !t.querySelector('[data-act=pushUndoGo]'))
       t.insertAdjacentHTML(
         'beforeend',
-        ' <button class="btn sm" data-act="pushUndoGo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>',
+        ' <button class="btn sm" data-act="pushUndoGo">Undo</button>',
       );
   }, 30);
 }

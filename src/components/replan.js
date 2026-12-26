@@ -79,7 +79,7 @@ ACT.replanGo = () => {
     if (t)
       t.insertAdjacentHTML(
         'beforeend',
-        ' <button class="btn sm" data-act="replanUndo" style="margin-left:8px;background:var(--hi);color:var(--hiink);border:0">Undo</button>',
+        ' <button class="btn sm" data-act="replanUndo">Undo</button>',
       );
   }, 30);
 };

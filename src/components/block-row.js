@@ -16,11 +16,28 @@ function blockRow(d, b, opts) {
     isT && nm >= e ? 'past' : '',
   ].join(' ');
   const col = b.kind === 'study' && as?.subj ? scol(as.subj) : (KIND[b.kind] || KIND.other)[1];
-  return `<div class="${cls}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start, b.end))}</small></div><div class="k" style="background:${col}"></div>
- <div><div class="ttl">${esc(b.title)}</div>${as ? `<div class="as" style="color:${scol(as.subj)}"><b>${esc(as.label)}</b></div>` : b.kind === 'study' && opts?.plan ? `<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>` : ''}
- ${b.kind === 'study' && isT && !done ? `<div class="row" style="margin-top:6px"><button class="btn sm" data-act="focusBlock" data-b="${b.id}">${ico('focus')} Focus</button></div>` : ''}</div>
- <input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done ? 'checked' : ''}></div>`;
+  const canFocus = b.kind === 'study' && isT && !done;
+  return `<div class="${cls}" style="--c:${col}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start, b.end))}</small></div><div class="k"></div>
+ <div><div class="ttl">${esc(b.title)}</div>${as ? `<div class="as${as.subj ? ' s' : ''}"><b>${esc(as.label)}</b></div>` : b.kind === 'study' && opts?.plan ? `<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>` : ''}</div>
+ <div class="end">${canFocus ? `<button class="btn sm icon" data-act="focusBlock" data-b="${b.id}" aria-label="Focus on ${esc(as ? as.label : b.title)}" title="Start the focus timer">${ico('focus')}</button>` : ''}<input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done ? 'checked' : ''}></div></div>`;
 }
+// The day's rows. Blocks that are over and ticked fold into one line, so the list starts near now.
+let earlierOpen = false;
+function dayRows(d, bl) {
+  const t = peekDay(d).ticks || {};
+  let n = 0;
+  if (d === today()) while (bl[n] && t[bl[n].id] && tmin(bl[n].start) + dur(bl[n].start, bl[n].end) <= nowMin()) n++;
+  const rows = L => L.map(b => blockRow(d, b, { plan: 1 })).join('');
+  if (n < 2) return rows(bl);
+  return `<details class="earlier"${earlierOpen ? ' open' : ''}><summary>${ico('right')}${n} done earlier</summary>${rows(bl.slice(0, n))}</details>${rows(bl.slice(n))}`;
+}
+document.addEventListener(
+  'toggle',
+  e => {
+    if (e.target.classList?.contains('earlier')) earlierOpen = e.target.open;
+  },
+  true,
+);
 ACT.tick = (ds, el) => {
   const r = dayRec(ds.d);
   r.ticks = r.ticks || {};

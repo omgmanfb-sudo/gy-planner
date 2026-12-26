@@ -7,30 +7,32 @@ const NAV = [
   ['focus', 'Focus timer', 'Plan'],
   ['review', 'Weekly review', 'Plan'],
   ['todo', 'To-dos', 'Plan'],
-  ['ai', 'AI helper (optional)', 'Plan'],
+  ['ai', 'AI helper', 'Plan'],
   ['gp', 'GP & news', 'Logs'],
   ['sleep', 'Sleep & wake', 'Logs'],
   ['habits', 'Habits', 'Logs'],
   ['trading', 'Trading journal', 'Money'],
   ['capital', 'Capital to $10k', 'Money'],
   ['driving', 'Driving test', 'Life'],
-  ['settings', 'Settings & backup', 'Life'],
+  ['settings', 'Settings', 'Life'],
   ['appearance', 'Appearance', 'Life'],
 ];
 const route = () => {
   const h = location.hash.slice(1);
   return VIEWS[h] ? h : 'today';
 };
+// Marks the page you are on, for the eye and for screen readers.
+const here = on => (on ? 'class="on" aria-current="page"' : '');
 function navHtml() {
   let g = '',
-    o = `<div class="brand" style="display:flex;align-items:center;gap:10px"><img src="${ORBIT_ICON}" alt="" width="30" height="30" style="border-radius:8px">Orbit</div>${S.settings.name ? `<div class="small mute" style="margin:-6px 0 10px 2px">${esc(S.settings.name)}’s daily orbit</div>` : ''}`;
+    o = `<div class="brand"><img src="${ORBIT_ICON}" alt=""><span>Orbit${S.settings.name ? `<small>${esc(S.settings.name)}’s daily orbit</small>` : ''}</span></div>`;
   const r = route();
   for (const [k, l, gr] of navShown()) {
     if (gr !== g) {
       g = gr;
       o += `<div class="grp">${gr}</div>`;
     }
-    o += `<a href="#${k}" class="${r === k ? 'on' : ''}">${ico(k)}${l}</a>`;
+    o += `<a href="#${k}" ${here(r === k)}>${ico(k, r === k)}${l}</a>`;
   }
   return o;
 }
@@ -42,9 +44,9 @@ function bottomHtml() {
     main
       .map(
         k =>
-          `<a href="#${k}" class="${r === k ? 'on' : ''}">${ico(k)}${(NAV.find(n => n[0] === k) || [, k])[1].split(' ')[0]}</a>`,
+          `<a href="#${k}" ${here(r === k)}>${ico(k, r === k)}${(NAV.find(n => n[0] === k) || [, k])[1].split(' ')[0]}</a>`,
       )
-      .join('') + `<a href="#more" class="${main.includes(r) ? '' : 'on'}">${ico('more')}More</a>`
+      .join('') + `<a href="#more" ${here(!main.includes(r))}>${ico('more', !main.includes(r))}More</a>`
   );
 }
 const navShown = () => {
@@ -55,5 +57,4 @@ const navShown = () => {
 {
   const i = NAV.findIndex(n => n[0] === 'study');
   if (!NAV.some(n => n[0] === 'school')) NAV.splice(i + 1, 0, ['school', 'School', 'Plan']);
-  IC.school = 'M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5';
 }

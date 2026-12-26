@@ -5,7 +5,7 @@ TR.trades = () => {
   return `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Trades (${ts.length})</h2><span class="sp"></span><button class="btn sm hi" data-act="tradeNew">+ Log a trade</button></div>
  ${
    ts.length
-     ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Ticker</th><th>Setup</th><th class="r">P/L</th><th></th></tr></thead><tbody>${ts
+     ? `<div class="scroll"><table class="stack trs"><thead><tr><th>Date</th><th>Ticker</th><th>Setup</th><th class="r">P/L</th><th></th></tr></thead><tbody>${ts
          .map(t => {
            const p = pl(t);
            return `<tr><td>${fD(t.date)}</td><td><b>${esc(t.ticker)}</b> <span class="small mute">${esc(t.dir)}</span></td><td>${esc(t.setup || '')}${t.plan === 'No' ? ' <span class="pill badc">off plan</span>' : ''}</td><td class="r num b ${p > 0 ? 'okc' : p < 0 ? 'badc' : ''}">${p == null ? 'open' : money(p)}</td><td><button class="btn sm ghost" data-act="tradeEdit" data-id="${t.id}">Edit</button></td></tr>`;
@@ -52,7 +52,7 @@ ACT.preTrade = () =>
     `<h2>Pre-trade checklist</h2>${limitHit() ? '<p class="badc b">You have hit today’s loss limit. The checklist says: stop.</p>' : ''}<form data-form="preTradeGo" class="grid" style="gap:8px">${tchk()
       .map(
         (c, i) =>
-          `<label class="row"><input type="checkbox" name="c${i}" required style="width:auto;min-height:0"> ${esc(c)}</label>`,
+          `<label class="row"><input type="checkbox" name="c${i}" required> ${esc(c)}</label>`,
       )
       .join(
         '',

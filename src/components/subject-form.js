@@ -102,7 +102,7 @@ FORM.subjSave = o => {
 ACT.subjDelAsk = ds => {
   const sub = subj(ds.s);
   openModal(
-    `<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad)" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`,
+    `<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri danger" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`,
   );
 };
 ACT.subjDel = ds => {

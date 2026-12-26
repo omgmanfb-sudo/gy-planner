@@ -2,9 +2,9 @@
 
 // ---------- Focus timer ----------
 const PRESETS = [
-  ['p25', 'Pomodoro 25 / 5', 25, 5],
-  ['p50', 'Deep 50 / 10', 50, 10],
-  ['p90', 'Long 90', 90, 15],
+  ['p25', '25 / 5', 25, 5],
+  ['p50', '50 / 10', 50, 10],
+  ['p90', '90 / 15', 90, 15],
   ['sw', 'Stopwatch', 0, 0],
 ];
 VIEWS.focus = () => {
@@ -18,13 +18,13 @@ VIEWS.focus = () => {
   const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
   return (
     top('Focus timer', 'Runs on every device: start on your Mac, check it on your phone') +
-    `<div class="grid g2"><div class="card" style="text-align:center;padding:28px 16px">
- <div class="small b mute" id="tphase">${T ? (T.phase === 'break' ? 'Break' : 'Focus') + (T.paused ? ' · paused' : '') : 'Ready'}</div><div class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</div>${T && T.phase === 'focus' ? '<div id="tsegs" style="max-width:420px;margin:4px auto 10px"></div>' : ''}
- <div class="b" style="margin:8px 0 14px">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</div>
+    `<div class="grid g2"><div class="night timer">
+ ${timerRing(`<span class="mute" id="tphase">${T ? (T.phase === 'break' ? 'Break' : 'Focus') + (T.paused ? ' · paused' : '') : 'Ready'}</span><span class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</span>`)}
+ <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
  ${
    T
-     ? `<div class="row" style="justify-content:center">${T.paused ? '<button class="btn pri" data-act="tResume">Resume</button>' : '<button class="btn" data-act="tPause">Pause</button>'}<button class="btn hi" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
-     : `<div class="grid" style="gap:10px;max-width:460px;margin:0 auto;text-align:left">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="row">${PRESETS.map(p => `<button class="btn sm ${p[0] === mode ? 'pri' : ''}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn hi" data-act="tStart" style="justify-content:center">Start</button></div>`
+     ? `<div class="row" style="justify-content:center">${T.paused ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>` : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`}<button class="btn pri" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
+     : `<div class="set">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="seg">${PRESETS.map(p => `<button class="${p[0] === mode ? 'on' : ''}" aria-pressed="${p[0] === mode}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn pri" data-act="tStart">${ico('play', 1)} Start</button></div>`
  }</div>
  <div class="card" style="align-self:start"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
  <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`
@@ -80,6 +80,7 @@ MOUNT.focus = () => {
       sg.innerHTML = g.length ? segBar({ segs: g }) : '';
     }
     s = Math.max(0, Math.round(s));
+    setRing(tgt ? el2 / tgt : (el2 % 3600) / 3600); // the stopwatch goes round once an hour
     el.textContent =
       (s >= 3600
         ? Math.floor(s / 3600) + ':' + pad(Math.floor((s % 3600) / 60))
@@ -207,7 +208,7 @@ ACT.tPause = ds => {
   const T = S.logs.timer;
   if (!T || T.phase !== 'focus') return;
   openModal(
-    `<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">Optional. It helps your weekly review show what interrupts you most.</p><div class="seg">${PAUSE_R.map(r => `<button data-act="pauseWhy" data-r="${r}">${r}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`,
+    `<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">Optional. It helps your weekly review show what interrupts you most.</p><div class="chips">${PAUSE_R.map(r => chip(false, `data-act="pauseWhy" data-r="${r}"`, r)).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`,
   );
 };
 ACT.pauseWhy = ds => {

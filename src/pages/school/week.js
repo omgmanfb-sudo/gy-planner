@@ -19,7 +19,7 @@ function schoolWeek() {
  ${noTT ? `<div class="card" style="margin-bottom:16px"><h2>Timetable: optional</h2><p class="small">You don’t need a timetable for Orbit to work. Until you add one, term days are planned from your term template, and the school hours in it are treated as an <b>estimate</b> (marked “estimated” below and on Today). Nothing is invented: no lessons, CCA or travel are added for you.</p><p class="small mute">When your school releases the timetable, add it under <a href="#school" data-act="tab" data-g="school" data-k="tt">Timetable</a>. Your chapters, papers, mistakes, targets, homework and ticked blocks stay as they are; only future study blocks that clash with a lesson are re-planned. Term starts ${fD(S.settings.termStart)}.</p></div>` : ''}
  ${
    clash.length
-     ? `<div class="card" style="margin-bottom:16px;border-color:var(--warn)"><h2>Clashes in the next 2 weeks</h2>${clash
+     ? `<div class="card warn" style="margin-bottom:16px"><h2>Clashes in the next 2 weeks</h2>${clash
          .slice(0, 6)
          .map(
            c =>
@@ -30,7 +30,7 @@ function schoolWeek() {
          )}<p class="small mute">Both stay in your day. Cancel a lesson for that date or move the event if one of them isn’t happening.</p></div>`
      : ''
  }
- ${risk.length ? `<div class="card" style="margin-bottom:16px;border-color:var(--warn)"><h2>Homework that may not fit</h2>${risk.map(x => `<div class="small">${esc(x.h.title)} (due ${fD(x.h.due)}): needs about ${fM(x.need)} with earlier work, about ${fM(x.have)} of study time free before then.</div>`).join('')}<p class="small mute">Options: start it in a buffer block, shorten the estimate if it’s quicker than you thought, or move a study block.</p></div>` : ''}
+ ${risk.length ? `<div class="card warn" style="margin-bottom:16px"><h2>Homework that may not fit</h2>${risk.map(x => `<div class="small">${esc(x.h.title)} (due ${fD(x.h.due)}): needs about ${fM(x.need)} with earlier work, about ${fM(x.have)} of study time free before then.</div>`).join('')}<p class="small mute">Options: start it in a buffer block, shorten the estimate if it’s quicker than you thought, or move a study block.</p></div>` : ''}
  <div class="grid g2"><div class="card"><h2>Free study time this week</h2><p class="small mute" style="margin-top:0">Study blocks left after fixed commitments and events, minus your ${plc().buffer}% buffer.</p>
  <div class="list">${W.map(x => {
    const tb = timeBasis(x.d);

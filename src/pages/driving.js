@@ -16,7 +16,7 @@ VIEWS.driving = () => {
       `${fD(D.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${dd > 0 ? dd + ' days to go' : dd === 0 ? 'Today' : 'Done'}`,
     ) +
     `<div class="grid g2"><div class="grid" style="align-content:start">
- <div class="card"><h2>The day</h2><div class="tt">${evs.map(e => `<div class="blk"><div class="t">${fT(e.start)}</div><div class="k" style="background:var(--gp)"></div><div class="ttl">${esc(e.title)}</div><span></span></div>`).join('')}</div><p class="small mute">Edit these on the Schedule page for ${fD(D.date)}.</p></div>
+ <div class="card"><h2>The day</h2><div class="tt">${evs.map(e => `<div class="blk" style="--c:var(--gp)"><div class="t">${fT(e.start)}</div><div class="k"></div><div class="ttl">${esc(e.title)}</div><span></span></div>`).join('')}</div><p class="small mute">Edit these on the Schedule page for ${fD(D.date)}.</p></div>
  <div class="card"><div class="row"><h2 style="margin:0">Checklist</h2><span class="sp"></span><span class="pill">${done}/${D.checklist.length}</span></div>${groups
    .map(
      g =>

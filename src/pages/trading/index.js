@@ -5,9 +5,9 @@ VIEWS.trading = () => {
   return (
     top(
       'Trading journal',
-      'Paper trades on IBKR / TradingView, nightly reviews and what you are learning',
+      'Paper trades and what they teach you',
     ) +
-    `<div class="tabs">${tab('trading', 'trades', 'Trades')}${tab('trading', 'nightly', 'Nightly review')}${tab('trading', 'learn', 'Learning')}${tab('trading', 'stats', 'Stats')}${tab('trading', 'rules', 'My rules')}</div>` +
+    `<div class="tabs">${tab('trading', 'trades', 'Trades')}${tab('trading', 'nightly', 'Nightly')}${tab('trading', 'learn', 'Learning')}${tab('trading', 'stats', 'Stats')}${tab('trading', 'rules', 'Rules')}</div>` +
     (TR[tb] || TR.trades)()
   );
 };

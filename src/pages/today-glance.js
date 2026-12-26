@@ -62,7 +62,7 @@ function glance() {
     if (tView && tView !== today()) return h;
     const g = glance();
     const strip = `<nav class="glance" aria-label="Needs attention">${g.length ? g.map(([l, href, c, extra]) => `<a class="pill ${c}" href="${href}" ${extra || ''}>${esc(l)}</a>`).join('') : '<span class="pill">✓ Nothing needs attention</span>'}</nav>`;
-    const i = h.indexOf('<div class="hero">');
+    const i = h.indexOf('<div class="hero night">');
     return i < 0 ? h : h.slice(0, i) + strip + h.slice(i);
   };
 }

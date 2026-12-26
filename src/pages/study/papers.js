@@ -12,7 +12,7 @@ STUDY.papers = () => {
           ['marked', 'Marked'],
         ],
         p.status,
-        `data-ch="paper" data-id="${p.id}" data-f="status" style="width:auto;min-height:36px"`,
+        `data-ch="paper" data-id="${p.id}" data-f="status" style="width:auto"`,
       )}</div>
  <h3 style="margin-top:8px">${esc(p.title)}</h3><div class="row">${(p.links || []).map(l => (safeUrl(l.url) ? `<a class="btn sm" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>` : '')).join('')}</div>
  <div class="row" style="margin-top:8px"><label class="f" style="width:110px"><span>Score</span><input type="number" value="${p.score ?? ''}" data-ch="paper" data-id="${p.id}" data-f="score" inputmode="decimal"></label><label class="f" style="width:110px"><span>Out of</span><input type="number" value="${p.marks ?? ''}" data-ch="paper" data-id="${p.id}" data-f="marks" inputmode="decimal"></label>${p.score != null && p.marks ? `<div class="kpi" style="margin-left:8px">${Math.round((p.score / p.marks) * 100)}%</div>` : ''}</div>
@@ -116,7 +116,7 @@ function paperCard(p) {
       ['marked', 'Marked'],
     ],
     p.status,
-    `data-ch="paper" data-id="${p.id}" data-f="status" style="width:auto;min-height:36px"`,
+    `data-ch="paper" data-id="${p.id}" data-f="status" style="width:auto"`,
   )}<button class="btn sm ghost" data-act="paperDel" data-id="${p.id}" title="Delete paper" aria-label="Delete paper">✕</button></div>
  <h3 style="margin:8px 0 4px">${esc(p.title)}</h3>${p.ch ? `<div class="small mute">${esc(chTitle(p.subj, p.ch))}</div>` : ''}<div class="row">${(p.links || []).map(l => (safeUrl(l.url) ? `<a class="btn sm" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>` : '')).join('')}</div>
  <div class="row" style="margin-top:8px;align-items:flex-end"><label class="f" style="width:90px"><span>Score</span><input type="number" value="${p.score ?? ''}" data-ch="paper" data-id="${p.id}" data-f="score" inputmode="decimal"></label><label class="f" style="width:90px"><span>Out of</span><input type="number" value="${p.marks ?? ''}" data-ch="paper" data-id="${p.id}" data-f="marks" inputmode="decimal"></label>
@@ -143,18 +143,17 @@ STUDY.papers = () => {
       .filter(p => p.status === 'marked')
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const cnt = t => all.filter(p => pType(p) === t).length;
-  const fb = (k, v, l) =>
-    `<button class="btn sm ${pf[k] === v ? 'hi' : ''}" data-act="pFilt" data-k="${k}" data-v="${v}">${l}</button>`;
+  const at = (k, v) => `data-act="pFilt" data-k="${k}" data-v="${v}"`;
+  const fb = (k, v, l) => chip(pf[k] === v, at(k, v), l);
   const ch = S.study.subjects[0];
   return `${head}${topicalCard()}
- <div class="row subjbar" style="gap:6px;margin-bottom:6px">${fb('type', 'all', 'All types')}${PTYPES.filter(
+ <div class="seg" style="margin-bottom:10px">${[['all', 'All'], ['todo', 'To do'], ['marked', 'Marked']].map(([v, l]) => `<button class="${pf.show === v ? 'on' : ''}" aria-pressed="${pf.show === v}" ${at('show', v)}>${l}</button>`).join('')}</div>
+ <div class="chips" style="margin-bottom:10px">${fb('type', 'all', 'All types')}${PTYPES.filter(
    t => cnt(t[0]) || t[0] === 'topical' || t[0] === 'yearly' || t[0] === 'promo',
  )
-   .map(t =>
-     fb('type', t[0], t[1] + (cnt(t[0]) ? ` <span class="small mute">${cnt(t[0])}</span>` : '')),
-   )
+   .map(t => fb('type', t[0], t[1] + (cnt(t[0]) ? ` <span class="mute">${cnt(t[0])}</span>` : '')))
    .join('')}</div>
- <div class="row" style="gap:6px;margin-bottom:12px">${fb('subj', 'all', 'All subjects')}${S.study.subjects.map(s => fb('subj', s.id, `<span class="dot" style="background:${s.color};margin-right:6px"></span>${esc(s.name.replace(/^H[12]\s+/, ''))}`)).join('')}<span class="sp"></span>${fb('show', 'all', 'All')}${fb('show', 'todo', 'To do')}${fb('show', 'marked', 'Marked')}</div>
+ <div class="chips" style="margin-bottom:16px">${fb('subj', 'all', 'All subjects')}${S.study.subjects.map(s => subjChip(pf.subj === s.id, at('subj', s.id), s)).join('')}</div>
  <form class="card grid" data-form="paperAdd" style="gap:8px;margin-bottom:16px"><h2>Add a paper</h2><div class="fg">${sel('type', PTYPES, pf.type !== 'all' ? pf.type : 'topical')}${sel('subj', subjOpts(), pf.subj !== 'all' ? pf.subj : ch && ch.id)}<input name="ch" type="number" min="1" placeholder="Chapter no. (topical)"><input type="date" name="date" value="${today()}"><input name="title" placeholder="e.g. TYS 2019 P2 Q3, or RI 2023 Promo P1" required><input name="url" placeholder="https:// link (optional)" type="url"><input name="marks" placeholder="Total marks" type="number"><input name="allowed" placeholder="Time allowed (min)" type="number"></div><button class="btn sm pri">Add paper</button></form>
  <div class="grid">${todo.length ? `<h3 style="margin:0">To do (${todo.length})</h3>` : ''}${todo.map(paperCard).join('')}${done.length ? `<h3 style="margin:8px 0 0">Marked (${done.length})</h3>` : ''}${done.map(paperCard).join('')}${!list.length ? '<div class="mute">No papers match these filters.</div>' : ''}</div>`;
 };

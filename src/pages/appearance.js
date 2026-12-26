@@ -3,9 +3,9 @@
 VIEWS.appearance = () => {
   const u = ui();
   const sw = (k, p) =>
-    `<button class="swatch ${u.palette === k && !u.accent ? 'on' : ''}" data-act="uiSet" data-f="palette" data-v="${k}" title="${p.n}" aria-label="${p.n}" style="--a:${p.hi[0]};--b:${p.hi[1]}"><span></span>${p.n}</button>`;
+    `<button class="swatch ${u.palette === k && !u.accent ? 'on' : ''}" aria-pressed="${u.palette === k && !u.accent}" data-act="uiSet" data-f="palette" data-v="${k}" title="${p.n}" aria-label="${p.n}" style="--a:${p.hi[0]};--b:${p.hi[1]}"><span></span>${p.n}</button>`;
   const seg = (f, opts) =>
-    `<div class="seg">${opts.map(([v, l]) => `<button class="${String(u[f]) === v ? 'on' : ''}" data-act="uiSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
+    `<div class="seg">${opts.map(([v, l]) => `<button class="${String(u[f]) === v ? 'on' : ''}" aria-pressed="${String(u[f]) === v}" data-act="uiSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return (
     top(
       'Appearance',
@@ -21,11 +21,13 @@ VIEWS.appearance = () => {
    .map(([k, p]) => sw(k, p))
    .join(
      '',
-   )}</div><label class="row small" style="margin-top:12px"><span>Custom colour</span><input type="color" value="${u.accent || PALETTES[u.palette].hi[0]}" data-ch="uiAccent" style="width:64px;padding:2px;min-height:36px">${u.accent ? '<button class="btn sm ghost" data-act="uiSet" data-f="accent" data-v="">Use preset</button>' : ''}</label></div>
- <div class="card"><h2>Background</h2>${seg(
-   'tint',
-   Object.entries(TINTS).map(([k, t]) => [k, t.n]),
- )}</div>
+   )}</div><label class="row small" style="margin-top:12px"><span>Custom colour</span><input type="color" value="${u.accent || PALETTES[u.palette].hi[0]}" data-ch="uiAccent" >${u.accent ? '<button class="btn sm ghost" data-act="uiSet" data-f="accent" data-v="">Use preset</button>' : ''}</label></div>
+ <div class="card"><h2>Background</h2><div class="swatches">${Object.entries(TINTS)
+   .map(
+     ([k, t]) =>
+       `<button class="swatch ${u.tint === k ? 'on' : ''}" aria-pressed="${u.tint === k}" data-act="uiSet" data-f="tint" data-v="${k}" style="--a:${t.bg[0]};--b:${t.bg[1]}"><span></span>${t.n}</button>`,
+   )
+   .join('')}</div></div>
  <div class="card"><h2>Text</h2><div class="small mute">Size</div>${seg('size', [
    ['s', 'Small'],
    ['m', 'Normal'],
@@ -51,7 +53,7 @@ VIEWS.appearance = () => {
  )
    .map(
      ([k, l]) =>
-       `<label class="row"><input type="checkbox" data-ch="uiPage" data-k="${k}" ${u.hidden.includes(k) ? '' : 'checked'} style="width:auto;min-height:0">${ico(k)}<span>${esc(l)}</span></label>`,
+       `<label class="row">${ico(k)}<span style="flex:1">${esc(l)}</span><input type="checkbox" class="sw" data-ch="uiPage" data-k="${k}" ${u.hidden.includes(k) ? '' : 'checked'}></label>`,
    )
    .join('')}</div></div>
  <div class="card"><h2>Start page</h2><p class="small mute" style="margin-top:0">What opens when you launch the app.</p>${sel(
@@ -75,7 +77,7 @@ VIEWS.appearance = () => {
        )}</label>`,
    )
    .join('')}</div></div>
- <div class="card"><h2>Subject colours</h2><div class="list">${S.study.subjects.map(su => `<label class="row"><input type="color" value="${esc(su.color || '#2f6bff')}" data-ch="subjColor" data-s="${su.id}" style="width:48px;padding:2px;min-height:34px"><span>${esc(su.name)}</span></label>`).join('') || '<span class="small mute">No subjects yet</span>'}</div></div>
+ <div class="card"><h2>Subject colours</h2><div class="list">${S.study.subjects.map(su => `<label class="row"><input type="color" value="${esc(su.color || '#2f6bff')}" data-ch="subjColor" data-s="${su.id}" ><span>${esc(su.name)}</span></label>`).join('') || '<span class="small mute">No subjects yet</span>'}</div></div>
  <div class="row"><button class="btn sm" data-act="uiReset">Reset appearance</button></div>
  </div></div>`
   );
