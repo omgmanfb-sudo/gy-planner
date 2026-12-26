@@ -126,7 +126,7 @@ For slot labels changed straight in the `planner` table by something other than 
 - iOS limits widget updates to about 40 to 70 a day (Apple's figure), so the line cannot move every minute. The widget asks for an update every 15 minutes and at each block change, ↻ updates it on a tap, and a clock at the top ticks by itself (a timer counting from midnight, which iOS keeps live).
 - Colours are drawn see-through so one picture works in light, dark and tinted modes. Tested in the stand-in only, not yet on a real iPhone.
 
-## v2 (not released): new design for every device
+## v2 (27 Dec 2026): new design for every device
 Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same features and same saved data.
 - **System**: all CSS moved from `head.html` to `src/styles/` (joined by `build.sh`). `tokens.css` names every colour, text size, touch size and corner. System font, so nothing loads from Google unless you pick Figtree. Text follows the iPhone and iPad text size setting.
 - **Meaning of colour**: indigo is something you can press, yellow is now. Subject colours are only for subjects. The old yellow is still there as "Highlighter".
