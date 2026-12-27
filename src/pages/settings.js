@@ -6,7 +6,7 @@ VIEWS.settings = () => {
   return (
     top('Settings', '') +
     `<div class="grid g2"><div class="grid" style="align-content:start">
- <div class="card"><h2>You</h2><div class="rows"><label class="f"><span>Name</span><input value="${esc(s.name)}" data-ch="set" data-f="name"></label><label class="f"><span>Wake target</span><input type="time" value="${s.wakeTarget}" data-ch="set" data-f="wakeTarget"></label><label class="f"><span>Bed target</span><input type="time" value="${s.bedTarget}" data-ch="set" data-f="bedTarget"></label><label class="f"><span>Alert before blocks (min)</span><input type="number" value="${s.alertMins}" data-ch="set" data-f="alertMins" inputmode="numeric"></label><label class="f"><span>GP minutes a day</span><input type="number" value="${s.gpTargetMins}" data-ch="set" data-f="gpTargetMins" inputmode="numeric"></label><label class="f"><span>Alert sound</span>${sel(
+ <div class="card"><h2>You</h2><div class="rows"><label class="f"><span>Name</span><input value="${esc(s.name)}" data-ch="set" data-f="name"></label><label class="f"><span>Wake target</span><input type="time" value="${s.wakeTarget}" data-ch="set" data-f="wakeTarget"></label><label class="f"><span>Bed target</span><input type="time" value="${s.bedTarget}" data-ch="set" data-f="bedTarget"></label><label class="f"><span>GP minutes a day</span><input type="number" value="${s.gpTargetMins}" data-ch="set" data-f="gpTargetMins" inputmode="numeric"></label><label class="f"><span>Alert sound</span>${sel(
    'snd',
    [
      ['1', 'On'],
@@ -42,7 +42,7 @@ VIEWS.settings = () => {
  }
  <div class="card"><h2>Sync and backup</h2><p>${syncHtml()}</p><p class="small mute">${STANDALONE ? (window.PLANNER_DB_ON ? 'Your data is stored on this device and syncs to your own Supabase project, so every signed-in device stays the same.' : 'Your data is stored on this device only, and works offline. Export a backup regularly, and use Import to move data to another device.') : 'Your data saves to your Claude account and syncs between your Mac, PC, iPhone and iPad when you open this page signed in. It also keeps a copy on each device. Nothing here uses AI.'}</p>
  <div class="row"><button class="btn sm pri" data-act="export">Export backup</button><button class="btn sm" data-act="importClick">Import backup</button><input type="file" id="impFile" accept=".json,application/json" data-ch="import" hidden><button class="btn sm" data-act="verifyBackup">Check backup</button>${localStorage.getItem('gyplanner:preimport') ? '<button class="btn sm ghost" data-act="importUndo">Undo last import</button>' : ''}</div></div>
- <div class="card"><h2>Alerts</h2><p class="small mute" style="margin-top:0">While this page is open, it chimes ${s.alertMins} minutes before each block. ${STANDALONE ? 'Turn on notifications to get them even when the app is in the background.' : 'In the installed Mac or PC app it can also send system notifications and show your next block in the menu bar.'}</p><div class="row" id="deskrow"><button class="btn sm" data-act="testAlert">Test alert</button>${STANDALONE && 'Notification' in window && Notification.permission !== 'granted' ? '<button class="btn sm hi" data-act="notifPerm">Turn on notifications</button>' : ''}</div>${STANDALONE ? '<p class="small mute">Alerts need the app open (it can be in the background). On iPhone and iPad, notifications work once the app is added to the Home Screen.</p>' : ''}</div>
+ <div class="card"><h2>Alerts</h2><p class="small mute" style="margin-top:0">When to alert you for each slot. Pick one or several.</p>${alertTimesPicker()}<p class="small mute">While this page is open, it chimes at these times. ${STANDALONE ? 'Turn on notifications to get them even when the app is in the background.' : 'In the installed Mac or PC app it can also send system notifications and show your next block in the menu bar.'}</p><div class="row" id="deskrow"><button class="btn sm" data-act="testAlert">Test alert</button>${STANDALONE && 'Notification' in window && Notification.permission !== 'granted' ? '<button class="btn sm hi" data-act="notifPerm">Turn on notifications</button>' : ''}</div>${STANDALONE ? '<p class="small mute">Alerts need the app open (it can be in the background). On iPhone and iPad, notifications work once the app is added to the Home Screen.</p>' : ''}</div>
  ${STANDALONE ? `<div class="card"><h2>Install</h2><p class="small mute" style="margin:0"><b>Mac (Safari):</b> File → Add to Dock. <b>Mac/PC (Chrome or Edge):</b> the install icon at the right of the address bar. <b>iPhone/iPad (Safari):</b> Share → Add to Home Screen. Once installed it opens in its own window and works offline.</p></div>` : ''}
  <div class="card"><h2>Calendar sync</h2><p class="small mute" style="margin:0">Not connected. Every block, event and to-do already has its own id, date and times, so Google Calendar and Google Tasks can be added later without changing your data.</p></div>
  <div class="card"><h2>Reset</h2><p class="small mute" style="margin-top:0">This replaces everything with the starting data. Export a backup first.</p><button class="btn sm danger" data-act="resetAsk">Reset all data…</button></div></div></div>`
@@ -136,7 +136,7 @@ ACT.syncNow = async () => {
   render();
 };
 ACT.testAlert = () =>
-  notify('Test alert: your next block starts in ' + S.settings.alertMins + ' minutes');
+  notify('Test alert: this is how Orbit tells you about your next slot');
 ACT.deskPerm = async () => {
   try {
     desk = await window.claude.use('desktop');
@@ -164,7 +164,7 @@ CHG.set = el => {
   const f = el.dataset.f;
   let v = el.value;
   if (f === 'sound') v = v === '1';
-  if (f === 'alertMins' || f === 'gpTargetMins') v = num(v) || 0;
+  if (f === 'gpTargetMins') v = num(v) || 0;
   S.settings[f] = v;
   save('settings', ['name'].includes(f));
 };

@@ -44,7 +44,7 @@ const b64u = s => {
 };
 let pushInfo = { state: '', msg: '' };
 function upcomingAlerts() {
-  const a = +S.settings.alertMins || 10,
+  const times = alertTimes(),
     now = Date.now(),
     out = [],
     seen = new Set();
@@ -58,21 +58,23 @@ function upcomingAlerts() {
       const s = tmin(b.start);
       if (s == null || b.quiet) continue;
       const [y, m, dd] = d.split('-').map(Number);
-      const at = new Date(y, m - 1, dd, 0, s - a).getTime();
-      if (at < now - 30000) continue;
-      const tag = d + (b.id || '') + b.start;
-      if (seen.has(tag)) continue;
-      seen.add(tag);
+      const slot = d + (b.id || '') + b.start;
+      if (seen.has(slot)) continue;
+      seen.add(slot);
       const as = (r.assign || {})[b.id];
-      out.push({
-        at: new Date(at).toISOString(),
-        title: `${fT(b.start)} ${b.title}`.slice(0, 80),
-        body: (as ? as.label + ' · ' : '') + `starts in ${a} min`,
-        tag,
-      });
+      for (const a of times) {
+        const at = new Date(y, m - 1, dd, 0, s - a).getTime();
+        if (at <= now) continue; // already due: the function has sent it, or is about to
+        out.push({
+          at: new Date(at).toISOString(),
+          title: `${fT(b.start)} ${b.title}`.slice(0, 80),
+          body: (as ? as.label + ' · ' : '') + (a ? `starts in ${a} min` : 'starts now'),
+          tag: slot + '|' + a, // its own tag, so a later alert rings instead of quietly replacing the earlier one
+        });
+      }
     }
   }
-  return out.sort((x, y) => (x.at < y.at ? -1 : 1)).slice(0, 200);
+  return out.sort((x, y) => (x.at < y.at ? -1 : 1)).slice(0, 900);
 }
 async function pushSb() {
   if (!window.PlannerSB)
@@ -103,7 +105,13 @@ async function pushUpload(onlyIfChanged) {
     const { sb, me } = await pushSb();
     const rows = upcomingAlerts().map(x => ({ ...x, user_id: me }));
     if (onlyIfChanged && (await pushQueued(sb, me, rows))) return;
-    const d1 = await sb.from('alerts').delete().eq('user_id', me).eq('sent', false);
+    // Only future ones: one that is due this minute is left for the function to send, once.
+    const d1 = await sb
+      .from('alerts')
+      .delete()
+      .eq('user_id', me)
+      .eq('sent', false)
+      .gt('at', new Date().toISOString());
     if (d1.error) throw d1.error;
     if (rows.length) {
       const r = await sb.from('alerts').insert(rows);
@@ -231,7 +239,7 @@ function pushSQL() {
 {
   const _notify = notify;
   notify = async function (msg) {
-    if (pushOn() && /^In \d+ min/.test(msg)) {
+    if (pushOn() && /^(In \d+ min|Now) \(/.test(msg)) {
       toast(msg, 8000);
       try {
         chime();

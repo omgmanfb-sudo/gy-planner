@@ -1,4 +1,4 @@
-// Sounds and notifications 10 minutes before each block, plus the menu-bar clock.
+// Sounds and notifications before and at the start of each block, plus the menu-bar clock.
 
 // ---------- alerts ----------
 let actx = null;
@@ -21,6 +21,15 @@ function chime() {
     });
   } catch (e) {}
 }
+// How many minutes before a block to alert you, earliest alert first; 0 is the start of the block.
+// Until you pick your own times: the older single "minutes before" setting, and the start.
+const ALERT_MAX_TIMES = 5,
+  ALERT_MAX_MINS = 180;
+function alertTimes() {
+  const t = S.settings.alertTimes;
+  const list = Array.isArray(t) ? t : [+S.settings.alertMins || 10, 0];
+  return [...new Set(list.map(Number).filter(m => m >= 0))].sort((a, b) => b - a);
+}
 const alerted = new Set();
 let desk = null;
 async function notify(msg) {
@@ -41,17 +50,18 @@ async function notify(msg) {
 function checkAlerts() {
   const d = today(),
     nm = nowMin(),
-    a = +S.settings.alertMins || 10;
+    times = alertTimes();
   for (const b of dayBlocks(d).concat(
     dayEvents(d).filter(e => e.start && !(e.effect && e.effect !== 'none')),
   )) {
     const s = tmin(b.start);
     if (s == null || b.quiet) continue;
-    const k = d + b.id + b.start;
-    if (s - nm <= a && s - nm > a - 1.5 && !alerted.has(k)) {
+    for (const a of times) {
+      const k = d + b.id + b.start + '|' + a;
+      if (s - nm > a || s - nm <= a - 1.5 || alerted.has(k)) continue;
       alerted.add(k);
       const as = peekDay(d).assign?.[b.id];
-      notify(`In ${a} min (${fT(b.start)}): ${b.title}${as ? ' — ' + as.label : ''}`);
+      notify(`${a ? `In ${a} min` : 'Now'} (${fT(b.start)}): ${b.title}${as ? ' — ' + as.label : ''}`);
     }
   }
   tray();

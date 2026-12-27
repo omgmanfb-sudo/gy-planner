@@ -6,8 +6,8 @@ function cloud() {
   return { rows, offline, alerts, async handle(dev, q) {
     if (offline[dev]) return { data: null, error: { message: 'Failed to fetch' } };
     if (q.table === 'alerts') {
-      if (q.op === 'delete') alerts.rows = [];
-      if (q.op === 'insert') { alerts.rows = q.row; alerts.uploads++; }
+      if (q.op === 'delete') alerts.rows = alerts.rows.filter(r => !(q.gt && r.at > q.gt.at));
+      if (q.op === 'insert') { alerts.rows = alerts.rows.concat(q.row); alerts.uploads++; }
       return { data: q.op === 'select' ? alerts.rows : null, error: null };
     }
     const key = s => 'u1:' + s; const f = q.f || {};
@@ -22,7 +22,7 @@ function cloud() {
 }
 const FAKE = `(() => {
   const mk = (table) => { const q = { table, op: 'select', f: {} }; const b = {
-    select(c) { if (q.op === 'select') q.cols = c; return b; }, eq(k, v) { q.f[k] = v; return b; },
+    select(c) { if (q.op === 'select') q.cols = c; return b; }, eq(k, v) { q.f[k] = v; return b; }, gt(k, v) { q.gt = { [k]: v }; return b; },
     maybeSingle() { q.single = true; return b; }, upsert(row) { q.op = 'upsert'; q.row = row; return b; },
     insert(row) { q.op = 'insert'; q.row = row; return b; }, update(row) { q.op = 'update'; q.row = row; return b; }, delete() { q.op = 'delete'; return b; },
     then(res, rej) { return window.__cloud(JSON.stringify(q)).then(r => JSON.parse(r)).then(res, rej); } }; return b; };
@@ -155,6 +155,18 @@ test('sync: a label changed elsewhere refreshes queued reminders and Google; an 
   await settle(A); await A.page.clock.runFor(12000); await A.page.waitForTimeout(300);
   eq(await A.ev(`S.sched.days['${T}'].note`), 'nothing to remind about');
   eq(c.alerts.uploads, n, 'no needless upload');
+  await A.close();
+});
+
+test('alerts: refreshing the queue leaves an alert that is due right now alone, so it is sent once', async () => {
+  const c = cloud(); const A = await device(c, 'A', planned()); await settle(A);
+  await A.page.clock.runFor(12000); await A.page.waitForTimeout(200);
+  const now = await A.ev('Date.now()');
+  const due = { at: new Date(now - 5000).toISOString(), title: 'Due now', body: 'starts now', tag: 'due' };
+  c.alerts.rows.push(due);
+  await A.ev(`(pushUpload(),1)`); await A.page.waitForTimeout(300);
+  eq(c.alerts.rows.filter(r => r.at <= new Date(now).toISOString()), [due], 'the due alert is untouched and not added again');
+  const tags = c.alerts.rows.map(r => r.tag); eq(tags.length, new Set(tags).size, 'nothing queued twice');
   await A.close();
 });
 

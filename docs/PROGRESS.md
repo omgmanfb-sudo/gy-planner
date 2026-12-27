@@ -151,6 +151,13 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - Timers started from a block carry two new optional fields, `day` and `block`. Older versions ignore them.
 - 7 new tests in `tests/focus.test.js` (88 in all).
 
+## v2.4 (27 Dec 2026): several alerts per slot
+- Settings › Alerts has a chip for each time (at the start, 5, 10, 15 or 30 minutes before) and a box for any other, up to 5 per slot. None picked means no alerts. Everyone starts with their old "minutes before" plus one at the start.
+- Stored as `settings.alertTimes`, a list of minutes. `alertTimes()` in `src/logic/alerts.js` reads it and falls back to the older `alertMins`. The picker is `src/components/alert-times.js`.
+- Alerts when Orbit is closed follow the same times. The Supabase function did not change, so it needs no new deploy.
+- Changing the plan in the same half minute as an alert could send that alert twice. An alert that is already due is now left alone when the queue is refreshed.
+- 4 new tests (94 in all).
+
 ## v2.3 (27 Dec 2026): the iPhone widget shows start and end times, and a clearer update button
 - Each block in the large and extra large widget shows its start and end, such as 9:25–11:20am. Small and medium do too. A block under about 25 minutes has them on the right of its title. A short block beside an overlapping one has room for its title only. Lock Screen sizes still show the start only.
 - gy's screenshot of a real iPhone showed the time on the red line and labels like 10am cut off. The label column is wider.

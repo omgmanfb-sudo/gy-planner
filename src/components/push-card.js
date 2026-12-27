@@ -4,7 +4,7 @@ function pushCard() {
   if (!STANDALONE) return '';
   const ios = isIOS() && !isHome();
   return `<div class="card"><h2>Alerts when Orbit is closed</h2>
- <p class="small mute" style="margin-top:0">Orbit's ${+S.settings.alertMins || 10}-minute reminders normally only appear while the app is open. This sends them through your own Supabase project instead, so they arrive on your lock screen even when Orbit is closed. One-time setup, about 5 minutes.</p>
+ <p class="small mute" style="margin-top:0">Orbit's alerts normally only appear while the app is open. This sends the times you picked under Alerts through your own Supabase project instead, so they arrive on your lock screen even when Orbit is closed. One-time setup, about 5 minutes.</p>
  ${ios ? `<p class="small badc">On iPhone and iPad this only works from the Home Screen app: tap Share, then Add to Home Screen, then open Orbit from that icon and come back here.</p>` : ''}
  <details><summary class="small b">Setup steps (once per Supabase project)</summary><ol class="small" style="padding-left:18px;line-height:1.6">
  <li>In Supabase, open <b>SQL Editor</b> → New query, paste this and press Run. It already contains your project address. <button class="btn sm" data-act="pushCopy" data-o="sql">Copy SQL</button></li>
