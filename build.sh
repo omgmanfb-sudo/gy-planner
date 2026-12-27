@@ -17,6 +17,7 @@ FILES="
   data/widget-source.js
   logic/study.js
   logic/day-plan.js
+  logic/focus-clock.js
   logic/alerts.js
   logic/trading.js
   logic/money.js
@@ -48,6 +49,7 @@ FILES="
   components/edge-bar.js
   components/layout.js
   components/day-dial.js
+  components/night-card.js
   components/block-row.js
   components/charts.js
   components/modal.js

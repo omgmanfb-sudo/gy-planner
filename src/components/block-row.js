@@ -17,9 +17,10 @@ function blockRow(d, b, opts) {
   ].join(' ');
   const col = b.kind === 'study' && as?.subj ? scol(as.subj) : (KIND[b.kind] || KIND.other)[1];
   const canFocus = b.kind === 'study' && isT && !done;
+  const on = canFocus && focusOn(d, b);
   return `<div class="${cls}" style="--c:${col}"><div class="t">${fT(b.start)}<small>${fM(dur(b.start, b.end))}</small></div><div class="k"></div>
  <div><div class="ttl">${esc(b.title)}</div>${as ? `<div class="as${as.subj ? ' s' : ''}"><b>${esc(as.label)}</b></div>` : b.kind === 'study' && opts?.plan ? `<div class="as">Nothing assigned · <a href="#" data-act="plan1" data-d="${d}" data-b="${b.id}">fill from leftovers</a></div>` : ''}</div>
- <div class="end">${canFocus ? `<button class="btn sm icon" data-act="focusBlock" data-b="${b.id}" aria-label="Focus on ${esc(as ? as.label : b.title)}" title="Start the focus timer">${ico('focus')}</button>` : ''}<input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done ? 'checked' : ''}></div></div>`;
+ <div class="end">${on ? `<a class="btn sm infocus" href="#focus" title="Open the focus timer">${ico('focus', 1)}${focusState(S.logs.timer)}</a>` : canFocus ? `<button class="btn sm icon" data-act="focusBlock" data-b="${b.id}" aria-label="Focus on ${esc(as ? as.label : b.title)}" title="Start the focus timer">${ico('focus')}</button>` : ''}<input type="checkbox" aria-label="Done: ${esc(b.title)}" data-act="tick" data-d="${d}" data-b="${b.id}" ${done ? 'checked' : ''}></div></div>`;
 }
 // The day's rows. Blocks that are over and ticked fold into one line, so the list starts near now.
 let earlierOpen = false;
@@ -66,10 +67,18 @@ ACT.focusBlock = ds => {
   const d = today();
   const b = dayBlocks(d).find(x => x.id === ds.b);
   if (!b) return;
+  // A timer that is already running is never replaced, or its time would be lost.
+  if (S.logs.timer) {
+    if (!focusOn(d, b)) toast('A timer is already running. Stop it before starting another.');
+    location.hash = 'focus';
+    return;
+  }
   const a = (peekDay(d).assign || {})[b.id];
   const left = Math.max(5, Math.round(tmin(b.start) + dur(b.start, b.end) - nowMin()));
   S.logs.timer = {
     mode: 'block',
+    day: d,
+    block: b.id,
     key: a?.key || '',
     label: a ? a.label : b.title,
     len: left,

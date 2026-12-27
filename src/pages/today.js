@@ -25,12 +25,11 @@ VIEWS.today = () => {
       : mode === 'holiday'
         ? 'Holiday'
         : 'Term time');
-  // The night card: what is on now, with the day drawn as an orbit beside it.
-  const heroCard = (small, big, more, acts, mid, part) =>
-    `<div class="hero night"><div><div class="small">${small}</div><div class="big">${big}</div>${more ? `<div class="small mute">${more}</div>` : ''}</div>${dayDial(d, bl, mid, part)}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+  const heroCard = (...x) => nightCard(d, bl, ...x);
   const after = nx ? `<span class="next">Next: ${fT(nx.start)} ${esc(nx.title)}</span>` : '';
   let hero;
-  if (cur) {
+  if (isT && S.logs.timer) hero = focusCard(d, bl, cur, after);
+  else if (cur) {
     const s = tmin(cur.start),
       L = dur(cur.start, cur.end),
       as = (r.assign || {})[cur.id];
@@ -39,7 +38,7 @@ VIEWS.today = () => {
       `Now · ${fT(cur.start)}–${fT(cur.end)}`,
       esc(as ? as.label : cur.title),
       as ? esc(cur.title) : '',
-      `${focus ? `<button class="btn pri" data-act="focusBlock" data-b="${cur.id}">${ico('play', 1)} Start focus</button>` : ''}<button class="btn" data-act="tickNow" data-b="${cur.id}">Mark done</button>${after}`,
+      `${focus && !(r.ticks || {})[cur.id] ? `<button class="btn pri" data-act="focusBlock" data-b="${cur.id}">${ico('play', 1)} Start focus</button>` : ''}${doneButton(d, cur)}${after}`,
       [fM(s + L - nm), 'left'],
       (nm - s) / L,
     );
@@ -159,11 +158,6 @@ function evNote(b, adj) {
   if (!m) return '';
   return `<div class="small warnc">Because of ${esc(m.moved)}: ${parts.map(x => fT(x.start) + '–' + fT(x.end)).join(' and ')}</div>`;
 }
-ACT.tickNow = ds => {
-  const d = today();
-  const el = { checked: true };
-  ACT.tick({ d, b: ds.b }, el);
-};
 ACT.planDay = ds => {
   const n = planDay(ds.d);
   save('sched');

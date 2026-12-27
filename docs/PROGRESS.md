@@ -142,3 +142,11 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - Appearance › Text › Size is now saved on each device (`gyplanner:textsize`) and no longer syncs, so a computer can use Large while an iPhone uses Normal. Everything else in Appearance still syncs. Code in `src/data/text-size.js`.
 - **Updating**: each device keeps the size it was showing. The old synced value (`settings.ui.size`) is only read that once, and is left in place. New devices start at Normal. Reset appearance puts the text size back to Normal on that device only. Backups do not carry the text size.
 - 1 new test in `tests/sync.test.js` (81 in all).
+
+## v2.2 (27 Dec 2026): the running focus timer shows on Today, and Mark done can be undone
+- After Start focus, Today still offered "Start focus" as if nothing was running. The top card now says In focus (or Paused, On a break, Time's up), counts down each second, and has Stop & log, Pause and Open timer. The block's row in the timetable says In focus too. Timers started on the Focus page or on another device show the same way. Code in `src/components/night-card.js` and `src/logic/focus-clock.js`.
+- Mark done in the top card now turns into a green Done, and pressing it again takes the tick back. Before, nothing in the card changed. A sitting you saved in the log dialog stays if you undo the tick.
+- Starting a block while a timer was running silently replaced it and lost its time. It now keeps the running timer and opens it.
+- When time runs out on Today, it tells you and waits for Stop & log. It does not save anything by itself, so two devices left open on Today cannot make a sync conflict or log a sitting twice.
+- Timers started from a block carry two new optional fields, `day` and `block`. Older versions ignore them.
+- 7 new tests in `tests/focus.test.js` (88 in all).

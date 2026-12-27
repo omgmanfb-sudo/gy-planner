@@ -30,21 +30,14 @@ VIEWS.focus = () => {
  <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`
   );
 };
-let tickH = null;
 MOUNT.focus = () => {
-  clearInterval(tickH);
-  const f = () => {
+  everySecond(() => {
     const T = S.logs.timer,
       el = document.getElementById('tclock');
-    if (!el) {
-      clearInterval(tickH);
-      return;
-    }
+    if (!el) return stopTick();
     if (!T) return;
-    const el2 = elapsed(T);
-    const tgt = (T.phase === 'break' ? T.brk : T.len) * 60;
-    let s = tgt ? tgt - el2 : el2;
-    if (tgt && s <= 0 && !T.paused) {
+    const c = focusClock(T);
+    if (c.over) {
       if (T.phase === 'focus' && T.mode === 'block') {
         notify('Block finished — log what you got through');
         const p = fromTimer(T);
@@ -79,17 +72,9 @@ MOUNT.focus = () => {
       if (T.paused && g.length) g.push([Date.now(), Date.now()]);
       sg.innerHTML = g.length ? segBar({ segs: g }) : '';
     }
-    s = Math.max(0, Math.round(s));
-    setRing(tgt ? el2 / tgt : (el2 % 3600) / 3600); // the stopwatch goes round once an hour
-    el.textContent =
-      (s >= 3600
-        ? Math.floor(s / 3600) + ':' + pad(Math.floor((s % 3600) / 60))
-        : Math.floor(s / 60)) +
-      ':' +
-      pad(s % 60);
-  };
-  f();
-  tickH = setInterval(f, 1000);
+    setRing(c.part);
+    el.textContent = c.text;
+  });
 };
 // Timeline bar: focused stretches filled, pauses as gaps, between the sitting's start and end
 function segBar(x) {
@@ -107,7 +92,6 @@ const timerSegs = T => {
   if (!T.paused && T.phase === 'focus') g.push([T.at, Date.now()]);
   return g.filter(z => z[1] - z[0] >= 1000);
 };
-const elapsed = T => (T.acc || 0) + (T.paused ? 0 : (Date.now() - T.at) / 1000);
 function fromTimer(T) {
   const [s, n, k] = (T.key || '::').split(':');
   const c = chap(s, n);
