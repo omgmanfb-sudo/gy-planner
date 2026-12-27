@@ -26,7 +26,7 @@ test('design: no page scrolls sideways on iPad, a small window or with extra lar
   const pages = await a.ev(EVERY);
   for (const [w, size] of [[820, 'm'], [1180, 'm'], [900, 'xl'], [390, 'xl'], [1000, 's']]) {
     await a.page.setViewportSize({ width: w, height: 900 });
-    await a.ev(`S.settings.ui.size='${size}';applyUI()`);
+    await a.ev(`setTextSize('${size}');applyUI()`);
     const bad = await a.ev(`${JSON.stringify(pages)}.filter(([p,t])=>{location.hash='#'+p;if(t)tabs[p]=t;render();return document.documentElement.scrollWidth>window.innerWidth+1}).map(x=>x.join('/'))`);
     eq(bad, [], `wider than ${w} at text size ${size}`);
   }
@@ -60,7 +60,7 @@ test('design: a tap outside never loses typed text; the close button and Escape 
 test('design: updating moves only the old default look, never a colour or font you chose', async () => {
   const look = async ui => {
     const d = fixture(); d.settings.ui = ui;
-    const a = await boot({ data: d }); const r = await a.ev(`[ui().palette,ui().font,ui().accent,ui().size]`); await a.close(); return r;
+    const a = await boot({ data: d }); const r = await a.ev(`[ui().palette,ui().font,ui().accent,textSize()]`); await a.close(); return r;
   };
   eq(await look({ palette: 'classic', font: 'figtree', size: 'l' }), ['orbit', 'system', '', 'l'], 'old defaults');
   eq(await look({ palette: 'mint', font: 'serif' }), ['mint', 'serif', '', 'm'], 'chosen palette and font');

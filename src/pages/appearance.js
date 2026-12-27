@@ -4,12 +4,12 @@ VIEWS.appearance = () => {
   const u = ui();
   const sw = (k, p) =>
     `<button class="swatch ${u.palette === k && !u.accent ? 'on' : ''}" aria-pressed="${u.palette === k && !u.accent}" data-act="uiSet" data-f="palette" data-v="${k}" title="${p.n}" aria-label="${p.n}" style="--a:${p.hi[0]};--b:${p.hi[1]}"><span></span>${p.n}</button>`;
-  const seg = (f, opts) =>
-    `<div class="seg">${opts.map(([v, l]) => `<button class="${String(u[f]) === v ? 'on' : ''}" aria-pressed="${String(u[f]) === v}" data-act="uiSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const seg = (f, opts, now = u[f]) =>
+    `<div class="seg">${opts.map(([v, l]) => `<button class="${String(now) === v ? 'on' : ''}" aria-pressed="${String(now) === v}" data-act="uiSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return (
     top(
       'Appearance',
-      'Colours, text and which pages you see. Changes sync to your other devices.',
+      'Colours, text and which pages you see. Changes sync to your other devices, except text size.',
     ) +
     `<div class="grid g2"><div class="grid" style="align-content:start">
  <div class="card"><h2>Light or dark</h2>${seg('mode', [
@@ -28,12 +28,12 @@ VIEWS.appearance = () => {
        `<button class="swatch ${u.tint === k ? 'on' : ''}" aria-pressed="${u.tint === k}" data-act="uiSet" data-f="tint" data-v="${k}" style="--a:${t.bg[0]};--b:${t.bg[1]}"><span></span>${t.n}</button>`,
    )
    .join('')}</div></div>
- <div class="card"><h2>Text</h2><div class="small mute">Size</div>${seg('size', [
+ <div class="card"><h2>Text</h2><div class="small mute">Size (this device only)</div>${seg('size', [
    ['s', 'Small'],
    ['m', 'Normal'],
    ['l', 'Large'],
    ['xl', 'Extra large'],
- ])}<div class="small mute" style="margin-top:10px">Font</div>${seg(
+ ], textSize())}<div class="small mute" style="margin-top:10px">Font</div>${seg(
    'font',
    Object.entries(FONTS).map(([k, f]) => [k, f[0]]),
  )}</div>
@@ -83,6 +83,11 @@ VIEWS.appearance = () => {
   );
 };
 ACT.uiSet = ds => {
+  if (ds.f === 'size') {
+    setTextSize(ds.v);
+    render(); // also applies the size
+    return;
+  }
   const u = ui();
   u[ds.f] = ds.v;
   if (ds.f === 'palette') u.accent = '';
@@ -119,6 +124,7 @@ CHG.subjColor = el => {
 };
 ACT.uiReset = () => {
   S.settings.ui = JSON.parse(JSON.stringify(UI_DEF));
+  setTextSize('m');
   applyUI();
   save('settings');
   toast('Appearance reset');

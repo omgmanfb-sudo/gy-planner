@@ -61,7 +61,7 @@ function applyUI() {
   for (const k of ['bg', 'bg2', 'card', 'line']) both(k, t[k][0], t[k][1]);
   loadFont(u.font);
   document.body.style.fontFamily = (FONTS[u.font] || FONTS.system)[1];
-  const zoom = { s: 0.9, m: 1, l: 1.1, xl: 1.22 }[u.size] || 1;
+  const zoom = { s: 0.9, m: 1, l: 1.1, xl: 1.22 }[textSize()] || 1;
   document.body.style.zoom = zoom;
   st.setProperty('--zoom', zoom);
   R.classList.toggle('compact', u.density === 'compact');

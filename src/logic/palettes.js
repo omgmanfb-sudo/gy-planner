@@ -1,6 +1,6 @@
 // The colour, tint and font choices for Appearance, and which ones you have picked.
 
-// ---------- Appearance & customisation (synced in S.settings.ui) ----------
+// ---------- Appearance & customisation (synced in S.settings.ui; text size is per device, in data/text-size.js) ----------
 const PALETTES = {
   orbit: { n: 'Orbit', hi: ['#5a55d6', '#a9b4ff'] },
   classic: { n: 'Highlighter', hi: ['#ffe14a', '#e9c419'] },
@@ -62,7 +62,6 @@ const UI_DEF = {
   palette: 'orbit',
   accent: '',
   tint: 'neutral',
-  size: 'm',
   density: 'comfy',
   corners: 'round',
   font: 'system',
