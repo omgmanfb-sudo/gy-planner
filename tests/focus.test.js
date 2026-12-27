@@ -1,0 +1,113 @@
+// Tests for the running focus timer: how it shows on Today, and that it is never lost by a second tap.
+const { test, boot, assert, eq, fixture } = require('./harness');
+const NOW = '2026-12-07T09:00:00'; // inside Study A, 8:30 to 10:30
+const hero = a => a.page.textContent('.hero');
+const clock = a => a.page.textContent('.hero .dial .mid b');
+const go = async (a, h) => { await a.page.evaluate(h => { location.hash = h; }, h); await a.page.waitForTimeout(80); };
+async function started() {
+  const a = await boot({ data: fixture(), now: NOW });
+  await a.page.click('.hero [data-act=focusBlock]'); await a.page.waitForTimeout(80);
+  eq(await a.ev('location.hash'), '#focus', 'Start focus opens the timer');
+  await go(a, 'today');
+  return a;
+}
+
+test('focus on Today: Start focus turns the top card into the running timer', async () => {
+  const a = await started();
+  assert(/In focus/.test(await hero(a)), 'says In focus');
+  eq(await a.page.locator('.hero [data-act=focusBlock]').count(), 0, 'Start focus is gone');
+  assert(/^1:(30:00|29:5\d)$/.test(await clock(a)), 'time left: ' + await clock(a));
+  await a.page.clock.runFor(10000);
+  assert(/^1:29:(50|4\d)$/.test(await clock(a)), 'ticks each second: ' + await clock(a));
+  eq(await a.page.locator('.blk.now .infocus').textContent(), 'In focus', 'its row says so too');
+  eq(await a.page.locator('.infocus').count(), 1, 'only that row');
+  await a.page.click('.hero a[href="#focus"]'); await a.page.waitForTimeout(80);
+  assert(/^1:29:/.test(await a.page.textContent('#tclock')), 'same clock on the Focus page');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('focus on Today: pause, resume, stop and log', async () => {
+  const a = await started();
+  await a.page.clock.runFor(60000);
+  await a.page.click('.hero [data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]');
+  assert(/Paused/.test(await hero(a)), 'Paused');
+  const at = await clock(a);
+  await a.page.clock.runFor(30000);
+  eq(await clock(a), at, 'a paused clock stands still');
+  await a.page.click('.hero [data-act=tResume]');
+  assert(/In focus/.test(await hero(a)), 'In focus again');
+  await a.page.clock.runFor(5 * 60000);
+  await a.page.click('.hero [data-act=tStop]'); await a.page.waitForTimeout(80);
+  eq(await a.page.inputValue('#mbox [name=active]'), '6', 'logs the focused minutes only');
+  eq(await a.ev('S.logs.timer'), null, 'timer cleared');
+  assert(/Start focus/.test(await hero(a)), 'Start focus is back');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('focus on Today: when time runs out it says so and waits for you to log it', async () => {
+  const a = await started();
+  const u = await a.ev('S.logs._u');
+  await a.page.clock.fastForward(90 * 60000 - 3000); await a.page.clock.runFor(6000);
+  assert(/Time’s up/.test(await hero(a)), 'Time’s up');
+  eq(await clock(a), '0:00');
+  eq(await a.page.locator('#toast', { hasText: 'Time’s up' }).count(), 1, 'one message');
+  eq(await a.ev('S.logs._u'), u, 'nothing is saved, so two open devices cannot clash');
+  await a.page.click('.hero [data-act=tStop]'); await a.page.waitForTimeout(80);
+  eq(await a.page.locator('#mbox form[data-form=logSave]').count(), 1, 'log dialog');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('focus on Today: starting another block keeps the timer that is running', async () => {
+  const a = await started();
+  const at = await a.ev('S.logs.timer.at');
+  await a.page.clock.runFor(5000);
+  await a.page.locator('.blk [data-act=focusBlock]').first().click(); await a.page.waitForTimeout(80);
+  eq(await a.ev('[S.logs.timer.at,location.hash]'), [at, '#focus'], 'same timer, on the Focus page');
+  assert(/already running/.test(await a.page.textContent('#toast')), 'says why');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('focus on Today: a stopwatch from the Focus page shows, and other days do not', async () => {
+  const a = await boot({ data: fixture(), now: NOW });
+  await go(a, 'focus');
+  await a.page.selectOption('#main select[data-ch=fset]', '');
+  await a.page.click('#main [data-act=tab][data-k=sw]'); await a.page.click('#main [data-act=tStart]');
+  await a.page.clock.runFor(65000); await go(a, 'today');
+  assert(/In focus/.test(await hero(a)) && /Free study/.test(await hero(a)) && /Timetable now/.test(await hero(a)), await hero(a));
+  assert(/^1:0\d$/.test(await clock(a)), 'counts up: ' + await clock(a));
+  eq(await a.page.locator('.infocus').count(), 0, 'not tied to a block');
+  await a.page.click('[data-act=tGo][data-n="1"]');
+  assert(/Looking ahead/.test(await hero(a)), 'tomorrow is unchanged');
+  await a.page.clock.runFor(3000);
+  assert(!/^\d+:\d\d$/.test(await clock(a)), 'and its dial is left alone');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('done on Today: Mark done turns into Done, and pressing it again takes it back', async () => {
+  const a = await boot({ data: fixture(), now: NOW });
+  const b = '.hero [data-act=tickNow]';
+  const ticked = () => a.ev(`!!(peekDay(today()).ticks||{}).b2`);
+  eq((await a.page.textContent(b)).trim(), 'Mark done');
+  await a.page.click(b);
+  eq([(await a.page.textContent(b)).trim(), await ticked()], ['Done', true]);
+  assert(await a.page.locator('.blk.now input[type=checkbox]').isChecked(), 'its row is ticked too');
+  eq(await a.page.locator('.hero [data-act=focusBlock]').count(), 0, 'no Start focus on a finished block');
+  await a.page.click(b);
+  eq([(await a.page.textContent(b)).trim(), await ticked()], ['Mark done', false]);
+  assert(/Start focus/.test(await hero(a)), 'Start focus is back');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('done on Today: a block with a chapter asks to log once, and undo does not ask again', async () => {
+  const data = fixture();
+  data.sched.days = { '2026-12-07': { assign: { b2: { key: 'chem:3:lec', subj: 'chem', label: 'Chem lectures' } } } };
+  const a = await boot({ data, now: NOW });
+  const b = '.hero [data-act=tickNow]', form = '#modal.on form[data-form=logSave]';
+  await a.page.click(b);
+  eq(await a.page.locator(form).count(), 1, 'asks to log');
+  await a.page.click('#mbox [data-act=modalClose]');
+  eq((await a.page.textContent(b)).trim(), 'Done');
+  await a.page.click(b); await a.page.waitForTimeout(80);
+  eq([(await a.page.textContent(b)).trim(), await a.page.locator(form).count()], ['Mark done', 0]);
+  eq(a.errors, [], 'errors'); await a.close();
+});
