@@ -169,3 +169,32 @@ test('merge: with the shared version known, one-sided changes and deletions are 
   eq(await m({ assign: { b: { label: 'mine', subj: 's' } } }, { assign: { b: { key: 'k', label: 'theirs', subj: 't' } } }, null), { assign: { b: { label: 'mine', subj: 's' } } }, 'a slot is never half and half');
   await a.close();
 });
+
+test('sync: each device keeps its own text size, while other appearance choices still sync', async () => {
+  const zoom = d => d.ev(`[textSize(),document.body.style.zoom]`);
+  const pick = (d, f, v) => d.page.click(`[data-act=uiSet][data-f=${f}][data-v=${v}]`);
+  // Both devices come from v2, where the size was shared: each starts with the size it was showing.
+  const old = fixture(); old.settings.ui = { size: 'l', look: 2 };
+  const c = cloud(); const A = await device(c, 'A', old); await settle(A);
+  const B = await device(c, 'B', old); await settle(B);
+  eq([await zoom(A), await zoom(B)], [['l', '1.1'], ['l', '1.1']], 'nothing changes on updating');
+  for (const d of [A, B]) await d.ev(`location.hash='#appearance'`);
+  await pick(B, 'size', 'm'); await settle(B, A);
+  eq([await zoom(A), await zoom(B)], [['l', '1.1'], ['m', '1']], 'B is normal, A stays large');
+  eq(await B.page.getAttribute('[data-f=size][data-v=m]', 'aria-pressed'), 'true', 'the picked size is marked');
+  await pick(A, 'mode', 'dark'); await settle(A, B);
+  eq(await B.ev(`ui().mode`), 'dark', 'light or dark still syncs');
+  // A device still on v2 saves a size to the shared settings: it changes nothing here.
+  await A.ev(`S.settings.ui.size='xl';save('settings')`); await settle(A, B);
+  for (const d of [A, B]) { await d.page.reload(); await d.page.waitForFunction(() => window.__orbitEval); await settle(d); }
+  eq([await zoom(A), await zoom(B)], [['l', '1.1'], ['m', '1']], 'kept after reopening');
+  // A new device starts at Normal, whatever the others use.
+  const N = await device(c, 'N', {}); await settle(N);
+  eq(await zoom(N), ['m', '1'], 'new device');
+  // Resetting the look on one device leaves the other's text size alone.
+  await A.ev(`ACT.uiReset()`); await pick(B, 'size', 's'); await settle(A, B);
+  eq([await zoom(A), await zoom(B), await B.ev(`ui().mode`)], [['m', '1'], ['s', '0.9'], 'system'], 'reset');
+  eq([await A.ev(`conflictSecs()`), await B.ev(`conflictSecs()`)], [[], []], 'no conflicts');
+  eq([A.errors, B.errors, N.errors], [[], [], []], 'errors');
+  for (const d of [A, B, N]) await d.close();
+});

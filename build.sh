@@ -11,6 +11,7 @@ FILES="
   logic/helpers.js
   app/standalone.js
   data/store.js
+  data/text-size.js
   data/sync.js
   data/push-source.js
   data/widget-source.js

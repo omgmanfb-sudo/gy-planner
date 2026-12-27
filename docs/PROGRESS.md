@@ -137,3 +137,8 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - **Updating**: `settings.ui.look` marks the move. Only the old default colour and font change, once; anything you chose stays.
 - Fixed on the way: the 16-week grid in Weekly review wrapped wrongly because two rules shared the name `.heat`.
 - 6 new tests (80 in all) in `tests/design.test.js`. Checked in Chromium at iPhone, iPad, Mac and small window sizes in light and dark. Not yet checked in Safari on a real iPhone, iPad or Mac.
+
+## v2.1 (27 Dec 2026): text size is set per device
+- Appearance › Text › Size is now saved on each device (`gyplanner:textsize`) and no longer syncs, so a computer can use Large while an iPhone uses Normal. Everything else in Appearance still syncs. Code in `src/data/text-size.js`.
+- **Updating**: each device keeps the size it was showing. The old synced value (`settings.ui.size`) is only read that once, and is left in place. New devices start at Normal. Reset appearance puts the text size back to Normal on that device only. Backups do not carry the text size.
+- 1 new test in `tests/sync.test.js` (81 in all).
