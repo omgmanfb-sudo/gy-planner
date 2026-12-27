@@ -63,8 +63,8 @@ function row(to, x) {
   const r = to.addStack();
   r.centerAlignContent();
   const t = r.addStack();
-  t.size = new Size(66, 0); // wide enough for 10:35am
-  text(t, x.time, Font.mediumSystemFont(12), mute());
+  t.size = new Size(106, 0); // wide enough for 10:35am–12:35pm
+  text(t, x.span, Font.mediumSystemFont(12), mute()).minimumScaleFactor = 0.8;
   t.addSpacer();
   bar(r, barColor(x.color), 15);
   r.addSpacer(8);
@@ -95,7 +95,7 @@ const SIZES = {
     w.addSpacer();
     const x = a.next[0];
     if (!x) return;
-    text(w, oldText(st) || 'Next, ' + x.time, Font.mediumSystemFont(11), mute());
+    text(w, oldText(st) || 'Next, ' + x.span, Font.mediumSystemFont(11), mute());
     w.addSpacer(2);
     text(w, x.title, Font.semiboldSystemFont(13), ink());
   },

@@ -41,9 +41,9 @@ test('widget: signs in once, never stores the password, then shows now and next'
   assert(r.presented && r.done, 'shows the day after signing in');
   assert(!/right|wrong/.test(JSON.stringify([r.keychain, r.files])), 'password not stored');
   r = await a.go({ size: 'small' });
-  eq(r.texts, ['Now, until 10:30am', 'Chemistry Ch 2 Bonding — tutorial worksheet', 'Next, 10:30am', 'Break'], 'small');
+  eq(r.texts, ['Now, until 10:30am', 'Chemistry Ch 2 Bonding — tutorial worksheet', 'Next, 10:30–11am', 'Break'], 'small');
   r = await a.go({ size: 'medium' });
-  eq(r.texts, ['Now, until 10:30am', '0m of 7h 30m studied', 'Chemistry Ch 2 Bonding — tutorial worksheet', '10:30am', 'Break', '11am', 'Physics Ch 2 Forces — lectures', '1pm', 'Lunch'], 'medium');
+  eq(r.texts, ['Now, until 10:30am', '0m of 7h 30m studied', 'Chemistry Ch 2 Bonding — tutorial worksheet', '10:30–11am', 'Break', '11am–1pm', 'Physics Ch 2 Forces — lectures', '1–2pm', 'Lunch'], 'medium');
   r = await a.go({ size: 'large' });
   assert(r.texts.includes('Today: Library books due') && r.texts.includes('Dentist'), 'large has events: ' + r.texts);
   for (const size of ['accessoryRectangular', 'accessoryInline', 'accessoryCircular']) {
@@ -80,7 +80,7 @@ test('widget: right after midnight, during sleep and when the day turns over', a
   a = await open('2026-12-08T05:00:00');
   await a.signIn();
   r = await a.go({ size: 'small' });
-  eq(r.texts, ['Now, until 7:30am', 'Sleep', 'Next, 8am', 'Breakfast'], 'sleep block from the evening before');
+  eq(r.texts, ['Now, until 7:30am', 'Sleep', 'Next, 8–8:30am', 'Breakfast'], 'sleep block from the evening before');
   await a.close();
   a = await open('2026-12-08T07:45:00');
   await a.signIn();
@@ -145,7 +145,7 @@ const columns = (a, o) => a.page.evaluate(async o => {
         let ly = y;
         for (const b of lane.kids) {
           if (b.type === 'spacer') { ly += b.len || 0; continue; }
-          out.push([b.kids.flatMap(k => k.kids).find(k => k.type === 'text')?.text || '', ly, b.size.height, b.size.width]);
+          out.push([b.kids.flatMap(k => [k, ...k.kids]).find(k => k.type === 'text')?.text || '', ly, b.size.height, b.size.width]);
           ly += b.size.height;
         }
       }
@@ -212,9 +212,52 @@ test('widget: timeline fits every size, splits blocks between columns and puts o
   const [l, r] = await columns(a, { size: 'extraLargePortrait', screen: 932 });
   const get = (c, t) => c.boxes.find(b => b[0] === t);
   near(get(l, 'Study C')[3], get(l, 'Call')[3], 'overlap: same width');
-  near(get(l, 'Study C')[3] * 2 + 30, l.size.width, 'overlap: half each');
+  near(get(l, 'Study C')[3] * 2 + 38, l.size.width, 'overlap: half each');
   assert(get(l, 'Errand') && get(r, 'Errand'), 'a block across 5pm shows in both columns');
   near(get(l, 'Errand')[2] + get(r, 'Errand')[2], (l.size.height - 12) / 9, 'and its two parts add up to an hour');
+  await a.close();
+});
+
+test('widget: time labels have room, and a 10-minute break does not squeeze the block after it', async () => {
+  const d = plan();
+  const mk = (id, start, end, title) => ({ id, start, end, title, kind: 'study' });
+  d.sched.days['2026-12-07'] = { assign: {}, ticks: {}, blocks: [mk('x1', '08:00', '10:00', 'One'), mk('x2', '10:00', '10:10', 'Break'), mk('x3', '10:10', '12:40', 'Two'), mk('x4', '12:40', '23:50', 'Three')] };
+  const a = await open('2026-12-07T12:48:00', d);
+  await a.signIn();
+  // Widths a little above Apple's system font at size 10 bold
+  const wide = s => [...s].reduce((n, ch) => n + (ch === ':' ? 3.2 : ch === 'm' ? 9.2 : 6.6), 0);
+  for (const size of ['large', 'extraLargePortrait']) {
+    const cols = await columns(a, { size, screen: 932 });
+    const labels = cols.flatMap(c => c.ops.filter(o => o.op === 'text'));
+    assert(labels.some(o => o.text === '12:48'), 'time on the line');
+    for (const o of labels) assert(o.x >= 0 && wide(o.text) <= o.width, `${o.text} fits in ${o.width}`);
+  }
+  const [l] = await columns(a, { size: 'extraLargePortrait', screen: 932 });
+  const by = Object.fromEntries(l.boxes.map(b => [b[0], b]));
+  assert(by.Break && by.Two, 'both shown: ' + Object.keys(by));
+  near(by.Two[3], l.size.width - 38, 'full width after a short break');
+  near(by.Break[2], by.Two[2] / 15, 'the break is still drawn to scale');
+  const { texts } = await a.go({ size: 'extraLargePortrait', screen: 932 });
+  for (const s of ['8–10am', '10–10:10', '10:10am–12:40pm', '12:40–11:50pm']) assert(texts.includes(s), `${s} is shown: ${texts}`);
+  await a.close();
+});
+
+test('widget: the update button turns and goes green on each tap', async () => {
+  const a = await open('2026-12-07T09:00:00');
+  await a.signIn();
+  const draw = tapped => a.page.evaluate(async tapped => {
+    const { widget, requests } = await window.runWidget(window.__orbitEval('widgetCode()'), { ...window.phone, cloud: window.answer, size: 'extraLargePortrait', screen: 932, tapped });
+    const side = widget.kids[0].kids.find(k => k.action);
+    const img = side.kids.find(k => k.type === 'image');
+    return JSON.parse(JSON.stringify({ id: side.action[1].id, size: img.imageSize, ops: img.image.ops, asked: requests.length }));
+  }, tapped);
+  const seen = [await draw(null)];
+  for (let i = 0; i < 4; i++) seen.push(await draw(seen[i].id));
+  const looks = seen.map(s => JSON.stringify(s.ops));
+  for (let i = 1; i < looks.length; i++) assert(looks[i] !== looks[i - 1], `tap ${i} looks different`);
+  assert(seen.slice(1).every(s => s.ops[0].color.hex === '#30a852' && s.asked), 'green after a tap, with the latest plan');
+  eq((await draw(null)).ops, seen[0].ops, 'back to normal at the next automatic update');
+  for (const o of seen.flatMap(s => s.ops)) for (const p of o.points || []) assert(p.x > 0 && p.y > 0 && p.x < 22 && p.y < 22, 'arrow stays inside the button');
   await a.close();
 });
 

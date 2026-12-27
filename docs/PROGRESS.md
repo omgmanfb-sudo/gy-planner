@@ -150,3 +150,11 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - When time runs out on Today, it tells you and waits for Stop & log. It does not save anything by itself, so two devices left open on Today cannot make a sync conflict or log a sitting twice.
 - Timers started from a block carry two new optional fields, `day` and `block`. Older versions ignore them.
 - 7 new tests in `tests/focus.test.js` (88 in all).
+
+## v2.3 (27 Dec 2026): the iPhone widget shows start and end times, and a clearer update button
+- Each block in the large and extra large widget shows its start and end, such as 9:25–11:20am. Small and medium do too. A block under about 25 minutes has them on the right of its title. A short block beside an overlapping one has room for its title only. Lock Screen sizes still show the start only.
+- gy's screenshot of a real iPhone showed the time on the red line and labels like 10am cut off. The label column is wider.
+- A 10-minute break was stretched to 15 minutes, so it overlapped the next block and squeezed it to half width. Short blocks now keep their real length.
+- `fR` in `src/logic/helpers.js` writes a start and end.
+- The update button is a 22-point circle (it was a 12-point letter). Each tap turns the arrow a quarter and makes it green until the next automatic update. iOS fades between the two pictures; Scriptable offers no other animation, and nothing can move while the update is loading. After a tap the widget waits 4 seconds for the plan, not 10, then uses the saved copy. Code in `src/widget/update-button.js`.
+- 2 new tests (90 in all).

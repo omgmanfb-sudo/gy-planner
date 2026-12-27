@@ -48,6 +48,12 @@ const fT = t => {
   const ap = h >= 12 ? 'pm' : 'am';
   return (h % 12 || 12) + (m ? ':' + pad(m) : '') + ap;
 };
+// Start and end as short as they can be: 9:25–11:20am, or 11:30am–12:30pm.
+const fR = (a, b) => {
+  const x = fT(a),
+    y = fT(b);
+  return !y ? x : (x.slice(-2) === y.slice(-2) ? x.slice(0, -2) : x) + '–' + y;
+};
 const fM = m => {
   m = Math.round(m || 0);
   const h = Math.floor(m / 60),

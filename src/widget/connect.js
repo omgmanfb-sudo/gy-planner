@@ -35,7 +35,7 @@ function forget() {
 // One request to Supabase. Throws only when there is no answer at all (offline).
 async function ask(path, body, token) {
   const r = new Request(CONF.url + path);
-  r.timeoutInterval = 10;
+  r.timeoutInterval = args.widgetAction ? 4 : 10; // after a tap, don't keep you waiting: show the saved copy instead
   r.headers = { apikey: CONF.key, 'Content-Type': 'application/json' };
   if (token) r.headers = { ...r.headers, Authorization: 'Bearer ' + token };
   if (body) {

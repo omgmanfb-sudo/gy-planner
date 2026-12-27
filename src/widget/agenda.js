@@ -20,6 +20,7 @@ function dayItems(d) {
         end: atTime(d, s + dur(b.start, b.end)),
         time: fT(b.start),
         until: fT(b.end),
+        span: fR(b.start, b.end), // 9:25–11:20am
         title: as?.label || b.title,
         color: as?.subj ? scol(as.subj) : (KIND[b.kind] || KIND.other)[1],
         done: !!(r.ticks || {})[b.id],
