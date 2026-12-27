@@ -20,7 +20,7 @@ These need your Supabase project, Google account and iPhone, so they have **not*
 **Push alerts**
 1. Optional but recommended after v29: Settings › Alerts › Setup steps › *Copy function code*, paste into the `orbit-push` function in Supabase and Deploy (v29 stops two overlapping runs from sending the same alert twice). Keep *Verify JWT* off.
 2. On iPhone, open Orbit from the Home Screen icon › Settings › Alerts › *Turn on for this device* › *Send test*. Expected: a toast "Test sent to 1 of 1 device" and a lock-screen notification within a few seconds.
-3. Close Orbit and lock the phone; the next block's alert should arrive 10 minutes before it starts.
+3. Close Orbit and lock the phone; the next block's alerts should arrive at the times picked in Settings › Alerts (10 minutes before and at the start, unless changed).
 4. If not: Supabase › Edge Functions › orbit-push › Logs (expect a 200 response every minute), and in SQL Editor `select status, return_message from cron.job_run_details order by start_time desc limit 5;` (expect `succeeded`) and `select count(*) from alerts where sent = false;` (expect more than 0 after opening Orbit). An HTTP 500 mentioning `push_keys`/`permission` means the service_role grant lines in step 1 SQL have not run.
 
 **Google Calendar and Tasks**

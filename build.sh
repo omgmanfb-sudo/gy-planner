@@ -62,6 +62,7 @@ FILES="
   components/patterns-card.js
   components/exam-card.js
   components/calendar-card.js
+  components/alert-times.js
   components/push-card.js
   components/google-card.js
   components/widget-card.js
