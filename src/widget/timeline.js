@@ -1,6 +1,6 @@
 // Draws your day like a calendar: two columns of hours, each block as tall as it is long, and a red line at the current time.
 
-const GUTTER = 30; // room for the hour labels
+const GUTTER = 38; // room for the hour labels and the time on the red line, e.g. 12:45
 const EDGE = 6; // half an hour label sticks out above the first line and below the last
 const RED = '#ff453a';
 const GREY = '#85868c'; // readable on both light and dark
@@ -24,7 +24,7 @@ function hoursShown(day, most) {
 // The part of each block that falls in one column. Blocks that overlap are put side by side.
 function columnGroups(day, from, to) {
   const xs = day
-    .map(x => ({ x, a: Math.max(from, x.from), b: Math.min(to, Math.max(x.to, x.from + 15)) }))
+    .map(x => ({ x, a: Math.max(from, x.from), b: Math.min(to, x.to > x.from ? x.to : x.from + 15) })) // an event with no end gets 15 minutes
     .filter(p => p.b > p.a)
     .sort((p, q) => p.a - q.a);
   const groups = [];
@@ -51,7 +51,7 @@ function columnPicture(groups, from, each, width, perHour) {
   const label = (s, m, color, font) => {
     c.setFont(font);
     c.setTextColor(color);
-    c.drawTextInRect(s, new Rect(0, y(m) - 6, GUTTER - 4, 13));
+    c.drawTextInRect(s, new Rect(0, y(m) - 6, GUTTER - 5, 13));
   };
   c.setTextAlignedRight();
   for (let i = 0; i <= each; i++) {
@@ -86,27 +86,40 @@ function columnPicture(groups, from, each, width, perHour) {
   }
   return c.getImage();
 }
-// The words of one block, in a box exactly as tall as the block. An empty addSpacer() takes at least 8 points on a real
-// iPhone, so it is only used where there is room; shorter blocks have their words centred instead.
+// The words of one block, in a box exactly as tall as the block: the title, then its start and end. An empty addSpacer()
+// takes at least 8 points on a real iPhone, so it is only used where there is room.
 function blockWords(to, p, w, h) {
   const box = to.addStack();
   box.size = new Size(w, h);
   if (h < 7) return; // under about 8 minutes: colour only
+  const color = p.x.done ? mute() : ink();
+  const title = (p.x.done ? '✓ ' : '') + p.x.title;
+  const bare = p.x.span.replace(/[ap]m/g, ''); // for tight places; the hours beside it say am or pm
+  const narrow = w < 100; // beside another block
   box.addSpacer(9);
+  if (h < 25) {
+    // short: one line, with the times on the right
+    const size = Math.min(12, Math.max(8, Math.floor(h * 0.75)));
+    box.centerAlignContent();
+    text(box, title, Font.semiboldSystemFont(size), color);
+    box.addSpacer();
+    if (narrow) return;
+    text(box, bare, Font.systemFont(Math.min(10, size)), mute()).minimumScaleFactor = 0.7;
+    box.addSpacer(4);
+    return;
+  }
   const b = box.addStack();
   b.size = new Size(w - 12, h);
   b.layoutVertically();
   const wide = b.addStack(); // keeps short words on the left
   wide.size = new Size(w - 12, 1);
-  const color = p.x.done ? mute() : ink();
-  const tiny = h < 16;
-  const font = tiny ? Math.max(8, Math.floor(h * 0.75)) : 12;
-  const roomy = h >= 40;
-  const lines = Math.max(1, Math.floor((h - (roomy ? 24 : 2)) / 15));
-  text(b, (p.x.done ? '✓ ' : '') + p.x.title, Font.semiboldSystemFont(font), color, lines);
-  if (!roomy) return;
-  text(b, p.x.time, Font.systemFont(11), mute());
-  b.addSpacer();
+  const split = narrow && h >= 53 && p.x.span.length > 8; // start and end on two lines
+  const lines = Math.max(1, Math.floor((h - (split ? 37 : 24)) / 15));
+  const small = h < 30 ? 1 : 0; // about half an hour in the large size
+  text(b, title, Font.semiboldSystemFont(12 - small), color, lines);
+  const time = split ? p.x.span.replace('–', '–\n') : narrow ? bare : p.x.span;
+  text(b, time, Font.systemFont(11 - small * 2), mute(), split ? 2 : 1).minimumScaleFactor = 0.7;
+  if (h >= 40) b.addSpacer();
 }
 function column(to, day, from, each, width, perHour) {
   const groups = columnGroups(day, from, from + each * 60);
@@ -147,7 +160,7 @@ function liveClock(to) {
   const n = new Date();
   const from = new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours() ? 0 : -12);
   const box = to.addStack();
-  box.size = new Size(66, 0);
+  box.size = new Size(60, 0);
   const t = box.addDate(from);
   t.applyTimerStyle();
   t.font = Font.semiboldSystemFont(13);
@@ -157,7 +170,7 @@ function liveClock(to) {
 // The whole widget: date, clock, study time, then the two columns.
 function dayTimeline(w, a, st, taller, most) {
   const [width, large] = largeSize();
-  let room = large * taller - 24 - 26;
+  let room = large * taller - 24 - 29;
   const h = w.addStack();
   h.centerAlignContent();
   text(h, fD(today(), { weekday: 'short', day: 'numeric', month: 'short' }), Font.boldSystemFont(16), ink());
@@ -165,8 +178,9 @@ function dayTimeline(w, a, st, taller, most) {
   liveClock(h);
   h.addSpacer();
   const side = h.addStack();
-  text(side, (oldText(st) || studyText(a)) + '  ↻', Font.systemFont(12), mute());
-  if (side.setAction) side.setAction('Update', { id: 'update' }); // newer Scriptable: a tap here redraws the widget
+  side.centerAlignContent();
+  text(side, oldText(st) || studyText(a), Font.systemFont(12), mute()).minimumScaleFactor = 0.8;
+  updateButton(side, 22); // the words beside it can be tapped too
   if (a.allDay.length) {
     w.addSpacer(2);
     text(w, 'Today: ' + a.allDay.join(', '), Font.mediumSystemFont(12), mute());

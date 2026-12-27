@@ -128,6 +128,7 @@ WIDGET_FILES="
   widget/connect.js
   widget/agenda.js
   widget/timeline.js
+  widget/update-button.js
   widget/draw.js
   widget/start.js
 "
