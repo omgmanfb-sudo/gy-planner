@@ -111,3 +111,40 @@ test('done on Today: a block with a chapter asks to log once, and undo does not 
   eq([(await a.page.textContent(b)).trim(), await a.page.locator(form).count()], ['Mark done', 0]);
   eq(a.errors, [], 'errors'); await a.close();
 });
+
+const chemBlocks = () => {
+  const d = fixture();
+  d.sched.days = { '2026-12-07': { assign: { b2: { key: 'chem:3:lec', subj: 'chem', label: 'Chem lectures' }, b4: { key: 'chem:3:lec', subj: 'chem', label: 'Chem lectures (continue)' } }, ticks: {} } };
+  return d;
+};
+const LOG = '#modal.on form[data-form=logSave]';
+
+test('done on Today: a block whose timer you logged is not asked about or counted again', async () => {
+  const a = await boot({ data: chemBlocks(), now: NOW });
+  await a.page.click('.hero [data-act=focusBlock]'); await a.page.clock.runFor(30 * 60000);
+  await a.page.click('[data-act=tStop]'); await a.page.click('#mbox button.pri');
+  await go(a, 'today'); await a.page.click('.hero [data-act=tickNow]'); await a.page.waitForTimeout(80);
+  eq([await a.page.locator(LOG).count(), await a.ev(`S.study.sessions.length`), await a.ev(`actualStudy(today())`)], [0, 1, 30]);
+  eq(await a.ev(`isTicked(today(),'b2')`), true);
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('done on Today: the end of the block before, or a sitting on another day, still asks', async () => {
+  const d = chemBlocks();
+  d.study.sessions = [{ id: 's1', date: '2026-12-07', subj: 'chem', ch: 3, kind: 'lec', start: '09:00', end: '11:05' }, { id: 's2', date: '2026-12-06', subj: 'chem', ch: 3, kind: 'lec', start: '11:00', end: '13:00' }];
+  const a = await boot({ data: d, now: '2026-12-07T12:30:00' });
+  await a.page.click('.hero [data-act=tickNow]');
+  eq(await a.page.locator(LOG).count(), 1);
+  await a.close();
+});
+
+test('done on Today: ticking a block while its timer runs leaves the logging to the timer', async () => {
+  const a = await boot({ data: chemBlocks(), now: NOW });
+  await a.page.click('.hero [data-act=focusBlock]'); await a.page.clock.runFor(20 * 60000); await go(a, 'today');
+  await a.page.locator('.blk.now input[type=checkbox]').check(); await a.page.waitForTimeout(80);
+  eq(await a.page.locator(LOG).count(), 0, 'no form for the whole block');
+  assert(/timer is still running/.test(await a.page.textContent('#toast')), 'says how to save the time');
+  await a.page.click('.hero [data-act=tStop]');
+  eq(await a.page.inputValue('#mbox [name=active]'), '20');
+  eq(a.errors, [], 'errors'); await a.close();
+});

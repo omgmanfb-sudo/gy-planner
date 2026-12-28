@@ -47,7 +47,7 @@ function schoolDates() {
      .join('') || '<div class="small mute">None added.</div>'
  }</div>
  <form class="fg" data-form="brkAdd" style="margin-top:8px"><input name="title" placeholder="e.g. June holidays"><input type="date" name="from" required><input type="date" name="to" required><button class="btn sm">Add</button></form>
- <p class="small mute">Term starts ${fD(S.settings.termStart)} (change it in Settings).</p></div>
+ <p class="small mute">${S.settings.termStart ? `Term starts ${fD(S.settings.termStart)} (change it in Settings).` : 'No term start date yet. Set it in Settings.'}</p></div>
  <div class="card"><h2>One-off changes</h2><p class="small mute" style="margin-top:0">Cancelled lessons, extra lessons, or a day with no school (public holiday, school event).</p>
  <div class="list">${
    ch

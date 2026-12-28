@@ -83,12 +83,12 @@ VIEWS.today = () => {
       : '') +
     `<div class="grid g2"><div class="grid" style="align-content:start">${hero}
  <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Timetable</h2><span class="sp"></span><span class="small mute num">${done} of ${bl.length} done · ${fM(as2)} of ${fM(ps)} studied</span></div>
- ${unassigned ? `<div class="row" style="margin-bottom:8px"><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill empty study blocks from leftovers</button></div>` : ''}
+ ${unassigned && d >= today() ? `<div class="row" style="margin-bottom:8px"><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill empty study blocks from leftovers</button></div>` : ''}
  <div class="tt">${ev
    .filter(e => !e.start)
    .map(evRow)
    .join('')}${dayRows(d, bl)}${ev
-   .filter(e => e.start)
+   .filter(e => e.start && !bl.some(b => b.ev === e.id)) // one that takes over a slot is already a row above
    .map(evRow)
    .join('')}</div>
  <div class="row" style="margin-top:10px"><button class="btn sm hi" data-act="pushAsk" data-d="${d}">${ico('late')} Running late? Push back</button><a class="btn sm ghost" href="#schedule" data-act="tEdit" data-d="${d}">Edit timetable</a><button class="btn sm ghost" data-act="checkin">Evening check-in</button></div></div></div>
@@ -158,7 +158,13 @@ function evNote(b, adj) {
   if (!m) return '';
   return `<div class="small warnc">Because of ${esc(m.moved)}: ${parts.map(x => fT(x.start) + '–' + fT(x.end)).join(' and ')}</div>`;
 }
+// Tasks added to a day that is over would only count as missed.
+const dayIsOver = d => {
+  if (d < today()) toast('That day is over, so there is nothing left to plan');
+  return d < today();
+};
 ACT.planDay = ds => {
+  if (dayIsOver(ds.d)) return;
   const n = planDay(ds.d);
   save('sched');
   toast(

@@ -16,7 +16,10 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]');
   if (!f) return;
   e.preventDefault();
-  const o = Object.fromEntries(new FormData(f).entries());
+  const all = new FormData(f);
+  const o = Object.fromEntries(all.entries());
+  // Boxes that share a name (the timetable's days) arrive as a list, so every ticked one is kept.
+  for (const k in o) if (all.getAll(k).length > 1) o[k] = all.getAll(k);
   o._btn = e.submitter?.value || '';
   const fn = FORM[f.dataset.form];
   if (fn) fn(o, f);

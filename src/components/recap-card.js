@@ -25,6 +25,16 @@ function recapCard() {
      : ''
  }</div>`;
 }
+// A chapter's first recap date is set with the change that finishes it.
+{
+  const _sv = save;
+  save = (sec, norender) => {
+    try {
+      if (sec === 'study' && !importing) startRecaps();
+    } catch (e) {} // a damaged chapter must never stop your changes from being saved
+    return _sv(sec, norender);
+  };
+}
 ACT.recapDone = ds => {
   const R = S.study.recap || (S.study.recap = {});
   (R[ds.k] = R[ds.k] || { first: today(), done: [] }).done.push(today());

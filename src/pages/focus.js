@@ -93,8 +93,6 @@ const timerSegs = T => {
   return g.filter(z => z[1] - z[0] >= 1000);
 };
 function fromTimer(T) {
-  const [s, n, k] = (T.key || '::').split(':');
-  const c = chap(s, n);
   const mins = Math.max(1, Math.round((T.phase === 'focus' ? elapsed(T) : 0) / 60));
   const end = clockNow();
   const st =
@@ -105,15 +103,7 @@ function fromTimer(T) {
     })();
   const segs = T.phase === 'focus' ? timerSegs(T) : [];
   // No item picked means Free study: no subject, no chapter.
-  const r = {
-    subj: s || '',
-    ch: n ? +n : null,
-    kind: k || 'free',
-    start: st,
-    end,
-    from: c && k && c[k]?.d ? c[k].d + 1 : '',
-    to: '',
-  };
+  const r = { ...sitFor(T.key), start: st, end, to: '' };
   if (segs.length) {
     r.segs = segs;
     r.active = mins;

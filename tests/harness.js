@@ -42,10 +42,11 @@ async function run(filter) {
   process.exitCode = fail ? 1 : 0;
 }
 // Serve the repo root over http on a random port (for service worker tests).
-function serve(dir) {
+// answer(request, response): optional, returns true when it has dealt with a request itself (an error page, or no answer at all).
+function serve(dir, answer) {
   const http = require('http'); const root = dir || path.resolve(__dirname, '..');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
-  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f.endsWith('/')) f += 'index.html'; const p = path.join(root, f); if (!p.startsWith(root) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
+  const srv = http.createServer((q, r) => { if (answer && answer(q, r)) return; let f = decodeURIComponent(q.url.split('?')[0]); if (f.endsWith('/')) f += 'index.html'; const p = path.join(root, f); if (!p.startsWith(root) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}/`, close: () => srv.close() })));
 }
 module.exports = { test, boot, assert, eq, run, serve, fixture: require('./fixture') };

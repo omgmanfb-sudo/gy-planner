@@ -96,11 +96,7 @@ ACT.schedule1 = ds => {
   }
   toast('No free study block in the next 3 weeks');
 };
-ACT.logFor = ds => {
-  const [s, n, k] = ds.key.split(':');
-  const c = chap(s, n);
-  openLog({ subj: s, ch: n, kind: k, from: c && c[k] && c[k].d ? c[k].d + 1 : '' });
-};
+ACT.logFor = ds => openLog(sitFor(ds.key));
 ACT.dismiss = ds => {
   const a = S.sched.days[ds.d]?.assign?.[ds.b];
   if (a) {

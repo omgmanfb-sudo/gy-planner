@@ -39,7 +39,7 @@ ACT.ttCopyDay = ds => {
 function schoolTT() {
   const T = termCfg();
   const days = [1, 2, 3, 4, 5, 6, 0];
-  return `<div class="grid g2"><div class="card"><h2>Weekly timetable</h2><p class="small mute" style="margin-top:0">Applies on term days (from ${fD(S.settings.termStart)}, except term breaks). Each item takes over its time in your day plan, so study is only planned around it.</p>
+  return `<div class="grid g2"><div class="card"><h2>Weekly timetable</h2><p class="small mute" style="margin-top:0">Applies on term days (${S.settings.termStart ? `from ${fD(S.settings.termStart)}, except term breaks` : 'once you set “Term starts” in Settings'}). Each item takes over its time in your day plan, so study is only planned around it.</p>
  ${
    days
      .map(d => {

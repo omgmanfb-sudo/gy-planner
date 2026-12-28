@@ -51,10 +51,10 @@ async function startSync() {
       );
   }, 10000);
   db.collection('gy').onSnapshot(
-    snap => {
+    got => {
       let changed = false;
       const seen = new Set();
-      for (const d of snap.docs) {
+      for (const d of got.docs) {
         if (!SECS.includes(d.id)) continue;
         seen.add(d.id);
         if (d.metadata.hasPendingWrites) continue;
@@ -63,7 +63,7 @@ async function startSync() {
           sec = d.id,
           base = baseOf(sec),
           lu = S[sec]._u || 0,
-          live = !snap.metadata.fromCache;
+          live = !got.metadata.fromCache;
         const apply = () => {
           try {
             S[sec] = migrate(sec, JSON.parse(v.json));
@@ -88,11 +88,16 @@ async function startSync() {
         } else if (u === base) {
           if (!baseCopyOf(sec)) baseCopySet(sec, v.json, u);
           if (isDirty(sec) && live) push(sec);
-        } else if (!isDirty(sec))
+        } else if (!isDirty(sec)) {
+          try {
+            snap(sec); // what this replaces goes to Undo and history
+          } catch (e) {}
           apply(); // cloud moved on and this device has nothing unsent
-        else if (live) storeConflict(sec, v.json, u); // both changed: keep both, ask
+        } else if (live && wasOurs(sec, v.json, u)) {
+          if (isDirty(sec)) push(sec); // our own upload, whose answer got lost
+        } else if (live) storeConflict(sec, v.json, u); // both changed: keep both, ask
       }
-      if (!snap.metadata.fromCache) {
+      if (!got.metadata.fromCache) {
         if (!sync.confirmed) {
           sync.confirmed = true;
           clearTimeout(timer);

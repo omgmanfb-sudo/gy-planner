@@ -90,12 +90,15 @@ async function write(sec) {
   }
   try {
     const json = JSON.stringify(S[sec]);
+    sentAdd(sec, json, u);
     await sync.db.doc('gy/' + sec).set({ json, u, base });
-    smSet(sec, { base: u, at: Date.now() });
-    baseCopySet(sec, json, u);
+    sentArrived(sec, json, u);
     setSync('ok');
   } catch (e) {
-    if (e && e.code === 'conflict') {
+    if (e && e.code === 'conflict' && e.server && wasOurs(sec, e.server.json, e.server.u)) {
+      setSync('ok');
+      if (isDirty(sec)) push(sec);
+    } else if (e && e.code === 'conflict') {
       if (e.server) storeConflict(sec, e.server.json, e.server.u);
       setSync('err', 'Changes on two devices: review needed');
     } else if (e && e.code === 'invalid_argument') {

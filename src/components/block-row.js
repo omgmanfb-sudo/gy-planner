@@ -28,7 +28,7 @@ function dayRows(d, bl) {
   const t = peekDay(d).ticks || {};
   let n = 0;
   if (d === today()) while (bl[n] && t[bl[n].id] && tmin(bl[n].start) + dur(bl[n].start, bl[n].end) <= nowMin()) n++;
-  const rows = L => L.map(b => blockRow(d, b, { plan: 1 })).join('');
+  const rows = L => L.map(b => blockRow(d, b, { plan: d >= today() })).join('');
   if (n < 2) return rows(bl);
   return `<details class="earlier"${earlierOpen ? ' open' : ''}><summary>${ico('right')}${n} done earlier</summary>${rows(bl.slice(0, n))}</details>${rows(bl.slice(n))}`;
 }
@@ -39,6 +39,19 @@ document.addEventListener(
   },
   true,
 );
+// Minutes of a sitting that fall inside a block.
+const minsInside = (x, b) =>
+  Math.min(tmin(x.start) + dur(x.start, x.end), tmin(b.start) + dur(b.start, b.end)) -
+  Math.max(tmin(x.start), tmin(b.start));
+// Is a block's time logged already? Yes when a sitting fills half the block or more, or when a sitting for the same task
+// was mostly inside it. The last few minutes of the block before, running over, don't count.
+const fillsBlock = (x, b) => minsInside(x, b) * 2 >= dur(b.start, b.end);
+const mostlyInside = (x, b) => minsInside(x, b) > 0 && minsInside(x, b) * 2 >= dur(x.start, x.end);
+const blockLogged = (d, b, s) =>
+  S.study.sessions.some(x => x.date === d && (fillsBlock(x, b) || (x.subj === s && mostlyInside(x, b))));
+const homeworkLogged = (d, b, id) =>
+  S.study.sessions.some(x => x.date === d && x.hw === id && (fillsBlock(x, b) || mostlyInside(x, b)));
+const timerStillOn = () => toast('The timer is still running. Press Stop & log to save its time.', 6000);
 ACT.tick = (ds, el) => {
   const r = dayRec(ds.d);
   r.ticks = r.ticks || {};
@@ -46,22 +59,12 @@ ACT.tick = (ds, el) => {
   save('sched');
   const a = (r.assign || {})[ds.b];
   const b = dayBlocks(ds.d).find(x => x.id === ds.b);
-  if (el.checked && a && a.key && b) {
-    const [s, n, k] = a.key.split(':');
-    const c = chap(s, n);
-    openLog(
-      {
-        subj: s,
-        ch: n,
-        kind: k,
-        date: ds.d,
-        start: b.start,
-        end: b.end,
-        from: c && c[k] && c[k].d ? c[k].d + 1 : '',
-      },
-      true,
-    );
-  }
+  if (!el.checked || !a || !a.key || !b) return;
+  // Asks for the time only when nothing else has it, or it would be counted twice.
+  if (focusOn(ds.d, b)) return timerStillOn();
+  const p = sitFor(a.key);
+  if (!blockLogged(ds.d, b, p.subj))
+    openLog({ ...p, date: ds.d, start: b.start, end: b.end }, true);
 };
 ACT.focusBlock = ds => {
   const d = today();
@@ -94,7 +97,8 @@ ACT.focusBlock = ds => {
   location.hash = 'focus';
   render();
 };
-// Ticking a homework block records the time and asks whether it's finished.
+// Ticking a homework block records the time, unless its sitting already did, and asks whether it's finished.
+// The slot remembers the minutes it added (counted), so unticking takes back exactly those.
 {
   const _tick = ACT.tick;
   ACT.tick = (ds, el) => {
@@ -108,8 +112,16 @@ ACT.focusBlock = ds => {
     const b = dayBlocks(ds.d).find(x => x.id === ds.b);
     if (h && b) {
       const len = dur(b.start, b.end);
-      h.spent = Math.max(0, (+h.spent || 0) + (el.checked ? len : -len));
-      if (el.checked && h.status === 'todo') h.status = 'doing';
+      const timing = focusOn(ds.d, b);
+      if (el.checked) {
+        a.counted = timing || homeworkLogged(ds.d, b, h.id) ? 0 : len;
+        hwSpend(h, a.counted);
+        if (h.status === 'todo') h.status = 'doing';
+        if (timing) timerStillOn();
+      } else {
+        hwSpend(h, -(a.counted ?? len));
+        delete a.counted;
+      }
     }
     save('sched', 1);
     save('study');

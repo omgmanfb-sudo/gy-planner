@@ -29,7 +29,7 @@ VIEWS.schedule = () => {
       `${d !== today() ? `<button class="btn sm" data-act="goDate" data-d="${today()}">Today</button>` : ''}${stepper(`<button class="btn" data-act="shiftDate" data-n="-7" aria-label="Previous week" title="Previous week">${ico('left')}</button><input type="date" value="${d}" data-ch="pickDate"><button class="btn" data-act="shiftDate" data-n="7" aria-label="Next week" title="Next week">${ico('right')}</button>`)}`,
     ) +
     strip +
-    `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Blocks</h2><span class="sp"></span><button class="btn sm hi" data-act="planDay" data-d="${d}">Fill study blocks</button><button class="btn sm" data-act="replan" data-d="${d}">Re-plan all</button></div>
+    `<div class="grid g2"><div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Blocks</h2><span class="sp"></span>${d >= today() ? `<button class="btn sm hi" data-act="planDay" data-d="${d}">Fill study blocks</button><button class="btn sm" data-act="replan" data-d="${d}">Re-plan all</button>` : ''}</div>
  <div class="scroll"><table class="blocks"><thead><tr><th>Start</th><th>End</th><th>What</th><th>Type</th><th></th></tr></thead><tbody>${bl
    .map(
      b => `<tr>
@@ -89,7 +89,7 @@ function tplEditor() {
        )}</td><td><button class="btn sm ghost danger" data-act="tplDel" data-b="${b.id}" aria-label="Delete">✕</button></td></tr>`,
    )
    .join('')}</tbody></table></div>
- <div class="row" style="margin-top:10px"><button class="btn sm" data-act="tplAdd">+ Add block</button><span class="small mute">Term time switches on automatically from ${fD(S.settings.termStart)}. Put your school timetable in the weekday templates.</span></div></div>`;
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-act="tplAdd">+ Add block</button><span class="small mute">${S.settings.termStart ? `Term time switches on automatically from ${fD(S.settings.termStart)}.` : 'Term time switches on once you set “Term starts” in Settings.'} Put your school timetable in the weekday templates.</span></div></div>`;
 }
 CHG.evEffect = el => {
   const e = S.sched.events.find(x => x.id === el.dataset.id);
@@ -99,6 +99,7 @@ CHG.evEffect = el => {
   }
 };
 ACT.replan = ds => {
+  if (dayIsOver(ds.d)) return;
   const r = dayRec(ds.d);
   for (const id in r.assign || {}) if (!(r.ticks || {})[id]) delete r.assign[id];
   ACT.planDay(ds);

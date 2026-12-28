@@ -172,3 +172,14 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - If either page was the start page or a phone tab, a standard page takes its place (`GONE` in `src/logic/palettes.js`).
 - Timetable blocks of the kinds Trading and Journal are part of the schedule and still work.
 - 1 new test in `tests/core.test.js` (95 in all). Checked in jsdom, not a real browser: 87 pass, and the other 8 need a browser and fail the same way there for v2.4.
+
+## v2.7 (29 Dec 2026): fixes from the first full review
+All seven numbered findings of the v2.5 review, and its five small ones.
+- **Timetable:** ticking several days for one lesson saved only the last. Boxes that share a name now reach the form's action as a list (`src/app/events.js`).
+- **Study time counted twice:** Mark done no longer asks for the time when a sitting already covers the block, or while its timer runs (`src/components/block-row.js`). A few minutes running over from the block before don't count as covering it.
+- **Undo and history:** a copy kept on purpose is never written over. One is kept before restoring, and before deleting homework, a paper, a mistake or a sitting. What an update from another device replaces goes to history too. The list in Settings leaves out only the version you have now (it used to leave out the newest copy, whatever it was).
+- **Offline:** an error page is never shown over, or saved over, a saved copy, and Orbit opens the saved copy after 4 seconds without an answer (`src/sw.js`).
+- **False "changed on another device":** each upload is noted before it is sent (`sent` in the sync bookkeeping, on this device only). If the server holds one of those, it counts as uploaded. Limit: if another device then changes that version before this one reconnects, it is still flagged.
+- **Homework time:** the timer and the queue's Log button use the homework's own subject. Sittings have a new kind, `hw`, with the homework's id in `hw`, and its time follows them when they are edited or deleted. A ticked homework slot remembers the minutes it added in `counted`.
+- **Recap dates** are set by the change that finishes a chapter, not by opening Leftovers. One chapter finished on its own is due a week later; several at once are spread over two weeks, as before.
+- **Small:** an event that takes over a slot shows once on Today; papers are named by their type; a day that is over can't be filled or re-planned; with no term start date, days stay in the holiday plan; the sync library is fixed at supabase-js 2.121.0.

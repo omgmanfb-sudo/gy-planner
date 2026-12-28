@@ -118,6 +118,7 @@ function validateBackup(j) {
   }
   return '';
 }
+let importing = false; // while true, sections are saved exactly as they are in the file
 function importBackup(text, opt = {}) {
   let j;
   try {
@@ -132,12 +133,14 @@ function importBackup(text, opt = {}) {
   } catch (e) {}
   for (const k of SECS) if (S[k]) keepCopy(k, S[k], 'before import');
   let n = 0;
+  importing = true;
   for (const k of SECS)
     if (j.data[k]) {
       S[k] = migrate(k, JSON.parse(JSON.stringify(j.data[k])));
       save(k, 1);
       n++;
     }
+  importing = false;
   render();
   return { ok: true, sections: n };
 }

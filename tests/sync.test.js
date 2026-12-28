@@ -2,8 +2,10 @@
 const { test, boot, assert, eq, fixture } = require('./harness');
 
 function cloud() {
-  const rows = {}; const offline = {}; const alerts = { rows: [], uploads: 0 };
-  return { rows, offline, alerts, async handle(dev, q) {
+  const rows = {}; const offline = {}, lost = {}; const alerts = { rows: [], uploads: 0 };
+  return { rows, offline, lost, alerts, async handle(dev, q) {
+    // lost: the upload arrives, but the device never hears back
+    if (lost[dev]) { lost[dev] = false; if (q.op === 'update') { await this.handle(dev, q); offline[dev] = true; } }
     if (offline[dev]) return { data: null, error: { message: 'Failed to fetch' } };
     if (q.table === 'alerts') {
       if (q.op === 'delete') alerts.rows = alerts.rows.filter(r => !(q.gt && r.at > q.gt.at));
@@ -39,6 +41,8 @@ async function device(c, name, data) {
   return a;
 }
 const settle = async (...ds) => { for (let i = 0; i < 3; i++) for (const d of ds) { await d.page.evaluate(() => window.dispatchEvent(new Event('online'))); await d.page.clock.runFor(1500); await d.page.waitForTimeout(150); } };
+// Waits for something to become true, moving the device's clock on, so a busy computer can't fail a test.
+const until = async (d, ok) => { for (let i = 0; i < 40 && !(await ok()); i++) { await d.page.clock.runFor(500); await d.page.waitForTimeout(50); } };
 const todos = async d => (await d.ev(`S.misc.todos.map(t=>t.text)`)).sort();
 const cloudTodos = c => JSON.parse(c.rows['u1:misc'].json).todos.map(t => t.text).sort();
 const addTodo = (d, text) => d.ev(`S.misc.todos.push({id:'t'+uid(),text:${JSON.stringify(text)},due:'',subj:'',done:false});save('misc',1)`);
@@ -209,4 +213,39 @@ test('sync: each device keeps its own text size, while other appearance choices 
   eq([await A.ev(`conflictSecs()`), await B.ev(`conflictSecs()`)], [[], []], 'no conflicts');
   eq([A.errors, B.errors, N.errors], [[], [], []], 'errors');
   for (const d of [A, B, N]) await d.close();
+});
+
+test('sync: an upload whose answer was lost is not mistaken for a change from another device', async () => {
+  const c = cloud(); const A = await device(c, 'A', fixture()); await settle(A);
+  const B = await device(c, 'B', {}); await settle(B);
+  c.lost.A = true; await addTodo(A, 'Sent'); await until(A, () => c.offline.A);
+  eq([cloudTodos(c), await A.ev(`isDirty('misc')`)], [['Sent'], true], 'it arrived, but A does not know');
+  // more changes while still offline, then the app is closed and opened again
+  await addTodo(A, 'Later'); await settle(A); await addTodo(A, 'Even later'); await settle(A);
+  c.offline.A = false; await A.page.waitForTimeout(400); // lets the browser finish writing its storage
+  await A.page.reload(); await A.page.waitForFunction(() => typeof window.__orbitEval === 'function'); eq((await todos(A)).length, 3, 'all three are on A');
+  await until(A, () => cloudTodos(c).length === 3); await settle(A, B);
+  eq(await A.ev(`conflictSecs()`), [], 'no false warning');
+  eq([cloudTodos(c), await todos(B)], [['Even later', 'Later', 'Sent'], ['Even later', 'Later', 'Sent']], 'everything arrives everywhere');
+  eq(await A.ev(`[isDirty('misc'),smGet().misc.sent]`), [false, []], 'nothing left waiting');
+  // a real change from another device in the same situation is still caught
+  c.lost.A = true; await addTodo(A, 'A again'); await until(A, () => c.offline.A);
+  await settle(B); await addTodo(B, 'B on top'); await settle(B);
+  await addTodo(A, 'A unsent'); c.offline.A = false; await settle(A);
+  eq(await A.ev(`conflictSecs()`), ['misc'], 'a real conflict is still flagged');
+  await A.close(); await B.close();
+});
+
+test('history: homework that just arrived from another device can be deleted and brought back', async () => {
+  const c = cloud(); const A = await device(c, 'A', fixture()); await settle(A);
+  const B = await device(c, 'B', {}); await settle(B);
+  await B.ev(`CHG.chConf({dataset:{s:'chem',n:1},value:'3'})`); await settle(B, A);
+  await B.ev(`CHG.chConf({dataset:{s:'chem',n:1},value:'4'})`); await settle(B, A);
+  await A.ev(`FORM.hwAdd({kind:'hw',title:'From A',subj:'math',due:'2026-12-10',est:'30'})`); await settle(A, B);
+  await B.ev(`ACT.hwDel({id:S.study.hw[0].id})`);
+  eq(await B.ev(`S.study.hw.length`), 0);
+  const t = await B.ev(`histGet().study.filter(x=>x.j.includes('From A')).pop()?.t`); assert(t, 'a copy holds it');
+  await B.ev(`ACT.histDo({s:'study',t:'${t}'})`);
+  eq(await B.ev(`S.study.hw.map(h=>h.title)`), ['From A'], 'and restoring it works');
+  await A.close(); await B.close();
 });

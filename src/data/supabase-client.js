@@ -4,7 +4,8 @@
 const LS='gyplanner:supabase';
 const cfg=()=>{try{return JSON.parse(localStorage.getItem(LS))||null}catch(e){return null}};
 let client=null;
-function load(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the sync library (offline?)'));document.head.appendChild(s)})}
+// One exact version, so a release by someone else can't change how sync works. Update it on purpose, then test signing in.
+function load(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the sync library (offline?)'));document.head.appendChild(s)})}
 async function getClient(){const c=cfg();if(!c||!c.url||!c.key)return null;try{new URL(c.url)}catch(e){const u=window.PlannerSB.normUrl(c.url);if(!u){localStorage.removeItem(LS);return null}c.url=u;localStorage.setItem(LS,JSON.stringify(c))}if(!client){await load();client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'gyplanner-auth'}})}return client}
 const diag={};const note=(k,v)=>{diag[k]=v;diag[k+'At']=new Date().toLocaleTimeString();try{window.dispatchEvent(new Event('plannersync'))}catch(e){}};
 window.PlannerSB={

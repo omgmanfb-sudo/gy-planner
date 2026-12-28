@@ -24,6 +24,7 @@ ACT.errRes = ds => {
   save('study');
 };
 ACT.errDel = ds => {
+  keepCopy('study', S.study, 'before deleting a mistake');
   S.study.errors = S.study.errors.filter(x => x.id !== ds.id);
   save('study');
 };

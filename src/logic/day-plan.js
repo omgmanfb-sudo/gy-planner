@@ -4,7 +4,7 @@
 function modeFor(d) {
   const st = S.settings;
   if (st.mode && st.mode !== 'auto') return st.mode;
-  return d < st.termStart ? 'holiday' : 'term';
+  return !st.termStart || d < st.termStart ? 'holiday' : 'term'; // no term date set: still the holiday
 }
 function tplBlocks(d) {
   const t = S.sched.templates[modeFor(d)] || S.sched.templates.holiday;
@@ -110,7 +110,7 @@ function dayEvents(d) {
           date: d,
           start: '',
           end: '',
-          title: 'Promo paper: ' + sname(p.subj) + ' — ' + p.title,
+          title: ({ promo: 'Promo paper', other: 'Paper' }[pType(p)] || ptName(pType(p))) + ': ' + sname(p.subj) + ' — ' + p.title,
           kind: 'study',
           paper: p.id,
         })),

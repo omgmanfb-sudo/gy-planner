@@ -22,7 +22,7 @@ const noSchool = d => termCfg().changes.some(c => c.date === d && c.type === 'no
   modeFor = function (d) {
     const st = S.settings;
     if (st.mode && st.mode !== 'auto') return _mf(d);
-    if (d >= st.termStart && (inBreak(d) || noSchool(d))) return 'holiday';
+    if (st.termStart && d >= st.termStart && (inBreak(d) || noSchool(d))) return 'holiday';
     return _mf(d);
   };
 }

@@ -176,3 +176,39 @@ test('insights: TYS and Free study time show in Your pace', async () => {
   eq(a.errors, [], 'no page errors');
   await a.close();
 });
+
+test('today: an event that takes over a slot shows once; one that changes nothing still shows', async () => {
+  const d = fixture();
+  d.sched.events = [{ id: 'x', date: '2026-12-07', start: '11:00', end: '12:00', title: 'Dentist', effect: 'block' }, { id: 'y', date: '2026-12-07', start: '15:00', end: '15:10', title: 'Call home' }];
+  const a = await boot({ data: d });
+  for (const t of ['Dentist', 'Call home']) eq(await a.page.locator('main .tt .ttl', { hasText: t }).count(), 1, t);
+  await a.close();
+});
+
+test('papers: a topical TYS is not called a promo paper on Today', async () => {
+  const d = fixture();
+  d.study.papers = [{ id: 'p1', type: 'topical', subj: 'chem', ch: 1, title: '2019 Q3', date: '2026-12-07', status: 'todo' }, { id: 'p2', subj: 'phys', title: 'RI 2023', date: '2026-12-07', status: 'todo' }];
+  const a = await boot({ data: d });
+  eq(await a.ev(`dayEvents(today()).map(e=>e.title)`), ['Topical TYS: Chemistry — 2019 Q3', 'Promo paper: Physics — RI 2023']);
+  await a.close();
+});
+
+test('schedule: a day that is over cannot be filled or re-planned', async () => {
+  const a = await boot({ data: fixture() });
+  const btns = '[data-act=planDay],[data-act=plan1],[data-act=replan]';
+  await a.ev(`viewDate='2026-12-06';location.hash='#schedule';render()`); eq(await a.page.locator(btns).count(), 0, 'Schedule');
+  await a.ev(`tView='2026-12-06';location.hash='#today';render()`); eq(await a.page.locator(btns).count(), 0, 'Today');
+  await a.ev(`ACT.replan({d:'2026-12-06'});ACT.planDay({d:'2026-12-06'})`);
+  eq(await a.ev(`[Object.keys(peekDay('2026-12-06').assign),missed().length]`), [[], 0]);
+  await a.ev(`viewDate='2026-12-08';location.hash='#schedule';render()`); eq(await a.page.locator(btns).count(), 2, 'tomorrow can be');
+  await a.close();
+});
+
+test('settings: with no term start date, days stay in the holiday plan', async () => {
+  const d = fixture(); d.settings.termStart = '';
+  const a = await boot({ data: d });
+  eq(await a.ev(`[modeFor('2026-12-08'),modeFor('2027-03-01')]`), ['holiday', 'holiday']);
+  await a.ev(`tabs.school='tt';location.hash='#school';render()`);
+  assert(/once you set “Term starts”/.test(await a.page.textContent('main')), 'says what to do');
+  await a.close();
+});

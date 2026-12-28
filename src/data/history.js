@@ -9,14 +9,22 @@ const histGet = () => {
     return {};
   }
 };
+// Two copies hold the same data when only their save time differs.
+const sameCopy = (a, b) => {
+  const bare = j => j.replace(/"_u":\d+/, '');
+  return a === b || bare(a) === bare(b);
+};
+// When the next copy was taken. Always later than the last one, because a copy is found again by its time.
+const copyTime = a => Math.max(Date.now(), a.length ? a[a.length - 1].t + 1 : 0);
 function snap(sec) {
   if (sec === 'logs' && S.logs.timer) return; // timer ticks would flood history
   const H = histGet();
   const a = H[sec] || (H[sec] = []);
   const j = JSON.stringify(S[sec]);
-  const now = Date.now();
+  const now = copyTime(a);
   if (a.length && a[a.length - 1].j === j) return;
-  if (a.length && now - a[a.length - 1].t < 30 * 60e3 && a.length > 1)
+  // Changes within half an hour share one copy, but a copy kept on purpose (it says why) is never written over.
+  if (a.length > 1 && now - a[a.length - 1].t < 30 * 60e3 && !a[a.length - 1].why)
     a[a.length - 1] = { t: now, j };
   else a.push({ t: now, j });
   // keep the last 12 snapshots plus one a day for two weeks
@@ -67,7 +75,8 @@ function historyCard() {
   const H = histGet();
   return `<div class="card"><h2>Undo and history</h2><p class="small mute" style="margin-top:0">Orbit keeps earlier copies of each section on this device. Restoring a copy replaces that section everywhere you’re signed in.</p>${
     Object.keys(SEC_L).map(s => {
-      const a = (H[s] || []).slice(0, -1).reverse();
+      const now = JSON.stringify(S[s]);
+      const a = (H[s] || []).filter(x => !sameCopy(x.j, now)).reverse();
       return a.length
         ? `<div class="row" style="margin-bottom:6px"><span style="flex:1">${SEC_L[s]}</span>${sel(
             'h',
@@ -100,7 +109,7 @@ ACT.histRestore = ds => {
 ACT.histDo = ds => {
   const x = (histGet()[ds.s] || []).find(y => String(y.t) === ds.t);
   if (!x) return;
-  snap(ds.s);
+  keepCopy(ds.s, S[ds.s], 'before restoring an earlier copy');
   S[ds.s] = JSON.parse(x.j);
   closeModal();
   save(ds.s);

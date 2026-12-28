@@ -36,7 +36,7 @@ ACT.hwDel = ds => {
   const i = hwAll().findIndex(x => x.id === ds.id);
   if (i < 0) return;
   const h = hwAll()[i];
-  keepCopy && keepCopy('study', S.study, 'before deleting ' + h.title);
+  keepCopy('study', S.study, 'before deleting ' + h.title);
   hwAll().splice(i, 1);
   save('study');
   toast('Deleted. A copy is in History');

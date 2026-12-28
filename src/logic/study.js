@@ -27,6 +27,7 @@ const KL = {
   paper: 'promo paper',
   recap: 'recap',
   free: 'Free study',
+  hw: 'homework',
 };
 const UNIT = { lec: 'pages', ws: 'questions', tys: 'questions' };
 
@@ -46,7 +47,7 @@ const scol = id => subj(id)?.color || 'var(--other)';
 const sname = id => (subj(id)?.name || S.study.gone?.[id] || id || '').replace(/^H[12] /, '');
 // What a logged sitting was, e.g. "Chemistry Ch 2 lectures" or "Free study".
 const sitWhat = x =>
-  [sname(x.subj), x.ch ? 'Ch ' + x.ch : x.kind === 'free' ? '' : '(removed chapter)', KL[x.kind] || x.kind]
+  [sname(x.subj), x.ch ? 'Ch ' + x.ch : x.kind === 'free' || x.kind === 'hw' ? '' : '(removed chapter)', KL[x.kind] || x.kind]
     .filter(Boolean)
     .join(' ');
 // Focused minutes of a sitting: pauses taken out when known

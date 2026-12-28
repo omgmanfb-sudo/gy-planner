@@ -42,6 +42,29 @@ const isDirty = sec => {
   const b = baseOf(sec);
   return b != null && (S[sec]._u || 0) !== b;
 };
+// What this device sent but has had no answer for. The upload may still have arrived (you left the app, or the network dropped),
+// so when the server turns out to hold one of these, it is this device's own version and not a change from another device.
+const SENT_MAX = 200;
+const textSum = t => {
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) | 0;
+  return t.length + ':' + h;
+};
+function sentAdd(sec, json, u) {
+  const L = (smGet()[sec]?.sent || []).filter(x => x.u !== u);
+  smSet(sec, { sent: L.concat({ u, sum: textSum(json) }).slice(-SENT_MAX) });
+}
+// The server has this version of ours: later changes build on it.
+function sentArrived(sec, json, u) {
+  smSet(sec, { base: u, sent: [] });
+  baseCopySet(sec, json, u);
+}
+function wasOurs(sec, json, u) {
+  const x = (smGet()[sec]?.sent || []).find(y => y.u === u);
+  if (!x || x.sum !== textSum(json)) return false;
+  sentArrived(sec, json, u);
+  return true;
+}
 const pendingSecs = () => SECS.filter(isDirty);
 const CF_KEY = sec => 'gyplanner:conflict:' + sec;
 const conflictOf = sec => {
@@ -56,7 +79,12 @@ function keepCopy(sec, obj, label) {
   // a copy in local history before anything replaces a version
   try {
     const H = histGet();
-    (H[sec] = H[sec] || []).push({ t: Date.now(), j: JSON.stringify(obj), why: label || '' });
+    const a = (H[sec] = H[sec] || []);
+    const j = JSON.stringify(obj),
+      why = label || 'kept';
+    const last = a[a.length - 1];
+    if (last && sameCopy(last.j, j)) last.why = last.why || why;
+    else a.push({ t: copyTime(a), j, why });
     localStorage.setItem(HK, JSON.stringify(H));
   } catch (e) {}
 }

@@ -3,6 +3,18 @@
 // ---------- homework and assessments in the planner ----------
 const hwOpen = () => hwAll().filter(h => h.status !== 'done');
 const hwLeft = h => Math.max(15, (+h.est || 30) - (+h.spent || 0));
+// Adds minutes to a homework's own time, or takes them back.
+function hwSpend(h, mins) {
+  h.spent = Math.max(0, (+h.spent || 0) + mins);
+  if (mins > 0 && h.status === 'todo') h.status = 'doing';
+}
+// Keeps a homework's time in step with its sittings: was = the sitting before (if any), now = the sitting that replaces it (if any).
+function hwSitting(was, now) {
+  for (const [x, sign] of [[was, -1], [now, 1]]) {
+    const h = x?.hw && hwAll().find(y => y.id === x.hw);
+    if (h) hwSpend(h, sign * sitMins(x));
+  }
+}
 function hwScore(h) {
   const t = today(),
     dd = diffDays(t, h.due || addDays(t, 14));

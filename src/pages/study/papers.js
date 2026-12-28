@@ -165,6 +165,7 @@ ACT.pFilt = ds => {
 ACT.paperDel = ds => {
   const p = S.study.papers.find(x => x.id === ds.id);
   if (!p) return;
+  keepCopy('study', S.study, 'before deleting ' + p.title);
   S.study.papers = S.study.papers.filter(x => x.id !== ds.id);
   save('study');
   toast('Paper deleted. Settings → Undo and history can bring it back');
