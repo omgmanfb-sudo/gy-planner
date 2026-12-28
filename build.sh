@@ -37,6 +37,7 @@ FILES="
   data/merge.js
   data/conflicts.js
   data/history.js
+  data/renumber.js
   data/push-alerts.js
   data/google-sync.js
   app/events.js

@@ -47,9 +47,18 @@ ACT.chDelAsk = ds => {
   const sub = subj(ds.s),
     c = chap(ds.s, ds.n);
   if (!c) return;
-  const logs = S.study.sessions.filter(x => x.subj === sub.id && x.ch == c.n).length;
+  const count = (list, one) => {
+    const n = (list || []).filter(x => x.subj === sub.id && x.ch == c.n).length;
+    return n ? `${n} ${one}${n > 1 ? 's' : ''}` : '';
+  };
+  const stay = [
+    count(S.study.sessions, 'sitting'),
+    count(S.study.errors, 'mistake'),
+    count(S.study.papers, 'paper'),
+    count(S.study.hw, 'homework item'),
+  ].filter(Boolean);
   openModal(
-    `<h2>Remove Ch ${c.n} ${esc(c.title)}?</h2><p class="small">This removes the chapter from ${esc(sub.name)} and renumbers the chapters after it.${logs ? ` Its ${logs} logged sitting${logs > 1 ? 's stay' : ' stays'} in your timings, without a chapter.` : ''} Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri danger" data-act="chDel" data-s="${sub.id}" data-n="${c.n}">Remove chapter</button></div>`,
+    `<h2>Remove Ch ${c.n} ${esc(c.title)}?</h2><p class="small">This removes the chapter from ${esc(sub.name)} and renumbers the chapters after it.${stay.length ? ` You keep what you logged for it, without a chapter: ${stay.join(', ')}.` : ''} Slots still planned for it are cleared; ticked ones stay.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri danger" data-act="chDel" data-s="${sub.id}" data-n="${c.n}">Remove chapter</button></div>`,
   );
 };
 ACT.chDel = ds => {
@@ -57,9 +66,19 @@ ACT.chDel = ds => {
   chRenum(
     sub,
     sub.chapters.filter(c => c.n != ds.n),
+    'before removing a chapter',
   );
   closeModal();
-  toast('Chapter removed');
+  toastUndo('Chapter removed', 'chUndo');
+};
+ACT.chUndo = (ds, el) => {
+  el?.closest('#toast > div')?.remove();
+  toast(
+    chRestore()
+      ? 'Chapter put back'
+      : 'Something changed since, so nothing was undone. Settings → Undo and history has the earlier copies',
+    6000,
+  );
 };
 ACT.chMove = ds => {
   const sub = subj(ds.s);

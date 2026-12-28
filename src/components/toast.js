@@ -6,14 +6,15 @@ function toast(msg, ms) {
   $('#toast').appendChild(d);
   setTimeout(() => d.remove(), ms || 3500);
 }
-function toastUndo(msg) {
+// act = the action its Undo button runs.
+function toastUndo(msg, act = 'pushUndoGo') {
   toast(msg, 9000);
   setTimeout(() => {
     const t = document.querySelector('#toast > div:last-child');
-    if (t && !t.querySelector('[data-act=pushUndoGo]'))
+    if (t && !t.querySelector(`[data-act=${act}]`))
       t.insertAdjacentHTML(
         'beforeend',
-        ' <button class="btn sm" data-act="pushUndoGo">Undo</button>',
+        ` <button class="btn sm" data-act="${act}">Undo</button>`,
       );
   }, 30);
 }
