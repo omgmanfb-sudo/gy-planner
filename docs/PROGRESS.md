@@ -165,3 +165,10 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - `fR` in `src/logic/helpers.js` writes a start and end.
 - The update button is a 22-point circle (it was a 12-point letter). Each tap turns the arrow a quarter and makes it green until the next automatic update. iOS fades between the two pictures; Scriptable offers no other animation, and nothing can move while the update is loading. After a tap the widget waits 4 seconds for the plan, not 10, then uses the saved copy. Code in `src/widget/update-button.js`.
 - 2 new tests (90 in all).
+
+## v2.5 (28 Dec 2026): the Trading journal and Capital pages are gone
+- gy tracks money in Sprout now, so both pages came out of the menu, along with their Quick add buttons, the Trading card in Weekly review and the capital total in the AI summary.
+- **Saved data is kept.** `trading` and `capital` stay in `SECS`, so what was saved still syncs and is in every backup, and going back to v2.4 brings the pages back with their contents. Nothing writes to them any more.
+- If either page was the start page or a phone tab, a standard page takes its place (`GONE` in `src/logic/palettes.js`).
+- Timetable blocks of the kinds Trading and Journal are part of the schedule and still work.
+- 1 new test in `tests/core.test.js` (95 in all). Checked in jsdom, not a real browser: 87 pass, and the other 8 need a browser and fail the same way there for v2.4.

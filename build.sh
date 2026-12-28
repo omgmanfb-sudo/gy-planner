@@ -19,8 +19,6 @@ FILES="
   logic/day-plan.js
   logic/focus-clock.js
   logic/alerts.js
-  logic/trading.js
-  logic/money.js
   logic/palettes.js
   logic/theme.js
   logic/projection.js
@@ -88,13 +86,6 @@ FILES="
   pages/gp.js
   pages/sleep.js
   pages/habits.js
-  pages/trading/index.js
-  pages/trading/trades.js
-  pages/trading/nightly.js
-  pages/trading/learn.js
-  pages/trading/stats.js
-  pages/trading/rules.js
-  pages/capital.js
   pages/driving.js
   pages/settings.js
   pages/more.js

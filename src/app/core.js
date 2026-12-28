@@ -22,15 +22,13 @@ document.addEventListener('focusout', () => {
 
 const VIEWS = {},
   MOUNT = {};
-let tabs = { study: 'chapters', trading: 'trades' };
+let tabs = { study: 'chapters' };
 let viewDate = null;
 let tView = null;
 let reviewWeek = null;
 let editTpl = false;
 function render() {
   applyUI();
-  ROS.forEach(r => r.disconnect());
-  ROS.length = 0;
   $('#side').innerHTML = navHtml();
   $('#bottom').innerHTML = bottomHtml();
   const y = window.scrollY;

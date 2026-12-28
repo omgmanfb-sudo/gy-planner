@@ -64,9 +64,6 @@ const fD = (s, o) =>
   s
     ? pYmd(s).toLocaleDateString('en-SG', o || { weekday: 'short', day: 'numeric', month: 'short' })
     : '';
-const money = v =>
-  '$' +
-  (Number(v) || 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const clockNow = () => {
   const d = new Date();
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -81,8 +78,8 @@ const weekStart = s => {
 
 // ---------- modals ----------
 const clone = x => JSON.parse(JSON.stringify(x));
-// ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets, $10k plan,
-// trading checklist & limits, patterns, driving lessons, GP bank, history, exam mode, calendar export =================
+// ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets,
+// patterns, driving lessons, GP bank, history, exam mode, calendar export =================
 const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const dl = (name, text, type) => {
   const a = document.createElement('a');

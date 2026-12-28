@@ -1,8 +1,5 @@
 // Weekly review page: charts and notes for the week.
 
-// ---------- charts ----------
-const ROS = [];
-
 // ---------- Weekly review ----------
 VIEWS.review = () => {
   const ws = reviewWeek || weekStart(today());
@@ -21,8 +18,6 @@ VIEWS.review = () => {
   const gp = S.logs.gp
     .filter(x => x.date >= ws && x.date <= days[6] && x.status === 'read')
     .reduce((a, x) => a + (+x.mins || 0), 0);
-  const nj = S.trading.nightly.filter(x => x.date >= ws && x.date <= days[6]).length;
-  const ntr = S.trading.trades.filter(x => x.date >= ws && x.date <= days[6]).length;
   const R = S.logs.reviews[ws] || {};
   return (
     top(
@@ -30,7 +25,7 @@ VIEWS.review = () => {
       `${fD(ws, { day: 'numeric', month: 'short' })} – ${fD(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`,
       stepper(`<button class="btn" data-act="wk" data-n="-7" aria-label="Previous week">${ico('left')}</button><button class="btn" data-act="wk" data-n="0">This week</button><button class="btn" data-act="wk" data-n="7" aria-label="Next week">${ico('right')}</button>`),
     ) +
-    `<div class="grid g4" style="margin-bottom:16px"><div class="card"><div class="small mute">Studied vs plan</div><div class="kpi">${fM(ta)}</div><div class="small mute">of ${fM(tp)} · ${tp ? Math.round((ta / tp) * 100) : 0}%</div></div><div class="card"><div class="small mute">Average sleep</div><div class="kpi">${avgS ? fM(avgS) : '—'}</div><div class="small mute">${sl.length} nights logged</div></div><div class="card"><div class="small mute">GP reading</div><div class="kpi">${fM(gp)}</div><div class="small mute">target ${fM(S.settings.gpTargetMins * 7)}</div></div><div class="card"><div class="small mute">Trading</div><div class="kpi">${nj}</div><div class="small mute">journal nights · ${ntr} trades</div></div></div>
+    `<div class="grid g3 stats" style="margin-bottom:16px"><div class="card"><div class="small mute">Studied vs plan</div><div class="kpi">${fM(ta)}</div><div class="small mute">of ${fM(tp)} · ${tp ? Math.round((ta / tp) * 100) : 0}%</div></div><div class="card"><div class="small mute">Average sleep</div><div class="kpi">${avgS ? fM(avgS) : '—'}</div><div class="small mute">${sl.length} nights logged</div></div><div class="card"><div class="small mute">GP reading</div><div class="kpi">${fM(gp)}</div><div class="small mute">target ${fM(S.settings.gpTargetMins * 7)}</div></div></div>
  <div class="card" style="margin-bottom:16px"><h2 style="margin:0">Last 16 weeks</h2><div class="small mute" style="margin-top:2px">Darker = more hours studied · ${studyStreak()} day streak of hitting 80% of plan</div><div class="yheat" style="margin-top:12px">${heatCells()}</div></div>
  <div class="grid g2"><div class="card"><h2>Hours studied each day</h2><p class="small mute" style="margin-top:0">Bar = studied (logged sittings, plus ticked study blocks with no sitting). The line = planned.</p>${hbars(
    days.map((d, i) => ({

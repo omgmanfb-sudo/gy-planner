@@ -47,7 +47,7 @@ VIEWS.ai = () => {
      : ''
  }
  ${!canApi ? '<p class="small mute">Built-in API connections are available in the downloaded app.</p>' : ''}</div>
- <div class="card flat small">What the AI sees: today's and tomorrow's blocks, your study queue, pace, last 7 days of hours and sleep, open to-dos, countdowns, and your capital total. Nothing is sent until you press a button. Muse has no public connection, so use copy & paste with it.</div></div></div>`
+ <div class="card flat small">What the AI sees: today's and tomorrow's blocks, your study queue, pace, last 7 days of hours and sleep, open to-dos and countdowns. Nothing is sent until you press a button. Muse has no public connection, so use copy & paste with it.</div></div></div>`
   );
 };
 ACT.aiTask = ds => {

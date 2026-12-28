@@ -61,14 +61,12 @@ const SEC_L = {
   study: 'Revision (chapters, sittings, papers)',
   sched: 'Schedule',
   logs: 'Logs (sleep, GP, habits)',
-  trading: 'Trading',
-  capital: 'Capital',
   misc: 'To-dos, driving, countdowns',
 };
 function historyCard() {
   const H = histGet();
   return `<div class="card"><h2>Undo and history</h2><p class="small mute" style="margin-top:0">Orbit keeps earlier copies of each section on this device. Restoring a copy replaces that section everywhere you’re signed in.</p>${
-    SECS.map(s => {
+    Object.keys(SEC_L).map(s => {
       const a = (H[s] || []).slice(0, -1).reverse();
       return a.length
         ? `<div class="row" style="margin-bottom:6px"><span style="flex:1">${SEC_L[s]}</span>${sel(

@@ -1,5 +1,6 @@
 // Loads every section of your data from this device when the app opens, and saves it again after each change.
 
+// 'trading' and 'capital' have no page since v2.5. They stay here so what you saved is still synced and in every backup.
 const SECS = ['settings', 'study', 'sched', 'logs', 'trading', 'capital', 'misc'];
 
 // ---------- state & storage ----------

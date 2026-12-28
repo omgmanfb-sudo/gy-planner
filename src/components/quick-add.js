@@ -1,11 +1,11 @@
-// Quick add: one sheet to add a to-do, event, session, paper, mistake or trade.
+// Quick add: one sheet to add a to-do, event, session, paper or mistake.
 
 ACT.quickAdd = () =>
   openModal(`<h2>Quick add</h2><div class="grid" style="gap:14px">
  <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="todo"><label class="f"><span>To-do</span><input name="text" placeholder="e.g. Buy calculator batteries" required></label><div class="row"><input type="date" name="due" style="flex:1"><button class="btn sm pri">Add to-do</button></div></form>
  <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="left"><label class="f"><span>Study leftover</span><input name="text" placeholder="e.g. Redo Maths Ch 4 Q7" required></label><button class="btn sm">Add leftover</button></form>
  <form data-form="qa" class="grid" style="gap:8px"><input type="hidden" name="t" value="event"><label class="f"><span>Event</span><input name="text" placeholder="e.g. Tuition, outing, appointment" required></label><div class="row"><input type="date" name="due" value="${today()}" style="flex:1"><input type="time" name="time" style="flex:1" required><button class="btn sm">Add event</button></div></form>
- <div class="row"><a class="btn sm" href="#gp" data-act="modalClose">Log GP article</a><a class="btn sm" href="#study" data-act="qaErr">Log a mistake</a><button class="btn sm" data-act="logNew">Log a study sitting</button><button class="btn sm" data-act="tradeNew">Log a trade</button></div></div>`);
+ <div class="row"><a class="btn sm" href="#gp" data-act="modalClose">Log GP article</a><a class="btn sm" href="#study" data-act="qaErr">Log a mistake</a><button class="btn sm" data-act="logNew">Log a study sitting</button></div></div>`);
 ACT.qaErr = () => {
   tabs.study = 'errors';
   closeModal();
@@ -74,7 +74,7 @@ function qaBody(k) {
 }
 function qaSheet() {
   return `<h2>Quick add</h2><div class="chips" role="group" aria-label="What to add" style="margin-bottom:14px">${QA.map(([k, l]) => chip(qaKind === k, `data-act="qaPick" data-k="${k}"`, l)).join('')}</div>
- <div id="qabody">${qaBody(qaKind)}</div><div class="row small" style="margin-top:12px;gap:6px"><button class="btn sm ghost" data-act="logNew">Log a study sitting</button><a class="btn sm ghost" href="#gp" data-act="modalClose">Log GP article</a><button class="btn sm ghost" data-act="tradeNew">Log a paper trade</button></div>`;
+ <div id="qabody">${qaBody(qaKind)}</div><div class="row small" style="margin-top:12px;gap:6px"><button class="btn sm ghost" data-act="logNew">Log a study sitting</button><a class="btn sm ghost" href="#gp" data-act="modalClose">Log GP article</a></div>`;
 }
 ACT.quickAdd = () => openModal(qaSheet());
 ACT.qaPick = ds => {

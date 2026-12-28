@@ -10,7 +10,7 @@
 --ok:light-dark(#0f7a53,#3ccf91);--bad:light-dark(#c8352f,#ff7a72);--warn:light-dark(#8f5400,#ffb547);
 --now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
 --night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
---chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--trade:#0891b2;--other:#7b7d85;
+--chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--other:#7b7d85;
 /* glass, for bars and other floating controls only */
 --glass:light-dark(rgba(255,255,255,.72),rgba(38,38,44,.72));--glassline:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.12));
 --glasstop:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.14));--blur:blur(24px) saturate(1.6);

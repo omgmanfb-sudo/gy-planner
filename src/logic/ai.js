@@ -42,7 +42,6 @@ function aiContext() {
         paces[s.name + ' ' + KL[k]] =
           p.v.toFixed(1) + ' min per ' + (k === 'lec' ? 'page' : 'question');
     }
-  const cap = S.capital.months[S.capital.months.length - 1];
   return {
     today: d,
     timeNow: clockNow(),
@@ -80,14 +79,6 @@ function aiContext() {
     gpReadThisWeekMins: S.logs.gp
       .filter(x => x.status === 'read' && x.date >= weekStart(d))
       .reduce((a, x) => a + (+x.mins || 0), 0),
-    capital: cap
-      ? {
-          month: cap.m,
-          total: (+cap.cash || 0) + (+cap.inv || 0),
-          target: S.capital.target,
-          by: S.capital.endMonth,
-        }
-      : undefined,
   };
 }
 const AITASKS = {

@@ -22,7 +22,7 @@ test('offline: after one visit the app opens and saves with no network (service 
 
 test('gate: core app fully works with every outside service blocked (no sync, AI, Google, CDN)', async () => {
   const a = await boot({ data: fixture(), block: /^https?:\/\// });
-  for (const p of ['today', 'schedule', 'study', 'school', 'focus', 'review', 'todo', 'gp', 'sleep', 'habits', 'trading', 'capital', 'driving', 'settings', 'ai']) {
+  for (const p of ['today', 'schedule', 'study', 'school', 'focus', 'review', 'todo', 'gp', 'sleep', 'habits', 'driving', 'settings', 'ai']) {
     await a.ev(`location.hash='#${p}';render()`);
     assert((await a.page.textContent('main')).length > 50, p + ' renders');
   }

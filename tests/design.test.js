@@ -1,7 +1,7 @@
 // Tests for the v2 design: navigation on each screen size, dialogs, the folded timetable, colours and fit.
 const { test, boot, assert, eq, fixture } = require('./harness');
 const NAV = `[['side','#side'],['tabs','nav.bottom']].filter(([k,s])=>getComputedStyle(document.querySelector(s)).display!=='none').map(x=>x[0])`;
-const EVERY = `(()=>{const sub={study:['chapters','left','time','papers','errors'],school:['week','hw','tt','dates'],trading:['trades','nightly','learn','stats','rules']};return navShown().map(n=>n[0]).concat(['more']).flatMap(p=>(sub[p]||['']).map(t=>[p,t]))})()`;
+const EVERY = `(()=>{const sub={study:['chapters','left','time','papers','errors'],school:['week','hw','tt','dates']};return navShown().map(n=>n[0]).concat(['more']).flatMap(p=>(sub[p]||['']).map(t=>[p,t]))})()`;
 
 test('design: phone and upright iPad show tabs, a wide window shows the sidebar', async () => {
   const a = await boot({ data: fixture() });

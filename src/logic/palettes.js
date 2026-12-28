@@ -71,6 +71,8 @@ const UI_DEF = {
   motion: 'on',
   look: 2, // 2 = the v2 design
 };
+// Pages taken out of the app. If one was your start page or a phone tab, ui() puts a standard page in its place.
+const GONE = ['trading', 'capital'];
 const ui = () => {
   const u = S.settings.ui || (S.settings.ui = {});
   // Saved before v2: the old default colour and font move to the new ones, once. Anything you chose yourself stays.
@@ -79,5 +81,9 @@ const ui = () => {
     if (u.font === 'figtree') u.font = UI_DEF.font;
   }
   for (const k in UI_DEF) if (u[k] == null) u[k] = JSON.parse(JSON.stringify(UI_DEF[k]));
+  if (GONE.includes(u.start)) u.start = UI_DEF.start;
+  u.tabs.forEach((k, i) => {
+    if (GONE.includes(k)) u.tabs[i] = UI_DEF.tabs.find(d => !u.tabs.includes(d));
+  });
   return u;
 };

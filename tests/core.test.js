@@ -102,9 +102,34 @@ test('import takes an automatic safety backup first', async () => {
 
 test('pages render without errors', async () => {
   const a = await boot({ data: fixture() });
-  for (const h of ['today', 'schedule', 'study', 'focus', 'review', 'todo', 'ai', 'gp', 'sleep', 'habits', 'trading', 'capital', 'driving', 'settings', 'appearance']) {
+  for (const h of ['today', 'schedule', 'study', 'focus', 'review', 'todo', 'ai', 'gp', 'sleep', 'habits', 'driving', 'settings', 'appearance']) {
     await a.page.evaluate(h => location.hash = h, h); await a.page.waitForTimeout(60);
   }
+  eq(a.errors, [], 'no page errors');
+  await a.close();
+});
+
+test('removed pages: Trading and Capital are gone, but what was saved in them is kept', async () => {
+  const d = fixture();
+  d.trading.trades = [{ id: 'tr1', date: '2026-12-01', ticker: 'ABC', dir: 'Long', entry: 1, exit: 2, size: 3 }];
+  d.capital.months = [{ m: '2026-11', cash: 1, inv: 2, dep: 0 }];
+  d.settings.ui = { look: 2, tabs: ['today', 'trading', 'capital', 'habits'], start: 'capital' };
+  d.sched.templates.holiday[1] = [{ id: 'x1', start: '09:00', end: '10:00', title: 'Charts', kind: 'trade' }, { id: 'x2', start: '10:00', end: '11:00', title: 'Notes', kind: 'journal' }];
+  const a = await boot({ data: d });
+  eq(await a.ev('route()'), 'today', 'a removed start page opens Today');
+  eq(await a.ev('ui().tabs'), ['today', 'schedule', 'study', 'habits'], 'removed tabs are replaced');
+  assert(!/trading|capital/i.test(await a.ev(`document.querySelector('#side').textContent`)), 'not in the menu');
+  for (const h of ['trading', 'capital']) {
+    await a.page.evaluate(h => location.hash = h, h); await a.page.waitForTimeout(60);
+    eq(await a.ev('route()'), 'today', 'an old link opens Today');
+  }
+  const main = await a.page.textContent('#main');
+  assert(main.includes('Charts') && main.includes('Notes'), 'trading and journal blocks still show in the timetable');
+  await a.ev('ACT.quickAdd()');
+  assert(!/trade/i.test(await a.page.textContent('#mbox')), 'not in Quick add');
+  assert(!('capital' in await a.ev('aiContext()')), 'not in the AI summary');
+  const b = await a.ev('backupObj().data');
+  eq([b.trading.trades.length, b.capital.months.length], [1, 1], 'still in backups');
   eq(a.errors, [], 'no page errors');
   await a.close();
 });

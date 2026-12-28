@@ -11,8 +11,6 @@ const NAV = [
   ['gp', 'GP & news', 'Logs'],
   ['sleep', 'Sleep & wake', 'Logs'],
   ['habits', 'Habits', 'Logs'],
-  ['trading', 'Trading journal', 'Money'],
-  ['capital', 'Capital to $10k', 'Money'],
   ['driving', 'Driving test', 'Life'],
   ['settings', 'Settings', 'Life'],
   ['appearance', 'Appearance', 'Life'],

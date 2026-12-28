@@ -12,8 +12,6 @@ Every integration is optional. With all of them off (or with no internet at all)
 | **Calendar file (.ics)** | A file you download | None | n/a | Don't export. |
 | **AI helper** | Only the summary shown on the AI page, and only when you press send (or copy/paste it yourself) | Your own API key, stored on this device only | Nothing changes; replies are only applied after you review them. | Choose "Copy and paste" (no key), or clear the key. Hide the page in Appearance. |
 
-Trading in Orbit is a paper-trading journal for learning only; it never connects to a broker.
-
 ## How to verify on your own devices (cannot be done from the development environment)
 These need your Supabase project, Google account and iPhone, so they have **not** been verified by automated tests. The app and function code paths are unit-checked (payloads, alert selection, error messages); the live services are not.
 
