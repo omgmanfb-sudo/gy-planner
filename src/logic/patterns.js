@@ -11,11 +11,22 @@ function pauseStats(from, to) {
 function sleepMins(x) {
   return x.asleep || (x.bed && x.wake ? dur(x.bed, x.wake) : null);
 }
+// The day you started: your first sitting or ticked study block. Sleep doesn't count, because Apple Health can bring in
+// nights from before you used Orbit.
+function firstStudyDay() {
+  const first = S.study.sessions.reduce((a, x) => (x.date && (!a || x.date < a) ? x.date : a), '');
+  const ticked = Object.keys(S.sched.days)
+    .sort()
+    .find(d => (!first || d < first) && actualStudy(d) > 0);
+  return ticked || first;
+}
 function patterns() {
   const t = today();
+  const from = firstStudyDay();
   const rows = [];
   for (let i = 1; i <= 60; i++) {
     const d = addDays(t, -i);
+    if (!from || d < from) break; // the plan before you started isn't time you missed
     const sl = S.logs.sleep.find(x => x.date === d);
     const st = actualStudy(d);
     const pl = plannedStudy(d);
@@ -68,10 +79,11 @@ function patterns() {
       })
       .filter(x => x.v != null)
       .sort((a, b) => b.v - a.v);
-    if (by.length >= 3) {
+    const pc = x => Math.round(x.v * 100);
+    if (by.length >= 3 && pc(by[0]) > pc(by[by.length - 1])) {
       const N = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       out.push(
-        `You follow your plan best on <b>${N[by[0].w]}s</b> (${Math.round(by[0].v * 100)}%) and least on <b>${N[by[by.length - 1].w]}s</b> (${Math.round(by[by.length - 1].v * 100)}%).`,
+        `You follow your plan best on <b>${N[by[0].w]}s</b> (${pc(by[0])}%) and least on <b>${N[by[by.length - 1].w]}s</b> (${pc(by[by.length - 1])}%).`,
       );
     }
   }

@@ -16,7 +16,8 @@ function snap(sec) {
   const j = JSON.stringify(S[sec]);
   const now = Date.now();
   if (a.length && a[a.length - 1].j === j) return;
-  if (a.length && now - a[a.length - 1].t < 30 * 60e3 && a.length > 1)
+  // Changes within half an hour share one copy, but a copy kept on purpose (it says why) is never written over.
+  if (a.length > 1 && now - a[a.length - 1].t < 30 * 60e3 && !a[a.length - 1].why)
     a[a.length - 1] = { t: now, j };
   else a.push({ t: now, j });
   // keep the last 12 snapshots plus one a day for two weeks

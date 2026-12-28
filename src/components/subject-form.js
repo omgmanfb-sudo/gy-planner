@@ -102,12 +102,17 @@ FORM.subjSave = o => {
 ACT.subjDelAsk = ds => {
   const sub = subj(ds.s);
   openModal(
-    `<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Logged sittings stay in your timings. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri danger" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`,
+    `<h2>Remove ${esc(sub.name)}?</h2><p class="small">This removes the subject and all ${sub.chapters.length} of its chapters from your planner. Its sittings, mistakes, papers and homework stay, under its name. Export a backup first if you're unsure.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">Cancel</button><button class="btn pri danger" data-act="subjDel" data-s="${sub.id}">Remove subject</button></div>`,
   );
 };
 ACT.subjDel = ds => {
   const sub = subj(ds.s);
-  chRenum(sub, []);
+  chRenum(sub, [], 'before removing a subject');
+  const T = S.logs.timer;
+  if (T && T.key?.startsWith(sub.id + ':')) {
+    T.key = ''; // a running timer goes on as free study
+    save('logs', 1);
+  }
   S.study.subjects = S.study.subjects.filter(x => x.id !== ds.s);
   // Its name is kept so sittings, papers and mistakes that stay behind can still say what they were for.
   S.study.gone = { ...S.study.gone, [sub.id]: sub.name };

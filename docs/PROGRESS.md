@@ -172,3 +172,11 @@ Built from the apple-design skill (github.com/dickwu/apple-design-skill). Same f
 - If either page was the start page or a phone tab, a standard page takes its place (`GONE` in `src/logic/palettes.js`).
 - Timetable blocks of the kinds Trading and Journal are part of the schedule and still work.
 - 1 new test in `tests/core.test.js` (95 in all). Checked in jsdom, not a real browser: 87 pass, and the other 8 need a browser and fail the same way there for v2.4.
+
+## v2.6 (28 Dec 2026): removing or moving a chapter carries everything with it, and fairer Patterns
+- **Chapters.** Removing or moving a chapter used to renumber only sittings, mistakes and timetable slots. Papers, homework, pins, recaps and a running timer now move too (`src/data/renumber.js`, moved out of `src/logic/study.js`). A removed chapter's sittings, mistakes, papers and homework stay without a chapter, its pins and recap go, and slots you ticked stay on their day. Links that were already wrong before this version aren't guessed at.
+- **Undo.** Removing a chapter shows one Undo that puts Revision, Schedule and Logs back together. It refuses if any of them has changed since. A copy of each goes to Undo and history first, and a copy kept on purpose is no longer written over by the next save.
+- **Known limit:** chapters have no permanent id. If two devices change Revision while apart and you choose "Combine both", records added on the other device can keep the old chapter number.
+- **Patterns** start from your first sitting or ticked study block, not 60 days back. Sleep doesn't set the start, because Apple Health can bring in older nights. No best or worst day is named when they are equal.
+- The old "Calendar sync: Not connected" notice in Settings is gone. The Google Calendar and Tasks card and its settings are unchanged. Driving no longer names a fixed date, and reads properly with no test date.
+- 9 new tests in `tests/chapters.test.js` and `tests/patterns.test.js` (104 in all). They fail on v2.5. Checked in jsdom, not a real browser: 96 pass, and the other 8 need a browser and fail the same way there for v2.5.
