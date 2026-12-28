@@ -39,18 +39,30 @@ document.addEventListener(
   },
   true,
 );
-// Minutes of a sitting that fall inside a block.
-const minsInside = (x, b) =>
-  Math.min(tmin(x.start) + dur(x.start, x.end), tmin(b.start) + dur(b.start, b.end)) -
-  Math.max(tmin(x.start), tmin(b.start));
-// Is a block's time logged already? Yes when a sitting fills half the block or more, or when a sitting for the same task
-// was mostly inside it. The last few minutes of the block before, running over, don't count.
-const fillsBlock = (x, b) => minsInside(x, b) * 2 >= dur(b.start, b.end);
-const mostlyInside = (x, b) => minsInside(x, b) > 0 && minsInside(x, b) * 2 >= dur(x.start, x.end);
-const blockLogged = (d, b, s) =>
-  S.study.sessions.some(x => x.date === d && (fillsBlock(x, b) || (x.subj === s && mostlyInside(x, b))));
-const homeworkLogged = (d, b, id) =>
-  S.study.sessions.some(x => x.date === d && x.hw === id && (fillsBlock(x, b) || mostlyInside(x, b)));
+// The part of a block that no sitting covers yet, or null when at least half of the time so far is logged: { start, end, mins }.
+// start and end are its longest stretch, mins is all of it. mine picks which sittings count (all of them if left out).
+function unlogged(d, b, mine = () => true) {
+  const from = tmin(b.start),
+    to = from + dur(b.start, b.end);
+  const done = S.study.sessions
+    .filter(x => x.date === d && x.start && x.end && mine(x))
+    .map(x => [Math.max(from, tmin(x.start)), Math.min(to, tmin(x.start) + dur(x.start, x.end))])
+    .filter(([a, z]) => z > a)
+    .sort((x, y) => x[0] - y[0]);
+  if (!done.length) return { start: b.start, end: b.end, mins: to - from };
+  // Time still to come isn't missing, so a block marked done early is only looked at up to now.
+  const lastEnd = Math.max(...done.map(x => x[1]));
+  const end = d === today() ? Math.max(lastEnd, Math.min(to, Math.floor(nowMin()))) : to;
+  let at = from,
+    mins = 0,
+    long = [from, from];
+  for (const [a, z] of [...done, [end, end]]) {
+    if (a > at) mins += a - at;
+    if (a - at > long[1] - long[0]) long = [at, a];
+    at = Math.max(at, z);
+  }
+  return mins * 2 <= end - from ? null : { start: hhmm(long[0]), end: hhmm(long[1]), mins };
+}
 const timerStillOn = () => toast('The timer is still running. Press Stop & log to save its time.', 6000);
 ACT.tick = (ds, el) => {
   const r = dayRec(ds.d);
@@ -62,9 +74,8 @@ ACT.tick = (ds, el) => {
   if (!el.checked || !a || !a.key || !b) return;
   // Asks for the time only when nothing else has it, or it would be counted twice.
   if (focusOn(ds.d, b)) return timerStillOn();
-  const p = sitFor(a.key);
-  if (!blockLogged(ds.d, b, p.subj))
-    openLog({ ...p, date: ds.d, start: b.start, end: b.end }, true);
+  const gap = unlogged(ds.d, b);
+  if (gap) openLog({ ...sitFor(a.key), date: ds.d, start: gap.start, end: gap.end }, true);
 };
 ACT.focusBlock = ds => {
   const d = today();
@@ -114,7 +125,7 @@ ACT.focusBlock = ds => {
       const len = dur(b.start, b.end);
       const timing = focusOn(ds.d, b);
       if (el.checked) {
-        a.counted = timing || homeworkLogged(ds.d, b, h.id) ? 0 : len;
+        a.counted = timing ? 0 : unlogged(ds.d, b, x => x.hw === h.id)?.mins || 0;
         hwSpend(h, a.counted);
         if (h.status === 'todo') h.status = 'doing';
         if (timing) timerStillOn();

@@ -148,3 +148,20 @@ test('done on Today: ticking a block while its timer runs leaves the logging to 
   eq(await a.page.inputValue('#mbox [name=active]'), '20');
   eq(a.errors, [], 'errors'); await a.close();
 });
+
+test('done on Today: when only a little of the block was logged, it asks about the rest and no more', async () => {
+  const d = chemBlocks();
+  const sit = (id, start, end) => ({ id, date: '2026-12-07', subj: 'chem', ch: 3, kind: 'lec', start, end });
+  d.study.sessions = [sit('s1', '08:30', '08:40')];
+  const a = await boot({ data: d, now: '2026-12-07T10:35:00' });
+  await a.ev(`ACT.tick({d:today(),b:'b2'},{checked:true})`);
+  eq([await a.page.inputValue('#mbox [name=start]'), await a.page.inputValue('#mbox [name=end]')], ['08:40', '10:30']);
+  await a.page.click('#mbox button.pri');
+  eq(await a.ev(`actualStudy(today())`), 120, 'the whole block, once');
+  const gap = (xs, day) => a.ev(`(()=>{S.study.sessions=${JSON.stringify(xs)};return unlogged('${day}',{start:'08:30',end:'10:30'})})()`);
+  const Y = '2026-12-06', on = xs => xs.map(x => ({ ...x, date: Y }));
+  eq(await gap(on([sit('a', '08:30', '09:10'), sit('b', '08:50', '09:30')]), Y), null, 'overlapping sittings that fill half');
+  eq(await gap(on([sit('a', '08:20', '08:40'), sit('b', '09:00', '09:20')]), Y), { start: '09:20', end: '10:30', mins: 90 }, 'the longest stretch left');
+  eq(await gap([], Y), { start: '08:30', end: '10:30', mins: 120 }, 'nothing logged: the whole block');
+  eq(a.errors, [], 'errors'); await a.close();
+});

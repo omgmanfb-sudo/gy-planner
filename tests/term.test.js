@@ -159,3 +159,13 @@ test('homework: ticking a slot with no sitting adds its time, and unticking take
   await a.ev(`ACT.tick({d:'2026-12-07',b:'b2'},{checked:false})`); eq(await hw(a), [0, 'doing']);
   await a.close();
 });
+
+test('homework: a slot with a short sitting adds only the time the sitting left out', async () => {
+  const d = hwData();
+  d.study.hw[0].spent = 10; d.study.hw[0].status = 'doing';
+  d.study.sessions = [{ id: 's1', date: '2026-12-07', subj: 'math', ch: 2, kind: 'hw', hw: 'h1', start: '08:30', end: '08:40' }];
+  const a = await boot({ data: d, now: '2026-12-07T10:35:00' });
+  await a.ev(`ACT.tick({d:'2026-12-07',b:'b2'},{checked:true})`); eq(await hw(a), [120, 'doing']);
+  await a.ev(`ACT.tick({d:'2026-12-07',b:'b2'},{checked:false})`); eq(await hw(a), [10, 'doing']);
+  await a.close();
+});

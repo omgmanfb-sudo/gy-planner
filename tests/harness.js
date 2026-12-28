@@ -17,8 +17,9 @@ async function boot({ data, now = '2026-12-07T09:00:00', extra = {}, init, url, 
   await page.clock.install({ time: new Date(now + '+08:00') });
   if (init) await page.addInitScript(init);
   await page.addInitScript(([d, x]) => {
-    if (sessionStorage.getItem('__seeded')) return;
-    sessionStorage.setItem('__seeded', '1');
+    // Seeded once only. Both stores are marked, because a busy browser can lose one of them on a reload.
+    if (sessionStorage.getItem('__seeded') || localStorage.getItem('__seeded')) return;
+    sessionStorage.setItem('__seeded', '1'); localStorage.setItem('__seeded', '1');
     for (const k in d) localStorage.setItem('gyplanner:' + k, JSON.stringify(d[k]));
     for (const k in x) localStorage.setItem(k, typeof x[k] === 'string' ? x[k] : JSON.stringify(x[k]));
   }, [data || {}, extra]);

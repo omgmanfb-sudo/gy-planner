@@ -192,3 +192,8 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - **Recap dates** are set by the change that finishes a chapter, not by opening Leftovers. One chapter finished on its own is due a week later; several at once are spread over two weeks, as before.
 - **Small:** an event that takes over a slot shows once on Today; papers are named by their type; a day that is over can't be filled or re-planned; with no term start date, days stay in the holiday plan; the sync library is fixed at supabase-js 2.121.0.
 - 20 new tests (124 in all), all passing in headless Chromium. Safari and the live sync service were not tested.
+
+## v2.7.1 (29 Dec 2026): Mark done asks about time that isn't logged yet
+- In v2.7 any short sitting inside a block stopped Mark done from asking. Now it asks when less than half of the block so far is logged, and fills in only the longest stretch without a sitting. A ticked homework slot adds the time its sittings left out (`unlogged` in `src/components/block-row.js`).
+- An import that fails partway can't leave recap dates switched off.
+- Tests seed their data once even if a busy browser loses a store on reload. 2 new tests (126 in all).
