@@ -9,7 +9,7 @@ Concise log of stages, decisions, tests and deployments. Newest first.
 - Code rules (folders, one job per file, 300-line limit) are in `CLAUDE.md`.
 
 ## v1 (20 Dec 2026): version renamed
-The app is now called v1 (same code as v31). From here, updates are v1.1, v1.2 and so on, and a fix to an update gets a third number (v1.1.1). The headings below keep the old numbers.
+The app is now called v1 (same code as v31). The headings below keep the old numbers. Later numbers went up with every update until v2.8. The rule since then is slower and is in `CLAUDE.md`.
 
 ## v31 (20 Dec 2026): Free study can be picked in the focus timer
 - The focus timer's item list snapped back to the first chapter when "Free study (no chapter)" was picked, because the page used `||`, which treats the empty choice as "nothing chosen". It now uses `??`, like Start already did. Test added (53 tests).
@@ -207,3 +207,11 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - The sound starts off and is remembered on each device (`src/data/timer-sound.js`). A button fills the screen; Escape or another page leaves it.
 - It stands still while paused. With animations off in Appearance, or reduced motion on the device, nothing shakes, zooms or streaks. A device without WebGL shows a plain dark card.
 - `tests/harness.js` turns the drawing off unless a test asks for it (`gl: true`).
+
+## v2.8.1 (30 Dec 2026): the focus timer shows the same time on every device
+- **Cause.** A running timer is saved as the moment it started, and each device subtracted that from its own clock. gy's computer runs 4.4 seconds ahead of the sync server (measured on 30 Dec), so it always showed about 5 seconds less than the iPhone.
+- **Shared clock.** Every device now counts with the sync server's clock (`src/data/shared-clock.js`). Each answer from Supabase names the second it was written in. A few answers together give the difference to about a tenth of a second. Nothing changes in Supabase. The difference is remembered on the device (`gyplanner:clock`) for opening offline, and measured again if the device's clock is changed. Without sync, the device's own clock is used, as before.
+- The seconds now change at the same moment on every device. Before, each page ticked from when it was opened, which could look up to a second apart.
+- **The end of a session.** With clocks that agree, two devices on the timer page would reach zero together, both ask to log the sitting, and clash. The timer now notes which device last started it (`dev`, a random name from `src/data/device-id.js`). That one moves on to the break. Another device does it only after 5 seconds without word from it.
+- Version numbers go up more slowly from this release (`CLAUDE.md`).
+- 3 new tests in `tests/sync.test.js`, with two devices whose clocks are 4.4 seconds apart.

@@ -1,7 +1,7 @@
 // Works out what the running focus timer's clock reads, and keeps it ticking on whichever page shows it.
 
-// Seconds focused so far, without pauses.
-const elapsed = T => (T.acc || 0) + (T.paused ? 0 : (Date.now() - T.at) / 1000);
+// Seconds focused so far, without pauses. T.at is on the shared clock, so every device works out the same number.
+const elapsed = T => (T.acc || 0) + (T.paused ? 0 : Math.max(0, sharedNow() - T.at) / 1000);
 // text: what the clock shows. part: how far round the ring, 0 to 1. over: the time set has run out.
 function focusClock(T) {
   const el = elapsed(T);
@@ -15,11 +15,21 @@ function focusClock(T) {
     over: !!tgt && !T.paused && el >= tgt,
   };
 }
-// Runs f now and then every second. Only one clock ticks at a time: a new one replaces the last.
+// When a timer runs out, the device that last started it moves it on. Another device does that only if nothing has come
+// from the first one for 5 seconds (it is asleep or closed). Two open devices would otherwise both do it, and clash.
+const movesOn = T => {
+  const past = elapsed(T) - (T.phase === 'break' ? T.brk : T.len) * 60;
+  return !T.dev || T.dev === thisDevice() || past >= 5;
+};
+// Runs f now and then each time the clock shows a new second, so every device changes at the same moment.
+// Only one clock ticks at a time: a new one replaces the last.
 let tickH = null;
-const stopTick = () => clearInterval(tickH);
+const stopTick = () => clearTimeout(tickH);
 function everySecond(f) {
   stopTick();
-  tickH = setInterval(f, 1000);
+  const T = S.logs.timer;
+  // The clock rounds, so it changes on the half second. The 20 is there to land just after it.
+  const wait = !T || T.paused ? 1000 : 1000 - ((elapsed(T) * 1000 + 500) % 1000) + 20;
+  tickH = setTimeout(() => everySecond(f), wait);
   f();
 }
