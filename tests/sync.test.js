@@ -25,10 +25,10 @@ function cloud() {
 const FAKE = `(() => {
   const mk = (table) => { const q = { table, op: 'select', f: {} }; const b = {
     select(c) { if (q.op === 'select') q.cols = c; return b; }, eq(k, v) { q.f[k] = v; return b; }, gt(k, v) { q.gt = { [k]: v }; return b; },
-    maybeSingle() { q.single = true; return b; }, upsert(row) { q.op = 'upsert'; q.row = row; return b; },
+    maybeSingle() { q.single = true; return b; }, limit() { return b; }, upsert(row) { q.op = 'upsert'; q.row = row; return b; },
     insert(row) { q.op = 'insert'; q.row = row; return b; }, update(row) { q.op = 'update'; q.row = row; return b; }, delete() { q.op = 'delete'; return b; },
-    then(res, rej) { return window.__cloud(JSON.stringify(q)).then(r => JSON.parse(r)).then(res, rej); } }; return b; };
-  window.supabase = { createClient: () => ({
+    then(res, rej) { if (window.__serverClock) window.__fetch('https://abcdefghijklmnop.supabase.co/rest/v1/' + table); return window.__cloud(JSON.stringify(q)).then(r => JSON.parse(r)).then(res, rej); } }; return b; };
+  window.supabase = { createClient: (u, k, o) => (window.__fetch = o.global.fetch, {
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 't@example.com' } } } }), onAuthStateChange() {} },
     from: mk, channel() { const c = { on() { return c; }, subscribe() { return c; } }; return c; }, removeChannel() {},
     functions: { invoke: async () => ({ data: null, error: { message: 'no functions in test' } }) } }) };
@@ -248,4 +248,79 @@ test('history: homework that just arrived from another device can be deleted and
   await B.ev(`ACT.histDo({s:'study',t:'${t}'})`);
   eq(await B.ev(`S.study.hw.map(h=>h.title)`), ['From A'], 'and restoring it works');
   await A.close(); await B.close();
+});
+
+// The devices' own clocks are set apart, like a computer that runs 4 seconds ahead. The server answers with its own time, in whole seconds.
+// time.ms is the true time. Each device's clock stands still until go() moves it, so the test decides every moment.
+const apart = async (c, name, data, time, skew) => {
+  const d = await device(c, name, data);
+  d.set = () => d.page.clock.setFixedTime(time.ms + skew);
+  d.go = async ms => { await d.set(); await d.page.clock.runFor(ms); };
+  await d.set();
+  await d.ctx.route('**/rest/v1/**', r => r.fulfill({ status: 200, body: '[]', headers: { date: new Date(time.ms).toUTCString(), 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Date' } }));
+  await d.page.evaluate(() => { window.__serverClock = true; });
+  return d;
+};
+// Moves the true time on in small steps, with every device asking the server along the way.
+const ask = async (time, ds, n = 12) => { for (let i = 0; i < n; i++) { time.ms += 337; for (const d of ds) { await d.go(337); await d.page.evaluate(() => PlannerSB.askTime()); } await ds[0].page.waitForTimeout(20); } };
+const START = Date.parse('2026-12-07T09:00:00+08:00');
+const shown = d => d.ev(`focusClock(S.logs.timer).text`);
+
+test('timer: devices whose clocks differ show the same time, whichever one starts, pauses or resumes', async () => {
+  const c = cloud(), time = { ms: START };
+  const A = await apart(c, 'A', fixture(), time, 0); await settle(A); await A.set();
+  const B = await apart(c, 'B', {}, time, 4400); await settle(B); await B.set();
+  const both = [A, B], sync = async () => { await settle(...both); for (const d of both) await d.set(); };
+  await ask(time, both);
+  const off = await Promise.all(both.map(d => d.ev(`sharedNow()-${time.ms}`)));
+  assert(off.every(x => Math.abs(x) <= 200), 'both know the true time: ' + off);
+  for (const [one, two] of [[A, B], [B, A]]) {
+    await one.ev(`(tabs.focusMode='p50',ACT.tStart())`); await sync();
+    time.ms += 15000; for (const d of both) await d.set();
+    eq([await shown(one), await shown(two)], ['49:45', '49:45'], 'running');
+    await two.ev(`(ACT.tPause(),closeModal())`); await sync();
+    time.ms += 60000; for (const d of both) await d.set();
+    eq([await shown(one), await shown(two)], ['49:45', '49:45'], 'paused');
+    await one.ev(`ACT.tResume()`); await sync();
+    time.ms += 10000; for (const d of both) await d.set();
+    eq([await shown(one), await shown(two)], ['49:35', '49:35'], 'resumed');
+    await two.ev(`ACT.tCancel()`); await sync();
+  }
+  eq([await A.ev('conflictSecs()'), await B.ev('conflictSecs()'), A.errors, B.errors], [[], [], [], []]);
+  await A.close(); await B.close();
+});
+
+test('timer: the difference is remembered for opening offline, and measured again when the clock is changed', async () => {
+  const c = cloud(), time = { ms: START };
+  const B = await apart(c, 'B', fixture(), time, 4400); await settle(B); await B.set();
+  await ask(time, [B]);
+  const add = await B.ev('SharedClock.add'); assert(Math.abs(add + 4400) <= 200, 'measured: ' + add);
+  eq(await B.ev(`lsGet('clock')`), add, 'remembered');
+  await B.page.evaluate(() => PlannerSB.onReply(Date.now(), Date.now() + 50, NaN)); eq(await B.ev('SharedClock.add'), add, 'an answer without a time changes nothing');
+  // the device corrects its own clock
+  B.set = () => B.page.clock.setFixedTime(time.ms); await B.set(); await ask(time, [B]);
+  const now = await B.ev('SharedClock.add'); assert(Math.abs(now) <= 200, 'measured again: ' + now);
+  await B.close();
+});
+
+test('timer: with both devices on the timer page, only the one that started it logs the sitting at the end', async () => {
+  const c = cloud(), time = { ms: START };
+  const A = await apart(c, 'A', fixture(), time, 0); await settle(A); await A.set();
+  const B = await apart(c, 'B', {}, time, 4400); await settle(B); await B.set();
+  await ask(time, [A, B]);
+  for (const d of [A, B]) await d.ev(`location.hash='#focus'`);
+  await A.ev(`(tabs.focusMode='p25',ACT.tStart())`); await settle(A, B);
+  const open = d => d.page.evaluate(() => document.querySelector('#modal').classList.contains('on'));
+  time.ms = await A.ev('S.logs.timer.at') + 1501000;
+  await B.set(); await B.page.clock.runFor(1100);
+  eq([await B.ev('S.logs.timer.phase'), await open(B), await B.page.textContent('#tclock')], ['focus', false, '0:00'], 'B waits');
+  await A.set(); await A.page.clock.runFor(1100);
+  eq([await A.ev('S.logs.timer.phase'), await open(A)], ['break', true], 'A asks to log it');
+  await settle(A, B);
+  eq([await B.ev('S.logs.timer.phase'), await open(B)], ['break', false], 'B follows');
+  eq([await A.ev('conflictSecs()'), await B.ev('conflictSecs()')], [[], []], 'no conflict');
+  // A is closed during the break, so B moves on by itself
+  await A.close(); time.ms += 306000; await B.set(); await B.page.clock.runFor(1100);
+  eq([await B.ev('S.logs.timer.phase'), await B.ev('S.logs.timer.dev===thisDevice()')], ['focus', true], 'B takes over');
+  eq(B.errors, []); await B.close();
 });

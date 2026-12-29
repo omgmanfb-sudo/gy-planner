@@ -45,7 +45,7 @@ MOUNT.focus = () => {
     if (!el) return stopTick();
     if (!T) return;
     const c = focusClock(T);
-    if (c.over) {
+    if (c.over && movesOn(T)) {
       logArrivals(T);
       if (T.phase === 'focus' && T.mode === 'block') {
         notify('Block finished — log what you got through');
@@ -59,7 +59,8 @@ MOUNT.focus = () => {
         notify('Focus block done — log it and take a break');
         openLog(fromTimer(T), true);
         T.phase = 'break';
-        T.at = Date.now();
+        T.at = sharedNow();
+        T.dev = thisDevice();
         T.acc = 0;
         T.fStart = null;
         T.segs = [];
@@ -68,9 +69,10 @@ MOUNT.focus = () => {
         notify('Break over — back to it');
         T.phase = 'focus';
         T.trip = newTrip();
-        T.at = Date.now();
+        T.at = sharedNow();
+        T.dev = thisDevice();
         T.acc = 0;
-        T.fStart = clockNow();
+        T.fStart = clockNow(sharedNow());
         T.segs = [];
         save('logs');
       }
@@ -79,7 +81,7 @@ MOUNT.focus = () => {
     const sg = document.getElementById('tsegs');
     if (sg && T.phase === 'focus') {
       const g = timerSegs(T);
-      if (T.paused && g.length) g.push([Date.now(), Date.now()]);
+      if (T.paused && g.length) g.push([sharedNow(), sharedNow()]);
       sg.innerHTML = g.length ? segBar({ segs: g }) : '';
     }
     document.getElementById('tphase').textContent = tripText(T);
@@ -101,26 +103,20 @@ function segBar(x) {
 }
 const timerSegs = T => {
   const g = (T.segs || []).slice();
-  if (!T.paused && T.phase === 'focus') g.push([T.at, Date.now()]);
+  if (!T.paused && T.phase === 'focus') g.push([T.at, sharedNow()]);
   return g.filter(z => z[1] - z[0] >= 1000);
 };
 function fromTimer(T) {
   const mins = Math.max(1, Math.round((T.phase === 'focus' ? elapsed(T) : 0) / 60));
-  const end = clockNow();
-  const st =
-    T.fStart ||
-    (() => {
-      const d = new Date(Date.now() - mins * 60000);
-      return pad(d.getHours()) + ':' + pad(d.getMinutes());
-    })();
+  const end = clockNow(sharedNow());
+  const st = T.fStart || clockNow(sharedNow() - mins * 60000);
   const segs = T.phase === 'focus' ? timerSegs(T) : [];
   // No item picked means Free study: no subject, no chapter.
   const r = { ...sitFor(T.key), start: st, end, to: '' };
   if (segs.length) {
     r.segs = segs;
     r.active = mins;
-    const f0 = new Date(segs[0][0]);
-    r.start = pad(f0.getHours()) + ':' + pad(f0.getMinutes());
+    r.start = clockNow(segs[0][0]);
   }
   return r;
 }
@@ -136,9 +132,10 @@ ACT.tStart = () => {
     len: pr[2],
     brk: pr[3],
     phase: 'focus',
-    at: Date.now(),
+    at: sharedNow(),
+    dev: thisDevice(),
     acc: 0,
-    fStart: clockNow(),
+    fStart: clockNow(sharedNow()),
     paused: false,
     segs: [],
     trip: newTrip(),
@@ -150,7 +147,7 @@ ACT.tPause = () => {
   const T = S.logs.timer;
   if (T.phase === 'focus') {
     T.segs = T.segs || [];
-    T.segs.push([T.at, Date.now()]);
+    T.segs.push([T.at, sharedNow()]);
   }
   T.acc = elapsed(T);
   T.paused = true;
@@ -158,7 +155,8 @@ ACT.tPause = () => {
 };
 ACT.tResume = () => {
   const T = S.logs.timer;
-  T.at = Date.now();
+  T.at = sharedNow();
+  T.dev = thisDevice();
   T.paused = false;
   save('logs');
 };

@@ -64,8 +64,8 @@ const fD = (s, o) =>
   s
     ? pYmd(s).toLocaleDateString('en-SG', o || { weekday: 'short', day: 'numeric', month: 'short' })
     : '';
-const clockNow = () => {
-  const d = new Date();
+const clockNow = (t = Date.now()) => {
+  const d = new Date(t);
   return pad(d.getHours()) + ':' + pad(d.getMinutes());
 };
 const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);

@@ -13,6 +13,8 @@ FILES="
   data/store.js
   data/text-size.js
   data/timer-sound.js
+  data/device-id.js
+  data/shared-clock.js
   data/sync.js
   data/push-source.js
   data/widget-source.js

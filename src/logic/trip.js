@@ -47,7 +47,7 @@ const stopAt = (trip, i) => {
 function tripNow(T) {
   if (!T) return { at: 'ready', from: hereNow(), to: null, leg: 0, t: 0, left: 0, part: 0 };
   const trip = tripOf(T),
-    el = Math.max(0, elapsed(T)); // another device's clock can be a little ahead of this one
+    el = elapsed(T);
   if (T.phase === 'break') {
     const here = stopAt(trip, 0);
     return { at: 'orbit', from: here, to: here, leg: 0, t: el, left: 0, part: Math.min(1, el / (T.brk * 60 || 1)) };
