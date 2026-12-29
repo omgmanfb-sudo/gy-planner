@@ -63,7 +63,7 @@ function playBig(w, opt) {
   const [first, ...rest] = w.big;
   w.big.forEach(x => giveWin(x.id));
   save('logs', 1);
-  bigReward(REWARD_SCENES[BIG_FOR[first.type]], { ...first, praise: praiseFor(first.moment), also: rest.map(x => `${x.over}: ${x.title}`).join(' · ') }, opt);
+  bigReward(REWARD_SCENES[BIG_FOR[first.type]], { ...first, praise: praiseFor(first.moment), also: [first.note, ...rest.map(x => `${x.over}: ${x.title}`)].filter(Boolean).join(' · ') }, opt);
   if (!opt.still && !opt.late) rewardSound(BIG_FOR[first.type]);
 }
 // The ring on Today's card when all of it is in view.

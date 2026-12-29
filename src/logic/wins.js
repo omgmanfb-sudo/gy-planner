@@ -61,7 +61,7 @@ function workWin(id, w) {
     return spent && { id, type: 'work', moment: 'homework', over: 'Homework finished', title: w.h.title, to: spent, say: n => `${fM(n)} of work` };
   }
   const { mins, n } = minsIn(x => x.subj === w.subj && x.ch === w.c.n && x.kind === w.kind);
-  return n && { id, type: 'work', moment: 'chapter', over: `${sname(w.subj)} ${w.kind === 'lec' ? 'lectures' : 'worksheet'} finished`, title: `Ch ${w.c.n} ${w.c.title}`, to: mins, say: m => fM(m) + overSits(n) };
+  return n && { id, type: 'work', moment: 'chapter', over: `${sname(w.subj)} ${w.kind === 'lec' ? 'lectures' : 'worksheet'} finished`, title: `Ch ${w.c.n} ${w.c.title}`, note: chDone(w.c) ? 'Its constellation is joined up in your Sky' : '', to: mins, say: m => fM(m) + overSits(n) };
 }
 // Returns { big: [...], sitting, habit, ticks } — whatever is new since the snapshot.
 function winsSince(was) {

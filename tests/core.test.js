@@ -102,7 +102,7 @@ test('import takes an automatic safety backup first', async () => {
 
 test('pages render without errors', async () => {
   const a = await boot({ data: fixture() });
-  for (const h of ['today', 'schedule', 'study', 'focus', 'review', 'todo', 'ai', 'gp', 'sleep', 'habits', 'driving', 'settings', 'appearance']) {
+  for (const h of ['today', 'schedule', 'study', 'focus', 'review', 'sky', 'todo', 'ai', 'gp', 'sleep', 'habits', 'driving', 'settings', 'appearance']) {
     await a.page.evaluate(h => location.hash = h, h); await a.page.waitForTimeout(60);
   }
   eq(a.errors, [], 'no page errors');

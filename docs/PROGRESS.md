@@ -233,3 +233,12 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - The scenes are drawn by shader code (`reward-shaders.js`, `reward-sight-shaders.js`, `reward-sight-shaders2.js`) and the sounds are made on the device (`reward-sound.js`). There are no picture or sound files. A device without WebGL shows the words on a dark screen.
 - A rare sight is saved when it opens, not when it is picked, so one that never got to play isn't used up.
 - 13 new tests in `tests/rewards.test.js`.
+
+## v2.10 (30 Dec 2026): Sky, your study as a night sky
+- A new page, Sky. Every logged session of 10 minutes or more is a star in its subject's colour, and longer sessions are brighter. Past sessions are included. A finished paper or homework is a star with four rays. Nothing is saved for it: the sky is worked out from your sessions, so deleting a log takes its star away.
+- Every chapter has a real constellation (`src/logic/figures.js`, 24 of them). Its sessions take the constellation's own places first and then gather around it. When lectures and worksheet are both done, the stars join up. A chapter that was already finished starts complete, with small pale stars where no session was logged.
+- Each subject has its own part of the sky (`src/logic/sky-map.js`). Tap it, or its name, to go closer. Tap a star for its subject, date and time, or a constellation for its chapter. Escape or All goes back. The same facts are written in a list below the picture, for screen readers and keyboards.
+- The first visit plays the whole sky from the first star to today, and Replay does it again. After that, only what is new since you last looked on this device lights up (`gyplanner:skyseen`).
+- `src/pages/sky/picture.js` draws it on a plain canvas. The empty night behind it is drawn once with shader code (`shader.js`). It rests after a minute without a touch. With animations off or reduced motion nothing moves, and there is no replay.
+- A big win for a chapter whose lectures and worksheet are now both done says that its constellation is joined up.
+- 5 new tests in `tests/sky.test.js`.

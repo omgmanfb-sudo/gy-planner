@@ -6,6 +6,7 @@ const NAV = [
   ['study', 'Revision', 'Plan'],
   ['focus', 'Focus timer', 'Plan'],
   ['review', 'Weekly review', 'Plan'],
+  ['sky', 'Sky', 'Plan'],
   ['todo', 'To-dos', 'Plan'],
   ['ai', 'AI helper', 'Plan'],
   ['gp', 'GP & news', 'Logs'],

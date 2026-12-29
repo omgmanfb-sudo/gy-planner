@@ -60,7 +60,7 @@ test('rewards: finished work is big only with time logged, once ever, and names 
   const set = (s, n, f, v) => a.ev(`(()=>{const c=chap('${s}',${n});const was=winSnapshot();c.${f}.s='${v}';playWins(winsSince(was),[9,9],null)})()`);
   eq(await big(a), null, 'no time was ever logged for it');
   await log(a, '13:00', '13:50', { complete: 'on' });
-  eq(await big(a), ['Chemistry worksheet finished', 'Ch 2 Bonding', '3h 10m over 3 sessions', 'Today’s hours reached: You’re done for today']);
+  eq(await big(a), ['Chemistry worksheet finished', 'Ch 2 Bonding', '3h 10m over 3 sessions', 'Its constellation is joined up in your Sky · Today’s hours reached: You’re done for today']);
   await shut(a); await set('chem', 2, 'ws', 'prog'); eq(await big(a), null); await set('chem', 2, 'ws', 'done'); eq(await big(a), null, 'never twice');
   await a.ev(`S.study.papers.push({id:'p',subj:'phys',title:'Paper 2',status:'todo',type:'promo'}) && null`);
   await a.ev(`(()=>{const was=winSnapshot();Object.assign(S.study.papers[0],{status:'done',score:51,marks:75});playWins(winsSince(was),[9,9],null)})()`);

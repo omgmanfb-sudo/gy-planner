@@ -41,6 +41,8 @@ FILES="
   logic/praise-lines.js
   logic/praise.js
   logic/wins.js
+  logic/figures.js
+  logic/sky-map.js
   logic/ai.js
   app/core.js
   data/health.js
@@ -112,6 +114,9 @@ FILES="
   components/timer-corner.js
   pages/focus.js
   pages/review.js
+  pages/sky/shader.js
+  pages/sky/picture.js
+  pages/sky/index.js
   pages/todo.js
   pages/gp.js
   pages/sleep.js
@@ -132,7 +137,7 @@ FILES="
 "
 
 # The look: these files are joined into one <style> in the page's head, in this order (later files can adjust earlier ones).
-STYLES="tokens base controls nav content sheet day space reward pages"
+STYLES="tokens base controls nav content sheet day space reward sky pages"
 HEAD=$(mktemp)
 node -e 'const fs=require("fs"),css=process.argv.slice(1).map(f=>fs.readFileSync("src/styles/"+f+".css","utf8")).join("");process.stdout.write(fs.readFileSync("src/head.html","utf8").replace("/*STYLES*/\n",()=>css))' $STYLES > "$HEAD"
 
