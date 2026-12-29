@@ -13,6 +13,7 @@ FILES="
   data/store.js
   data/text-size.js
   data/timer-sound.js
+  data/reward-choices.js
   data/device-id.js
   data/shared-clock.js
   data/sync.js
@@ -36,6 +37,10 @@ FILES="
   logic/evidence.js
   logic/term.js
   logic/homework.js
+  logic/streaks.js
+  logic/praise-lines.js
+  logic/praise.js
+  logic/wins.js
   logic/ai.js
   app/core.js
   data/health.js
@@ -61,6 +66,14 @@ FILES="
   components/space-view.js
   components/space-sound-recipe.js
   components/space-sound.js
+  components/reward-shaders.js
+  components/reward-sound.js
+  components/reward-big.js
+  components/reward-over.js
+  components/reward-sight-shaders.js
+  components/reward-sight-shaders2.js
+  components/reward-sights.js
+  components/reward-pill.js
   components/day-dial.js
   components/night-card.js
   components/block-row.js
@@ -85,6 +98,7 @@ FILES="
   components/chapter-panel.js
   components/a11y.js
   components/storage-warning.js
+  components/rewards-card.js
   pages/today.js
   components/focus-trap.js
   components/sheet-drag.js
@@ -113,11 +127,12 @@ FILES="
   pages/school/homework.js
   pages/today-glance.js
   pages/ai.js
+  components/rewards.js
   app/start.js
 "
 
 # The look: these files are joined into one <style> in the page's head, in this order (later files can adjust earlier ones).
-STYLES="tokens base controls nav content sheet day space pages"
+STYLES="tokens base controls nav content sheet day space reward pages"
 HEAD=$(mktemp)
 node -e 'const fs=require("fs"),css=process.argv.slice(1).map(f=>fs.readFileSync("src/styles/"+f+".css","utf8")).join("");process.stdout.write(fs.readFileSync("src/head.html","utf8").replace("/*STYLES*/\n",()=>css))' $STYLES > "$HEAD"
 

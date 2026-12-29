@@ -116,17 +116,6 @@ VIEWS.today = () => {
 // Where the cards below add themselves: the end of the side column.
 const SIDE = '<!--side-->';
 const addSide = (page, card) => (page.includes(SIDE) ? page.replace(SIDE, () => card + SIDE) : page + card);
-function streak(h) {
-  let n = 0,
-    d = today();
-  if (!(S.logs.habits[d] || {})[h]) d = addDays(d, -1);
-  while ((S.logs.habits[d] || {})[h]) {
-    n++;
-    d = addDays(d, -1);
-  }
-  return n;
-}
-
 // ---------- Schedule ----------
 function evNote(b, adj) {
   const parts = adj.filter(x => x.id === b.id || x.id === b.id + '~2');

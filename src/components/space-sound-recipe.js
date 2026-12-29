@@ -128,8 +128,8 @@ const SOUNDS = {
     },
   },
 };
-async function makeSound(name) {
-  const { secs, loud, make } = SOUNDS[name];
+async function makeSound(name, recipe = SOUNDS[name]) {
+  const { secs, loud, make } = recipe;
   const ctx = new OfflineAudioContext(2, secs * RATE, RATE);
   make(mixer(ctx));
   const b = await ctx.startRendering();

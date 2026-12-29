@@ -90,7 +90,8 @@ FORM.logSave = o => {
   }
   closeModal();
   save('study');
-  toast('Logged ' + fM(sitMins(x)) + (sitMins(x) < dur(x.start, x.end) ? ' focused' : ''));
+  // A new sitting gets its message from the reward (components/rewards.js), if those are on.
+  if (i >= 0 || rewardLevel() !== 'all') toast('Logged ' + fM(sitMins(x)) + (sitMins(x) < dur(x.start, x.end) ? ' focused' : ''));
 };
 const _logSave = FORM.logSave;
 FORM.logSave = (o, f) => {

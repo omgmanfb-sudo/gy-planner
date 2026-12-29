@@ -77,6 +77,7 @@ VIEWS.appearance = () => {
        )}</label>`,
    )
    .join('')}</div></div>
+ ${rewardsCard()}
  <div class="card"><h2>Subject colours</h2><div class="list">${S.study.subjects.map(su => `<label class="row"><input type="color" value="${esc(su.color || '#2f6bff')}" data-ch="subjColor" data-s="${su.id}" ><span>${esc(su.name)}</span></label>`).join('') || '<span class="small mute">No subjects yet</span>'}</div></div>
  <div class="row"><button class="btn sm" data-act="uiReset">Reset appearance</button></div>
  </div></div>`

@@ -69,6 +69,7 @@ const UI_DEF = {
   tabs: ['today', 'schedule', 'study', 'focus'],
   start: 'today',
   motion: 'on',
+  rewards: 'all', // 'all', 'small' or 'none'
   look: 2, // 2 = the v2 design
 };
 // Pages taken out of the app. If one was your start page or a phone tab, ui() puts a standard page in its place.

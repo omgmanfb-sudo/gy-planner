@@ -221,3 +221,14 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - The scene's drawing programs are now made in the background where the browser can, so opening Orbit doesn't wait for them. The scene fades in over the night colours, and a device that can't draw it keeps those.
 - With no timer on, it draws about 16 pictures a second and rests after a minute without a touch, to save battery.
 - Fixed: waiting on the timer page slowly made the scene blurrier, because the slower drawing there was mistaken for a slow device.
+
+## v2.9 (30 Dec 2026): reward animations
+- **What plays.** A tick gets a small spark. Logged time gets a comet that joins the ring on Today's card, with your minutes and a phrase. Finished work, a study streak milestone or the day's planned hours fill the screen: a supernova, a rocket launch or an aurora. About one in six sessions of 25 minutes or more is followed by a rare sight, at most once a day. There are five to collect.
+- **It must be earned** (`src/logic/wins.js`). `src/components/rewards.js` wraps the few actions that can earn something, and compares your data just before and after. So importing, undoing, syncing and changes from another device never play anything. Finished work needs time logged for it (a paper needs a score or a time). The day's hours need all of the plan done and at least half of it logged, not only ticked. Editing a sitting plays nothing.
+- **Once only.** `S.logs.wins` (`{ id, t }`) remembers each big win and habit milestone, and `S.logs.sights` (`{ id, k, t }`) the rare sights. Both sync. A sight's id is its date, so two devices can't have one each.
+- **Only the biggest plays.** Other big wins of the same action are named on the same screen. A tap or any key closes it, and it closes by itself after about 5 seconds.
+- **Kinder study streak** (`src/logic/streaks.js`). A day still counts at 80% of its plan. A day with no study planned now passes, and one missed day a week is forgiven. The weekly review shows the best streak too. Milestones: 3, 7, 14, 30, 50, 100, then every 50.
+- **Phrases** (`src/logic/praise-lines.js`): 217, sorted by moment. None comes back until the rest of its group has been seen on that device. Appearance > Rewards > Phrases hides them or adds your own (`S.settings.praise`).
+- **Settings** in Appearance: All, Small only or None (synced), and sounds (off at first, per device). With animations off or reduced motion, a still picture shows the same words. In the last hour before the timetable's sleep slot everything is dimmer, shorter and silent, and no rare sight comes.
+- The scenes are drawn by shader code (`reward-shaders.js`, `reward-sight-shaders.js`, `reward-sight-shaders2.js`) and the sounds are made on the device (`reward-sound.js`). There are no picture or sound files. A device without WebGL shows the words on a dark screen.
+- 11 new tests in `tests/rewards.test.js`.
