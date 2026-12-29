@@ -207,3 +207,9 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - The sound starts off and is remembered on each device (`src/data/timer-sound.js`). A button fills the screen; Escape or another page leaves it.
 - It stands still while paused. With animations off in Appearance, or reduced motion on the device, nothing shakes, zooms or streaks. A device without WebGL shows a plain dark card.
 - `tests/harness.js` turns the drawing off unless a test asks for it (`gl: true`).
+
+## v2.8.1 (30 Dec 2026): space behind Today's card all the time
+- With no timer on, Today's top card shows the place your ship is parked at (the last one reached, Earth at first). The timer page already did this.
+- The scene's drawing programs are now made in the background where the browser can, so opening Orbit doesn't wait for them. The scene fades in over the night colours, and a device that can't draw it keeps those.
+- With no timer on, it draws about 16 pictures a second and rests after a minute without a touch, to save battery.
+- Fixed: waiting on the timer page slowly made the scene blurrier, because the slower drawing there was mistaken for a slow device.

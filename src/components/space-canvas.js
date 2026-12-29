@@ -1,7 +1,7 @@
 // Draws one picture of the focus timer's space scene with the device's graphics chip (WebGL).
 
 // One canvas is kept for the whole time Orbit is open and moved into whichever card shows it, because setting it up is slow.
-const Space = { cv: null, gl: null, progs: {}, sky: null, skyKey: '', failed: false };
+const Space = { cv: null, gl: null, progs: {}, sky: null, skyKey: '', soon: null, failed: false };
 
 function spaceSetup() {
   if (Space.gl || Space.failed) return !!Space.gl;
@@ -23,7 +23,8 @@ function spaceSetup() {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  Object.assign(Space, { cv, gl });
+  // Where the browser can, the drawing programs are made in the background, so opening Orbit never waits for them.
+  Object.assign(Space, { cv, gl, soon: gl.getExtension('KHR_parallel_shader_compile') });
   return true;
 }
 const SPACE_CODE = {
@@ -34,10 +35,15 @@ const SPACE_CODE = {
   nebula: () => GLSL_DEEP_TOP + GLSL_NEBULA,
   galaxy: () => GLSL_DEEP_TOP + GLSL_GALAXY,
 };
-// Each drawing program is made the first time it is needed.
-function spaceProgram(name) {
-  const { gl, progs } = Space;
-  if (progs[name]) return progs[name];
+// Each drawing program is started the first time it is asked for. This says whether it is ready to use.
+function spaceReady(name) {
+  const { gl, progs, soon } = Space,
+    x = (progs[name] ??= startProgram(name));
+  if (!x.at && (!soon || gl.getProgramParameter(x.p, soon.COMPLETION_STATUS_KHR))) x.at = finishProgram(name, x.p);
+  return !!x.at;
+}
+function startProgram(name) {
+  const { gl } = Space;
   const part = (type, code) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, code);
@@ -49,6 +55,11 @@ function spaceProgram(name) {
   gl.attachShader(p, part(gl.FRAGMENT_SHADER, GLSL_BASE + SPACE_CODE[name]()));
   gl.bindAttribLocation(p, 0, 'a');
   gl.linkProgram(p);
+  return { p, at: null };
+}
+// Checks a program and lists where its settings go.
+function finishProgram(name, p) {
+  const { gl } = Space;
   if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
     console.error('space', name, gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join('\n'));
   const at = {};
@@ -57,12 +68,12 @@ function spaceProgram(name) {
     const u = gl.getActiveUniform(p, i);
     at[u.name] = gl.getUniformLocation(p, u.name);
   }
-  return (progs[name] = { p, at });
+  return at;
 }
 // Runs one program over the whole card. vals: its settings, each a number or a list of 2 or 3 numbers.
 function spacePass(name, vals) {
   const { gl } = Space,
-    { p, at } = spaceProgram(name);
+    { p, at } = Space.progs[name];
   gl.useProgram(p);
   for (const k in vals) {
     if (!at[k]) continue;
@@ -97,6 +108,7 @@ function drawStillSky(w, h, s) {
   gl.deleteFramebuffer(fb);
   Space.skyKey = key;
 }
+const placeProgram = id => (DEEP.includes(LOOKS[id].kind) ? LOOKS[id].kind : 'globe');
 // One place, as a layer over the sky. it: { id, c: [x, y, radius], g, sun, sunOn, show }.
 function drawPlace(it, base, spin) {
   const L = LOOKS[it.id],
@@ -119,8 +131,12 @@ function drawPlace(it, base, spin) {
   });
 }
 // scene: { w, h, scale, look: [x, y], f: a moment from logic/flight.js, shake: [x, y], places, spin, travel, streak }
+// Returns true when everything was drawn, 'soon' when something is still being made ready, or false when it can't be drawn.
 function drawSpace(sc) {
   if (!spaceSetup()) return false;
+  const ready = ['sky', 'rush'].map(spaceReady).every(Boolean),
+    places = sc.places.filter(p => spaceReady(placeProgram(p.id)));
+  if (!ready || (!Space.skyKey && places.length < sc.places.length)) return 'soon';
   const { gl, cv } = Space,
     W = Math.round(sc.w * sc.scale),
     H = Math.round(sc.h * sc.scale);
@@ -132,6 +148,6 @@ function drawSpace(sc) {
   gl.disable(gl.BLEND);
   spacePass('rush', { ...base, uT: sc.travel, uGo: sc.streak, uBurn: sc.f.burn, uDrift: Math.sin(sc.spin.clock * 0.02) * 26 });
   gl.enable(gl.BLEND);
-  for (const it of sc.places) drawPlace(it, base, sc.spin);
-  return true;
+  for (const it of places) drawPlace(it, base, sc.spin);
+  return places.length === sc.places.length || 'soon';
 }

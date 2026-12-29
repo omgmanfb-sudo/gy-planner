@@ -1,7 +1,8 @@
-/* The space scene behind the focus timer and behind Today's card while the timer runs. */
-.space{position:relative;isolation:isolate;overflow:hidden;background:var(--space);--mute:var(--spacemute);box-shadow:inset 0 0 0 1px var(--line)}
+/* The space scene behind the focus timer and behind Today's top card. */
+.space{position:relative;isolation:isolate;overflow:hidden;--mute:var(--spacemute);box-shadow:inset 0 0 0 1px var(--line)}
 .space>.sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
-.space .btn:not(.pri):not(.ghost){background:var(--spacebtn)}.space .btn.ghost{background:var(--spacebtn2)}
+.sky.first{animation:skyin .8s ease-out}@keyframes skyin{from{opacity:0}}
+.space .btn:not(.pri):not(.ghost){background:var(--spacebtn)}.space .btn.did{background:color-mix(in srgb,var(--ok) 24%,var(--space))!important}.space .btn.ghost{background:var(--spacebtn2)}
 .space>:is(div:not(.dial):not(.set):not(.corner),h2),.timer .mid{text-shadow:var(--spaceglow)}
 .space .btn{text-shadow:none}
 /* the timer */

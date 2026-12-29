@@ -143,17 +143,23 @@ test('space: nothing shakes, zooms or streaks with animations off, and a clock r
   await a.close();
 });
 
-test('space: the scene is drawn on the timer and on Today while it runs, and stands still when paused', async () => {
+test('space: the scene is drawn behind the timer and Today, stands still when paused, and rests when nobody is there', async () => {
   const a = await open({ gl: true }); const skies = s => a.page.locator(s + '>.sky').count();
   const pic = () => a.ev(`(()=>{const d=new Uint8Array(4*90000);Space.gl.readPixels(0,0,300,300,Space.gl.RGBA,Space.gl.UNSIGNED_BYTE,d);return d.reduce((t,v,i)=>(t*31+v)%1000003,7)})()`);
   if (await a.ev('Space.failed')) { console.log('       (no WebGL here, skipped)'); return a.close(); }
-  eq(await skies('.timer'), 1);
-  await start(a, 'p25'); await a.page.clock.runFor(300); eq(await skies('.timer'), 1, 'after the page is redrawn');
+  // the drawing programs are made in the background, so wait until they are ready
+  const drawn = async s => { for (let i = 0; i < 100 && !(await skies(s) && await a.ev('!SpaceView.again')); i++) { await a.page.waitForTimeout(30); await a.page.clock.runFor(70); } eq(await skies(s), 1, 'drawn on ' + s); };
+  await drawn('.timer'); await start(a, 'p25'); await a.page.clock.runFor(300); await drawn('.timer');
   const p1 = await pic(); await a.page.clock.runFor(300); assert(p1 !== await pic(), 'moves');
-  await go(a, 'today'); eq(await skies('.hero.space'), 1); eq(await a.page.locator('.glance').count(), 1, 'what needs attention is still listed'); eq(await a.page.locator('.sky').count(), 1);
+  await go(a, 'today'); await drawn('.hero.space'); eq(await a.page.locator('.sky').count(), 1); eq(await a.page.locator('.glance').count(), 1, 'what needs attention is still listed');
   await a.page.click('.hero [data-act=tPause]'); await a.page.clock.runFor(200);
   const p2 = await pic(); await a.page.clock.runFor(1500); eq(await pic(), p2, 'still while paused');
-  await a.page.click('#mbox [data-act=modalClose]'); await a.page.click('.hero [data-act=tStop]'); eq(await a.page.locator('.sky').count(), 0, 'gone when the timer stops');
-  await a.page.clock.runFor(200); eq(await a.ev('SpaceView.card'), null, 'and drawing stops');
+  await a.page.click('#mbox [data-act=modalClose]'); await a.page.click('.hero [data-act=tStop]'); await a.page.keyboard.press('Escape');
+  // no timer: the place the ship is parked at
+  await drawn('.hero.space'); assert(!/left.*In focus/.test(await a.page.textContent('.hero')), 'no timer');
+  const p3 = await pic(); await a.page.clock.runFor(400); assert(p3 !== await pic(), 'moves with no timer too');
+  await a.ev('SpaceView.touched-=61000'); await a.page.clock.runFor(200); const p4 = await pic(); await a.page.clock.runFor(2000); eq(await pic(), p4, 'rests after a minute');
+  await a.page.mouse.move(300, 300); await a.page.mouse.move(340, 320); await a.page.clock.runFor(400); assert(p4 !== await pic(), 'and wakes when touched');
+  await go(a, 'habits'); await a.page.clock.runFor(200); eq(await a.ev('SpaceView.card'), null, 'drawing stops on other pages');
   eq(a.errors, [], 'errors'); await a.close();
 });

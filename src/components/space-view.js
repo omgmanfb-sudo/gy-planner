@@ -1,6 +1,6 @@
 // The focus timer's moving space scene: works out where everything is, and keeps drawing it while its card is on the screen.
 
-const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null };
+const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null, touched: 0 };
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const spaceStill = () => lessMotion.matches || document.documentElement.classList.contains('nomotion');
 
@@ -66,9 +66,9 @@ function measure(card) {
   const a = card.getBoundingClientRect(),
     b = card.querySelector('.dial').getBoundingClientRect(),
     acts = card.querySelector('.acts');
-  const box = { w: a.width, h: a.height, hero: !!acts, top: b.top - a.top, D: b.width, mid: b.left - a.left + b.width / 2 };
-  box.floor = acts ? acts.getBoundingClientRect().top - a.top - 13 : 0;
-  if (acts) box.words = SpaceView.words ??= wordsEnd(card) - a.left;
+  const box = { w: a.width, h: a.height, hero: card.classList.contains('hero'), top: b.top - a.top, D: b.width, mid: b.left - a.left + b.width / 2 };
+  box.floor = acts ? acts.getBoundingClientRect().top - a.top - 13 : a.height * 0.72;
+  if (box.hero) box.words = SpaceView.words ??= wordsEnd(card) - a.left;
   return box;
 }
 // Where the words and buttons beside the dial end, on the right. Measured again only when the card is redrawn or resized.
@@ -102,7 +102,13 @@ function spaceDraw(card, T, w) {
     travel: V.travel,
     streak: f.rush,
   });
-  if (ok && Space.cv.parentNode !== card) card.prepend(Space.cv);
+  if (!ok || !Space.skyKey) return ok; // nothing to show yet
+  if (Space.cv.parentNode !== card) {
+    // The very first time, the scene fades in over the card's night colours.
+    Space.cv.classList.toggle('first', !SpaceView.shown);
+    SpaceView.shown = true;
+    card.prepend(Space.cv);
+  }
   return ok;
 }
 function spaceFrame(now) {
@@ -112,6 +118,7 @@ function spaceFrame(now) {
   if (!V.card?.isConnected) return (V.card = null);
   V.raf = requestAnimationFrame(spaceFrame);
   if (gap < V.wait && !V.again) return;
+  const late = Math.max(0, Math.min(gap, 250) - Math.max(V.wait, 29) - 11); // how much this picture was held up
   V.last = now;
   const T = S.logs.timer,
     w = tripNow(T),
@@ -120,27 +127,33 @@ function spaceFrame(now) {
   // A paused ship stands still, so there is nothing new to draw until something changes.
   const frozen = !!T?.paused;
   if (frozen && !V.again) return;
+  // With no timer on, the scene rests after a minute without a touch, to save battery.
+  if (w.at === 'ready' && now - V.touched > 60000 && !V.again) return;
   if (!frozen) {
     V.clock += s;
     V.turn += s * 0.03;
     if (w.at === 'orbit') V.roll += s * 0.016;
     V.travel += s * (0.35 + 3.65 * viewMoment(w).rush);
   }
-  V.again = false;
   // About 30 pictures a second. Half that while you wait to start, to save battery, and one a second with animations off.
   V.wait = still ? 1000 : w.at === 'ready' ? 62 : 29;
   const t0 = performance.now();
-  if (!spaceDraw(V.card, T, w) && Space.failed) V.card = null;
+  const drawn = spaceDraw(V.card, T, w);
+  if (!drawn) V.card = null;
+  V.again = drawn === 'soon';
   // On a slow device the scene is drawn a little softer, so it stays smooth.
-  if (still || frozen) return;
-  V.cost = V.cost * 0.92 + (performance.now() - t0 + Math.max(0, Math.min(gap, 250) - 40)) * 0.08;
+  if (still || frozen || V.again) return;
+  V.cost = V.cost * 0.92 + (performance.now() - t0 + late) * 0.08;
   if (V.cost > 24 && V.quality > 0.65) Object.assign(V, { quality: V.quality - 0.1, cost: 8 });
 }
 const spaceResize = new ResizeObserver(() => Object.assign(SpaceView, { again: true, words: null }));
+for (const e of ['pointermove', 'pointerdown', 'keydown', 'scroll'])
+  addEventListener(e, () => (SpaceView.touched = performance.now()), { passive: true });
 // Shows the scene behind this card until the card is gone. Does nothing on a device that can't draw it.
 function showSpace(card) {
   if (!card || Space.failed) return;
   const V = SpaceView;
+  if (!V.card) V.touched = performance.now();
   if (V.card !== card) {
     spaceResize.disconnect();
     spaceResize.observe(card);
