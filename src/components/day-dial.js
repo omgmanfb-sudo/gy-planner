@@ -1,4 +1,4 @@
-// Orbit's dial: your day drawn as an orbit (24 hours, midnight at the bottom, noon at the top), and the ring of the focus timer.
+// Orbit's dial: your day drawn as an orbit (24 hours, midnight at the bottom, noon at the top).
 
 const RING = (r, more) =>
   `<circle cx="100" cy="100" r="${r}" fill="none" pathLength="1440" transform="rotate(90 100 100)" ${more}/>`;
@@ -27,14 +27,4 @@ function dayDial(d, bl, mid, part) {
   if (isT) dialSeen = true;
   const label = `Your day as a ring: ${done} of ${bl.length} blocks done${isT ? ', now ' + fT(clockNow()) : ''}`;
   return `<div class="dial${arrive ? ' arrive' : ''}" style="--at:${((nowMin() % 1440) / 1440) * 360}deg"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(label)}">${RING(87, 'stroke="#fff" stroke-opacity=".1" stroke-width="1.5"')}${arcs}<circle cx="100" cy="100" r="52" fill="var(--planet)"/>${part == null ? '' : RING(60, 'stroke="#fff" stroke-opacity=".14" stroke-width="4"') + RING(60, `stroke="var(--now)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${Math.max(1, part * 1440)} 1440"`)}${isT ? satellite : ''}</svg><div class="mid" aria-hidden="true"><b class="${mid[0].length > 5 ? 'long' : ''}">${esc(mid[0])}</b>${esc(mid[1])}</div></div>`;
-}
-// The focus timer's ring. setRing moves it: 0 = just started, 1 = finished.
-const timerRing = inner =>
-  `<div class="dial" id="tring"><svg viewBox="0 0 200 200" aria-hidden="true">${RING(87, 'stroke="#fff" stroke-opacity=".14" stroke-width="5"')}${RING(87, 'id="tarc" stroke="var(--now)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.01 1440"')}${satellite}</svg><div class="mid">${inner}</div></div>`;
-function setRing(p) {
-  const el = document.getElementById('tring');
-  if (!el) return;
-  p = Math.max(0, Math.min(1, p));
-  el.style.setProperty('--at', p * 360 + 'deg');
-  document.getElementById('tarc').setAttribute('stroke-dasharray', `${Math.max(0.01, p * 1440)} 1440`);
 }

@@ -47,7 +47,7 @@
 @media(hover:hover){.week a:hover{background:var(--bg2)}}
 /* focus timer */
 .timer{padding:28px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px;text-align:center}
-.timer .dial{width:min(300px,76vw)}.timer .mid{color:var(--planet);font-size:var(--t-sub)}
+.timer .mid{font-size:var(--t-sub)}
 .clock{font-size:calc(58*var(--pt));font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
 .timer .set{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(440px,100%)}.timer .seg{width:100%}.timer .seg button.on{background:rgba(255,255,255,.2)}
-.timer .tbar i{background:var(--now)}
+.timer .tbar{height:4px}.timer .tbar i{background:rgba(255,255,255,.6)}

@@ -18,19 +18,27 @@ VIEWS.focus = () => {
   const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
   return (
     top('Focus timer', 'Runs on every device: start on your Mac, check it on your phone') +
-    `<div class="grid g2"><div class="night timer">
- ${timerRing(`<span class="mute" id="tphase">${T ? (T.phase === 'break' ? 'Break' : 'Focus') + (T.paused ? ' · paused' : '') : 'Ready'}</span><span class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</span>`)}
- <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
+    `<div class="grid g2"><div class="night space timer${timerFull ? ' full' : ''}">
+ <div class="dial"><div class="mid"><span id="tphase">${tripText(T)}</span><span class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</span></div></div>
+ <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2><div id="troute">${routeLine(T)}</div>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
  ${
    T
      ? `<div class="row" style="justify-content:center">${T.paused ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>` : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`}<button class="btn pri" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
      : `<div class="set">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="seg">${PRESETS.map(p => `<button class="${p[0] === mode ? 'on' : ''}" aria-pressed="${p[0] === mode}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn pri" data-act="tStart">${ico('play', 1)} Start</button></div>`
- }</div>
+ }${timerCorner()}</div>
  <div class="card" style="align-self:start"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
- <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`
+ <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div><div class="small mute" style="margin-top:12px">${reachedText()}</div></div></div>`
   );
 };
+// From here to there: the two places and how far along the ship is. During a break, one line about the place you reached.
+function routeLine(T) {
+  const w = tripNow(T);
+  if (w.at === 'orbit') return `<div class="small">${PLACES[w.to].what}</div>`;
+  const to = w.to ? PLACES[w.to].s : '?';
+  return `<div class="route"><span>${PLACES[w.from].s}</span><i style="--p:${(w.part * 100).toFixed(1)}%"></i><span${w.to ? '' : ' role="img" aria-label="A surprise"'}>${to}</span></div>`;
+}
 MOUNT.focus = () => {
+  showSpace($('#main .timer'));
   everySecond(() => {
     const T = S.logs.timer,
       el = document.getElementById('tclock');
@@ -38,6 +46,7 @@ MOUNT.focus = () => {
     if (!T) return;
     const c = focusClock(T);
     if (c.over) {
+      logArrivals(T);
       if (T.phase === 'focus' && T.mode === 'block') {
         notify('Block finished — log what you got through');
         const p = fromTimer(T);
@@ -58,6 +67,7 @@ MOUNT.focus = () => {
       } else {
         notify('Break over — back to it');
         T.phase = 'focus';
+        T.trip = newTrip();
         T.at = Date.now();
         T.acc = 0;
         T.fStart = clockNow();
@@ -72,8 +82,10 @@ MOUNT.focus = () => {
       if (T.paused && g.length) g.push([Date.now(), Date.now()]);
       sg.innerHTML = g.length ? segBar({ segs: g }) : '';
     }
-    setRing(c.part);
+    document.getElementById('tphase').textContent = tripText(T);
+    document.getElementById('troute').innerHTML = routeLine(T);
     el.textContent = c.text;
+    el.classList.toggle('long', c.text.length > 5);
   });
 };
 // Timeline bar: focused stretches filled, pauses as gaps, between the sitting's start and end
@@ -129,8 +141,9 @@ ACT.tStart = () => {
     fStart: clockNow(),
     paused: false,
     segs: [],
+    trip: newTrip(),
   };
-  chime();
+  if (!spaceSoundOn()) chime(); // the ship's engines say it instead
   save('logs');
 };
 ACT.tPause = () => {
@@ -152,6 +165,7 @@ ACT.tResume = () => {
 ACT.tStop = () => {
   const T = S.logs.timer;
   const p = fromTimer(T);
+  logArrivals(T);
   S.logs.timer = null;
   save('logs');
   if (T.phase === 'focus') openLog(p, true);

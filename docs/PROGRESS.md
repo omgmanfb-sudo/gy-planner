@@ -197,3 +197,13 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - In v2.7 any short sitting inside a block stopped Mark done from asking. Now it asks when less than half of the block so far is logged, and fills in only the longest stretch without a sitting. A ticked homework slot adds the time its sittings left out (`unlogged` in `src/components/block-row.js`).
 - An import that fails partway can't leave recap dates switched off.
 - Tests seed their data once even if a busy browser loses a store on reload. 2 new tests (126 in all).
+
+## v2.8 (29 Dec 2026): the focus timer flies through space
+- The timer page and Today's "In focus" card show a moving space scene. You wait in orbit, blast off on Start, watch the next place grow while you study, and brake into orbit as the timer reaches zero. The break is spent there, and the next session leaves from that place. The first one ever leaves from Earth.
+- 24 places: Earth, 12 others in the solar system, 7 planets around other stars, a star, a nebula, the black hole at the centre of our galaxy and the Andromeda Galaxy. The next one is random, and all come up once before any repeats. To add one: `src/logic/places.js` for its name and distance, `src/components/space-looks.js` for its look.
+- The stopwatch reaches a place every hour and flies on.
+- `S.logs.places` is the log of places reached: `{ id, k, t }`. Only sessions that ran to the end count, or whole hours on the stopwatch. The id comes from the trip, so two devices never count one arrival twice. The timer keeps its trip in `S.logs.timer.trip`; a timer started before this update has none, flies from Earth to Mars and isn't logged.
+- `src/logic/flight.js` holds the launch and landing second by second. The picture (`space-view.js`, `space-canvas.js` and the shader files) and the sound (`space-sound-recipe.js`, `space-sound.js`) both follow it, so they stay together. There are no picture or sound files.
+- The sound starts off and is remembered on each device (`src/data/timer-sound.js`). A button fills the screen; Escape or another page leaves it.
+- It stands still while paused. With animations off in Appearance, or reduced motion on the device, nothing shakes, zooms or streaks. A device without WebGL shows a plain dark card.
+- `tests/harness.js` turns the drawing off unless a test asks for it (`gl: true`).

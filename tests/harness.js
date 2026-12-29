@@ -8,13 +8,15 @@ const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 let browser;
 // Boot a fresh app profile. data: sections to put in localStorage; now: ISO local time for the fixed clock.
-async function boot({ data, now = '2026-12-07T09:00:00', extra = {}, init, url, block } = {}) {
+async function boot({ data, now = '2026-12-07T09:00:00', extra = {}, init, url, block, gl } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Asia/Singapore', serviceWorkers: url ? 'allow' : 'block' });
   if (block) await ctx.route(block, r => r.abort());
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.clock.install({ time: new Date(now + '+08:00') });
+  // The space scene is drawn only in tests that ask for it: drawing it thousands of times would make every test slow.
+  if (!gl) await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...x) { return k === 'webgl' ? null : g.call(this, k, ...x); }; });
   if (init) await page.addInitScript(init);
   await page.addInitScript(([d, x]) => {
     // Seeded once only. Both stores are marked, because a busy browser can lose one of them on a reload.

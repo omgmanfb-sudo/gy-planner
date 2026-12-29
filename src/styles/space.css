@@ -1,0 +1,24 @@
+/* The space scene behind the focus timer and behind Today's card while the timer runs. */
+.space{position:relative;isolation:isolate;overflow:hidden;background:#02020a;--mute:#cbc9dc;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.space>.sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
+.space .btn:not(.pri):not(.ghost){background:rgba(46,45,62,.88)}.space .btn.ghost{background:rgba(12,12,22,.55)}
+.space>:is(div:not(.dial):not(.set):not(.corner),h2),.timer .mid{text-shadow:0 0 3px #000,0 0 7px #000,0 0 14px #000}
+.space .btn{text-shadow:none}
+/* the timer */
+.timer{gap:14px;padding-top:64px}
+.timer .dial{width:min(290px,74vw)}.timer .mid{place-content:start center;padding-top:4px;color:#e4e2f0}
+.timer .clock{font-size:calc(68*var(--pt))}.timer .clock.long{font-size:calc(56*var(--pt))}
+.timer .set :is(.seg,select){background-color:rgba(40,39,56,.88)}
+.timer .corner{position:absolute;top:12px;right:12px;display:flex;gap:8px}.timer .corner .btn{width:max(40px,var(--ctl));height:max(40px,var(--ctl));min-height:0;padding:0}
+/* the way from one place to the next: a line that fills up */
+.route{display:flex;align-items:center;gap:12px;font-size:var(--t-foot);color:#e4e2f0}
+#troute{width:min(420px,100%)}
+.route i{flex:1 1 60px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--now) var(--p),rgba(255,255,255,.26) var(--p));position:relative}
+.route i::after{content:"";position:absolute;left:var(--p);top:50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--now)}
+/* filling the screen */
+.timer.full{position:fixed;inset:0;z-index:45;border-radius:0;align-content:center;box-shadow:none;overflow:auto;padding:calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.timer.full .dial{width:min(520px,50vh,84vw)}.timer.full .clock{font-size:clamp(calc(52*var(--pt)),min(14vh,20vw),150px)}.timer.full .clock.long{font-size:clamp(calc(48*var(--pt)),min(14vh,16vw),150px)}
+.timer.full .corner{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+.timerfull,.timerfull body{overflow:hidden}.timerfull body{visibility:hidden}.timerfull :is(.timer.full,#modal,#toast){visibility:visible}
+@media(min-width:760px){.timer:not(.full){padding-top:40px}}
+@media(max-height:460px){.timer.full{padding-block:12px;gap:8px}.timer.full .dial{width:46vh}}

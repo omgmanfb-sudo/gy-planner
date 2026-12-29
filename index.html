@@ -322,10 +322,34 @@ td.r,th.r{text-align:right}td.w{min-width:220px}
 @media(hover:hover){.week a:hover{background:var(--bg2)}}
 /* focus timer */
 .timer{padding:28px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px;text-align:center}
-.timer .dial{width:min(300px,76vw)}.timer .mid{color:var(--planet);font-size:var(--t-sub)}
+.timer .mid{font-size:var(--t-sub)}
 .clock{font-size:calc(58*var(--pt));font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
 .timer .set{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(440px,100%)}.timer .seg{width:100%}.timer .seg button.on{background:rgba(255,255,255,.2)}
-.timer .tbar i{background:var(--now)}
+.timer .tbar{height:4px}.timer .tbar i{background:rgba(255,255,255,.6)}
+/* The space scene behind the focus timer and behind Today's card while the timer runs. */
+.space{position:relative;isolation:isolate;overflow:hidden;background:#02020a;--mute:#cbc9dc;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.space>.sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
+.space .btn:not(.pri):not(.ghost){background:rgba(46,45,62,.88)}.space .btn.ghost{background:rgba(12,12,22,.55)}
+.space>:is(div:not(.dial):not(.set):not(.corner),h2),.timer .mid{text-shadow:0 0 3px #000,0 0 7px #000,0 0 14px #000}
+.space .btn{text-shadow:none}
+/* the timer */
+.timer{gap:14px;padding-top:64px}
+.timer .dial{width:min(290px,74vw)}.timer .mid{place-content:start center;padding-top:4px;color:#e4e2f0}
+.timer .clock{font-size:calc(68*var(--pt))}.timer .clock.long{font-size:calc(56*var(--pt))}
+.timer .set :is(.seg,select){background-color:rgba(40,39,56,.88)}
+.timer .corner{position:absolute;top:12px;right:12px;display:flex;gap:8px}.timer .corner .btn{width:max(40px,var(--ctl));height:max(40px,var(--ctl));min-height:0;padding:0}
+/* the way from one place to the next: a line that fills up */
+.route{display:flex;align-items:center;gap:12px;font-size:var(--t-foot);color:#e4e2f0}
+#troute{width:min(420px,100%)}
+.route i{flex:1 1 60px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--now) var(--p),rgba(255,255,255,.26) var(--p));position:relative}
+.route i::after{content:"";position:absolute;left:var(--p);top:50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--now)}
+/* filling the screen */
+.timer.full{position:fixed;inset:0;z-index:45;border-radius:0;align-content:center;box-shadow:none;overflow:auto;padding:calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.timer.full .dial{width:min(520px,50vh,84vw)}.timer.full .clock{font-size:clamp(calc(52*var(--pt)),min(14vh,20vw),150px)}.timer.full .clock.long{font-size:clamp(calc(48*var(--pt)),min(14vh,16vw),150px)}
+.timer.full .corner{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+.timerfull,.timerfull body{overflow:hidden}.timerfull body{visibility:hidden}.timerfull :is(.timer.full,#modal,#toast){visibility:visible}
+@media(min-width:760px){.timer:not(.full){padding-top:40px}}
+@media(max-height:460px){.timer.full{padding-block:12px;gap:8px}.timer.full .dial{width:46vh}}
 /* Layouts used by one page only: Schedule, Revision, More and Appearance. */
 /* Schedule: blocks read like a list, and turn into fields when you point at or tap them */
 .blocks td{padding-block:5px}.blocks td:nth-child(-n+2){width:112px}.blocks td:nth-child(4){width:128px}.blocks td:last-child{width:34px}
@@ -727,6 +751,11 @@ function setTextSize(v) {
   lsSet('textsize', v);
 }
 
+// Saves whether the focus timer's spaceship sound is on, on this device only. It starts off.
+
+const spaceSoundOn = () => lsGet('spacesound') === true;
+const setSpaceSound = on => lsSet('spacesound', !!on);
+
 // Keeps your data in step between devices through your own Supabase project.
 
 const sync = {
@@ -863,7 +892,7 @@ const GOOGLE_SQL="-- Orbit → Google Calendar and Tasks. Run once in Supabase �
 const GOOGLE_TS="// Orbit → Google Calendar and Google Tasks (one way). Deploy as a Supabase Edge Function named orbit-google\n// with Verify JWT turned off. Needs two secrets: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.\n// Orbit only ever writes to its own \"Orbit\" calendar and \"Orbit\" task list; your other calendars are never touched.\nimport { createClient } from \"npm:@supabase/supabase-js@2\";\n\nconst firstSecret = () => {\n  try { return Object.values(JSON.parse(Deno.env.get(\"SUPABASE_SECRET_KEYS\") || \"{}\"))[0] as string; } catch { return \"\"; }\n};\nconst KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\") || firstSecret();\nconst sb = createClient(Deno.env.get(\"SUPABASE_URL\")!, KEY, { auth: { persistSession: false } });\nconst CID = Deno.env.get(\"GOOGLE_CLIENT_ID\") || \"\", CSEC = Deno.env.get(\"GOOGLE_CLIENT_SECRET\") || \"\";\nconst CORS = {\n  \"Access-Control-Allow-Origin\": \"*\",\n  \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\",\n  \"Access-Control-Allow-Methods\": \"POST, OPTIONS\",\n};\nconst out = (o: unknown, status = 200) =>\n  new Response(JSON.stringify(o), { status, headers: { ...CORS, \"Content-Type\": \"application/json\" } });\nclass Oops extends Error {}\n\ntype Link = { user_id: string; refresh: string; email?: string; cal_id?: string; list_id?: string };\n\nasync function token(refresh: string) {\n  const r = await fetch(\"https://oauth2.googleapis.com/token\", {\n    method: \"POST\", headers: { \"Content-Type\": \"application/x-www-form-urlencoded\" },\n    body: new URLSearchParams({ client_id: CID, client_secret: CSEC, refresh_token: refresh, grant_type: \"refresh_token\" }),\n  });\n  const j = await r.json();\n  if (!r.ok) throw new Oops(j.error === \"invalid_grant\" ? \"Google access was removed or expired. Press Connect Google again.\" : \"Google token: \" + (j.error_description || j.error));\n  return j.access_token as string;\n}\n\nfunction api(at: string) {\n  return async (method: string, url: string, body?: unknown) => {\n    for (let attempt = 0; ; attempt++) {\n      const r = await fetch(url, {\n        method, headers: { Authorization: \"Bearer \" + at, ...(body ? { \"Content-Type\": \"application/json\" } : {}) },\n        body: body ? JSON.stringify(body) : undefined,\n      });\n      if ((r.status === 403 || r.status === 429 || r.status >= 500) && attempt < 4) {\n        const t = await r.text();\n        if (r.status !== 403 || /rate|quota|limit/i.test(t)) { await new Promise((s) => setTimeout(s, 600 * 2 ** attempt)); continue; }\n        throw new Oops(`Google ${r.status}: ${t.slice(0, 200)}`);\n      }\n      if (r.status === 204) return {};\n      const j = await r.json().catch(() => ({}));\n      if (!r.ok) { const e = new Oops(`Google ${r.status}: ${j?.error?.message || \"\"}`); (e as any).status = r.status; throw e; }\n      return j;\n    }\n  };\n}\n\nasync function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {\n  let i = 0; const errs: string[] = [];\n  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {\n    while (i < items.length) { const x = items[i++]; try { await fn(x); } catch (e) { errs.push(String((e as Error).message)); } }\n  }));\n  return errs;\n}\n\nasync function ensureCal(g: ReturnType<typeof api>, link: Link, tz: string) {\n  if (link.cal_id) {\n    try { await g(\"GET\", `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(link.cal_id)}`); return link.cal_id; }\n    catch (e) { if ((e as any).status !== 404 && (e as any).status !== 403) throw e; }\n  }\n  const c = await g(\"POST\", \"https://www.googleapis.com/calendar/v3/calendars\", { summary: \"Orbit\", description: \"Your Orbit study plan. Orbit keeps this calendar up to date; changes made here are overwritten.\", timeZone: tz });\n  await sb.from(\"google_link\").update({ cal_id: c.id }).eq(\"user_id\", link.user_id);\n  return c.id as string;\n}\nasync function ensureList(g: ReturnType<typeof api>, link: Link) {\n  if (link.list_id) {\n    try { await g(\"GET\", `https://tasks.googleapis.com/tasks/v1/users/@me/lists/${link.list_id}`); return link.list_id; }\n    catch (e) { if ((e as any).status !== 404) throw e; }\n  }\n  const l = await g(\"POST\", \"https://tasks.googleapis.com/tasks/v1/users/@me/lists\", { title: \"Orbit\" });\n  await sb.from(\"google_link\").update({ list_id: l.id }).eq(\"user_id\", link.user_id);\n  return l.id as string;\n}\n\ntype Ev = { k: string; summary: string; description?: string; start: string; end: string; colorId?: string };\ntype Tk = { k: string; title: string; notes?: string; due?: string; done?: boolean };\nconst evHash = (e: Ev) => [e.summary, e.description || \"\", e.start, e.end, e.colorId || \"\"].join(\"|\");\nconst MARK = /\\n?\\[orbit:([^\\]]+)\\]\\s*$/;\n\nasync function syncCal(g: ReturnType<typeof api>, cal: string, tz: string, from: string, to: string, want: Ev[]) {\n  const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal)}/events`;\n  const have: any[] = []; let page = \"\";\n  do {\n    const q = new URLSearchParams({ timeMin: from, timeMax: to, singleEvents: \"true\", maxResults: \"2500\", showDeleted: \"false\" });\n    if (page) q.set(\"pageToken\", page);\n    const r = await g(\"GET\", base + \"?\" + q); have.push(...(r.items || [])); page = r.nextPageToken || \"\";\n  } while (page);\n  const byK = new Map<string, any>();\n  const dupes: any[] = [];\n  const fromT = new Date(from).getTime();\n  for (const h of have) { const k = h.extendedProperties?.private?.k; if (!k) continue; if (new Date(h.start?.dateTime || h.start?.date).getTime() < fromT) continue; if (byK.has(k)) dupes.push(h); else byK.set(k, h); }\n  const body = (e: Ev) => ({\n    summary: e.summary, description: e.description || \"\", colorId: e.colorId || undefined,\n    start: { dateTime: e.start, timeZone: tz }, end: { dateTime: e.end, timeZone: tz },\n    reminders: { useDefault: false, overrides: [] }, transparency: \"opaque\",\n    extendedProperties: { private: { k: e.k, h: evHash(e) } },\n  });\n  const ins: Ev[] = [], upd: [any, Ev][] = [];\n  const wantK = new Set(want.map((e) => e.k));\n  for (const e of want) { const h = byK.get(e.k); if (!h) ins.push(e); else if (h.extendedProperties.private.h !== evHash(e)) upd.push([h, e]); }\n  const del = [...dupes, ...[...byK.values()].filter((h) => !wantK.has(h.extendedProperties.private.k))];\n  const errs = [\n    ...(await pool(ins, 4, async (e) => { await g(\"POST\", base, body(e)); })),\n    ...(await pool(upd, 4, async ([h, e]) => { await g(\"PUT\", `${base}/${h.id}`, body(e)); })),\n    ...(await pool(del, 4, async (h) => { try { await g(\"DELETE\", `${base}/${h.id}`); } catch (x) { if ((x as any).status !== 410 && (x as any).status !== 404) throw x; } })),\n  ];\n  return { added: ins.length, changed: upd.length, removed: del.length, errors: errs.slice(0, 3) };\n}\n\nasync function syncTasks(g: ReturnType<typeof api>, list: string, want: Tk[]) {\n  const base = `https://tasks.googleapis.com/tasks/v1/lists/${list}/tasks`;\n  const have: any[] = []; let page = \"\";\n  do {\n    const q = new URLSearchParams({ maxResults: \"100\", showCompleted: \"true\", showHidden: \"true\" });\n    if (page) q.set(\"pageToken\", page);\n    const r = await g(\"GET\", base + \"?\" + q); have.push(...(r.items || [])); page = r.nextPageToken || \"\";\n  } while (page);\n  const byK = new Map<string, any>(); const dupes: any[] = [];\n  for (const h of have) { const m = (h.notes || \"\").match(MARK); if (!m) continue; if (byK.has(m[1])) dupes.push(h); else byK.set(m[1], h); }\n  const body = (t: Tk) => ({\n    title: t.title, notes: ((t.notes || \"\") + \"\\n[orbit:\" + t.k + \"]\").trim(),\n    due: t.due ? t.due + \"T00:00:00.000Z\" : null, status: t.done ? \"completed\" : \"needsAction\",\n    ...(t.done ? {} : { completed: null }),\n  });\n  const same = (h: any, t: Tk) => {\n    const b = body(t);\n    return h.title === b.title && (h.notes || \"\") === b.notes && (h.due || \"\").slice(0, 10) === (t.due || \"\") && h.status === b.status;\n  };\n  const ins: Tk[] = [], upd: [any, Tk][] = []; const wantK = new Set(want.map((t) => t.k));\n  for (const t of want) { const h = byK.get(t.k); if (!h) ins.push(t); else if (!same(h, t)) upd.push([h, t]); }\n  const del = [...dupes, ...[...byK.values()].filter((h) => !wantK.has((h.notes || \"\").match(MARK)[1]))];\n  const errs = [\n    ...(await pool(ins, 3, async (t) => { await g(\"POST\", base, body(t)); })),\n    ...(await pool(upd, 3, async ([h, t]) => { await g(\"PATCH\", `${base}/${h.id}`, body(t)); })),\n    ...(await pool(del, 3, async (h) => { try { await g(\"DELETE\", `${base}/${h.id}`); } catch (x) { if ((x as any).status !== 404) throw x; } })),\n  ];\n  return { added: ins.length, changed: upd.length, removed: del.length, errors: errs.slice(0, 3) };\n}\n\nDeno.serve(async (req) => {\n  if (req.method === \"OPTIONS\") return new Response(\"ok\", { headers: CORS });\n  try {\n    if (!KEY) return out({ error: \"No service key found in the function environment\" }, 500);\n    if (!CID || !CSEC) return out({ error: \"Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET under Edge Functions → Secrets\" }, 500);\n    const body = await req.json().catch(() => ({}));\n    if (body.op === \"config\") return out({ clientId: CID });\n    const jwt = (req.headers.get(\"Authorization\") || \"\").replace(/^Bearer\\s+/i, \"\");\n    const { data: u } = await sb.auth.getUser(jwt);\n    if (!u?.user) return out({ error: \"Sign in to Orbit (Settings → Sync) first\" }, 401);\n    const me = u.user.id;\n\n    if (body.op === \"connect\") {\n      let r: Response | null = null, j: any = {};\n      for (const ru of [body.origin, \"postmessage\"].filter(Boolean)) {\n        r = await fetch(\"https://oauth2.googleapis.com/token\", {\n          method: \"POST\", headers: { \"Content-Type\": \"application/x-www-form-urlencoded\" },\n          body: new URLSearchParams({ code: body.code, client_id: CID, client_secret: CSEC, redirect_uri: ru, grant_type: \"authorization_code\" }),\n        });\n        j = await r.json();\n        if (r.ok || j.error !== \"redirect_uri_mismatch\") break;\n      }\n      if (!r!.ok) return out({ error: \"Google sign-in: \" + (j.error_description || j.error) }, 400);\n      let email = \"\";\n      try { email = JSON.parse(atob(j.id_token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))).email || \"\"; } catch { /* no id token */ }\n      const { data: old } = await sb.from(\"google_link\").select(\"refresh\").eq(\"user_id\", me).maybeSingle();\n      const refresh = j.refresh_token || old?.refresh;\n      if (!refresh) return out({ error: \"Google didn't send a long-term token. Remove Orbit's access at myaccount.google.com/permissions, then connect again.\" }, 400);\n      const { error } = await sb.from(\"google_link\").upsert({ user_id: me, refresh, email, u: new Date().toISOString() });\n      if (error) return out({ error: \"google_link: \" + error.message }, 500);\n      return out({ ok: true, email });\n    }\n\n    const { data: link, error: le } = await sb.from(\"google_link\").select(\"*\").eq(\"user_id\", me).maybeSingle();\n    if (le) return out({ error: \"google_link: \" + le.message }, 500);\n    if (body.op === \"status\") return out({ connected: !!link, email: link?.email || \"\" });\n    if (!link) return out({ error: \"Not connected to Google yet\" }, 400);\n\n    if (body.op === \"disconnect\") {\n      await fetch(\"https://oauth2.googleapis.com/revoke?token=\" + encodeURIComponent(link.refresh), { method: \"POST\" }).catch(() => {});\n      await sb.from(\"google_link\").delete().eq(\"user_id\", me);\n      return out({ ok: true });\n    }\n\n    if (body.op === \"sync\") {\n      const g = api(await token(link.refresh));\n      const tz = body.tz || \"Asia/Singapore\";\n      const res: Record<string, unknown> = {};\n      if (body.calendar) {\n        const cal = await ensureCal(g, link, tz);\n        res.calendar = await syncCal(g, cal, tz, body.from, body.to, body.events || []);\n      }\n      if (body.tasks) {\n        const list = await ensureList(g, link);\n        res.tasks = await syncTasks(g, list, body.taskList || []);\n      }\n      await sb.from(\"google_link\").update({ u: new Date().toISOString() }).eq(\"user_id\", me);\n      return out(res);\n    }\n    return out({ error: \"Unknown request\" }, 400);\n  } catch (e) {\n    return out({ error: String((e as Error).message || e) }, e instanceof Oops ? 400 : 500);\n  }\n});\n";
 
 // Built by build.sh from src/widget/. Do not edit.
-const WIDGET_JS="// Variables used by Scriptable.\n// These must be at the very top of the file. Do not edit.\n// icon-color: deep-purple; icon-glyph: calendar-alt;\n\n// Orbit schedule widget, from Orbit v2.7.1. Copied from Orbit: Settings > iPhone widget.\n{\n// Small helpers used everywhere: picking page elements, escaping text, dates, times and number formats.\n\n// ---------- helpers ----------\nconst $ = s => document.querySelector(s);\nconst esc = s =>\n  String(s ?? '').replace(\n    /[&<>\"']/g,\n    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c],\n  );\nconst safeUrl = u => (/^https:\\/\\//i.test(String(u || '')) ? String(u) : '');\nconst uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5);\nconst pad = n => String(n).padStart(2, '0');\nconst ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());\nconst pYmd = s => {\n  const [y, m, d] = String(s).split('-').map(Number);\n  return new Date(y, (m || 1) - 1, d || 1);\n};\nconst addDays = (s, n) => {\n  const d = pYmd(s);\n  d.setDate(d.getDate() + n);\n  return ymd(d);\n};\nconst diffDays = (a, b) => Math.round((pYmd(b) - pYmd(a)) / 864e5);\nconst DS = 240; // the planner day starts at 4am, so 00:40 and 01:30 belong to the evening before\nconst tmin = t => {\n  if (!t) return null;\n  const [h, m] = String(t).split(':').map(Number);\n  const v = h * 60 + (m || 0);\n  return v < DS ? v + 1440 : v;\n};\nconst nowMin = () => {\n  const d = new Date();\n  const v = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;\n  return v < DS ? v + 1440 : v;\n};\nconst today = () => ymd(new Date(Date.now() - DS * 60000));\nconst dur = (a, b) => {\n  const x = tmin(a),\n    y = tmin(b);\n  if (x == null || y == null) return 0;\n  let r = y - x;\n  if (r < 0) r += 1440;\n  return r;\n};\nconst fT = t => {\n  if (!t) return '';\n  const [h, m] = String(t).split(':').map(Number);\n  const ap = h >= 12 ? 'pm' : 'am';\n  return (h % 12 || 12) + (m ? ':' + pad(m) : '') + ap;\n};\n// Start and end as short as they can be: 9:25–11:20am, or 11:30am–12:30pm.\nconst fR = (a, b) => {\n  const x = fT(a),\n    y = fT(b);\n  return !y ? x : (x.slice(-2) === y.slice(-2) ? x.slice(0, -2) : x) + '–' + y;\n};\nconst fM = m => {\n  m = Math.round(m || 0);\n  const h = Math.floor(m / 60),\n    r = m % 60;\n  return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm';\n};\nconst fD = (s, o) =>\n  s\n    ? pYmd(s).toLocaleDateString('en-SG', o || { weekday: 'short', day: 'numeric', month: 'short' })\n    : '';\nconst clockNow = () => {\n  const d = new Date();\n  return pad(d.getHours()) + ':' + pad(d.getMinutes());\n};\nconst num = v => (v === '' || v == null || isNaN(+v) ? null : +v);\nconst weekStart = s => {\n  const d = pYmd(s);\n  const k = (d.getDay() + 6) % 7;\n  d.setDate(d.getDate() - k);\n  return ymd(d);\n};\n\n// ---------- modals ----------\nconst clone = x => JSON.parse(JSON.stringify(x));\n// ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets,\n// patterns, driving lessons, GP bank, history, exam mode, calendar export =================\nconst avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);\nconst dl = (name, text, type) => {\n  const a = document.createElement('a');\n  a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));\n  a.download = name;\n  document.body.appendChild(a);\n  a.click();\n  setTimeout(() => {\n    URL.revokeObjectURL(a.href);\n    a.remove();\n  }, 500);\n};\n\n// Subjects and chapters: lookups, status names, time estimates and the queue of what to study next.\n\nconst STAT = {\n  todo: 'Not started',\n  prog: 'In progress',\n  done: 'Done',\n  check: 'Done? Please confirm',\n};\nconst KIND = {\n  study: ['Study', 'var(--ink)'],\n  gp: ['GP reading', '#e5484d'],\n  trade: ['Trading', '#0891b2'],\n  journal: ['Journal', '#0e7490'],\n  meal: ['Meal', '#c9a227'],\n  routine: ['Routine', '#9a9ca3'],\n  break: ['Break', '#b8bac0'],\n  exercise: ['Exercise', '#16a34a'],\n  sleep: ['Sleep', '#4b4f8a'],\n  review: ['Check-in', '#d97706'],\n  school: ['School', '#0f766e'],\n  other: ['Other', '#7b7d85'],\n};\nconst KL = {\n  lec: 'lectures',\n  ws: 'tutorial worksheet',\n  tys: 'TYS',\n  paper: 'promo paper',\n  recap: 'recap',\n  free: 'Free study',\n  hw: 'homework',\n};\nconst UNIT = { lec: 'pages', ws: 'questions', tys: 'questions' };\n\n// ---------- study model ----------\nconst subj = id => S.study.subjects.find(s => s.id === id);\nconst chap = (sid, n) => subj(sid)?.chapters.find(c => c.n == n);\nconst newChapter = (n, title) => ({\n  n,\n  title,\n  lec: { s: 'todo', d: 0, t: 0 },\n  ws: { s: 'todo', d: 0, t: 0 },\n  tys: { s: 'todo' },\n  conf: 0,\n  note: '',\n});\nconst scol = id => subj(id)?.color || 'var(--other)';\nconst sname = id => (subj(id)?.name || S.study.gone?.[id] || id || '').replace(/^H[12] /, '');\n// What a logged sitting was, e.g. \"Chemistry Ch 2 lectures\" or \"Free study\".\nconst sitWhat = x =>\n  [sname(x.subj), x.ch ? 'Ch ' + x.ch : x.kind === 'free' || x.kind === 'hw' ? '' : '(removed chapter)', KL[x.kind] || x.kind]\n    .filter(Boolean)\n    .join(' ');\n// Focused minutes of a sitting: pauses taken out when known\nconst sitMins = x => {\n  const sp = dur(x.start, x.end);\n  return x.active != null && x.active > 0 && x.active <= sp + 1 ? x.active : sp;\n};\nfunction pace(sid, kind) {\n  const f = x => x.kind === kind && x.to >= x.from && x.from != null;\n  let m = 0,\n    u = 0;\n  for (const x of S.study.sessions.filter(x => f(x) && x.subj === sid)) {\n    m += sitMins(x);\n    u += x.to - x.from + 1;\n  }\n  if (u > 0) return { v: m / u, n: true };\n  m = 0;\n  u = 0;\n  for (const x of S.study.sessions.filter(f)) {\n    m += sitMins(x);\n    u += x.to - x.from + 1;\n  }\n  return u > 0 ? { v: m / u, n: false } : { v: kind === 'lec' ? 7 : 8, n: false };\n}\nfunction estimate(sid, c, kind) {\n  if (kind === 'tys' && !(c.tys && c.tys.t > 0 && pace(sid, 'tys').n)) return 120;\n  const p = c[kind];\n  if (p && p.t > 0) {\n    return Math.max(15, Math.round((p.t - (p.d || 0)) * pace(sid, kind).v));\n  }\n  return kind === 'lec' ? 120 : 90;\n}\nconst itemLabel = (sid, c, kind) => `${sname(sid)} Ch ${c.n} ${c.title} — ${KL[kind]}`;\nfunction queue() {\n  const out = [];\n  const subs = S.study.subjects;\n  subs.forEach((s, si) => {\n    const low = s.low ? 1 : 0;\n    let rank = {};\n    for (const c of s.chapters) {\n      const add = (kind, stage) => {\n        rank[stage] = (rank[stage] || 0) + 1;\n        out.push({\n          key: `${s.id}:${c.n}:${kind}`,\n          subj: s.id,\n          ch: c.n,\n          kind,\n          stage,\n          rank: rank[stage],\n          si,\n          label: itemLabel(s.id, c, kind),\n          part: c[kind]?.s === 'prog',\n          est: estimate(s.id, c, kind),\n          c,\n        });\n      };\n      const L = c.lec.s,\n        W = c.ws.s,\n        T = c.tys.s;\n      if (L === 'prog') add('lec', low ? 3 : 0);\n      else if (L === 'todo') add('lec', low ? 4 : 1);\n      else {\n        if (W === 'prog') add('ws', low ? 3 : 0);\n        else if (W === 'todo') add('ws', low ? 5 : 2);\n        else if (T === 'prog') add('tys', low ? 3 : 0);\n        else if (T === 'todo') add('tys', low ? 7 : 6);\n      }\n    }\n  });\n  // partly done first, then lectures, then worksheets; chapters in order; subjects take turns; lowest-priority subjects last\n  return out.sort((a, b) => a.stage - b.stage || a.rank - b.rank || a.si - b.si);\n}\nconst checks = () => {\n  const r = [];\n  for (const s of S.study.subjects)\n    for (const c of s.chapters)\n      for (const k of ['lec', 'ws', 'tys'])\n        if (c[k].s === 'check') r.push({ subj: s.id, c, kind: k });\n  return r;\n};\n\n// Builds each day's timetable from your templates, events and ticks, and fills empty study blocks.\n\n// ---------- schedule model ----------\nfunction modeFor(d) {\n  const st = S.settings;\n  if (st.mode && st.mode !== 'auto') return st.mode;\n  return !st.termStart || d < st.termStart ? 'holiday' : 'term'; // no term date set: still the holiday\n}\nfunction tplBlocks(d) {\n  const t = S.sched.templates[modeFor(d)] || S.sched.templates.holiday;\n  return t[pYmd(d).getDay()] || t[0] || [];\n}\nconst dayRec = d => S.sched.days[d] || (S.sched.days[d] = { assign: {}, ticks: {}, note: '' });\nconst peekDay = d => S.sched.days[d] || { assign: {}, ticks: {} };\nfunction baseBlocks(d) {\n  const r = S.sched.days[d];\n  return ((r && r.blocks) || tplBlocks(d)).slice().sort((a, b) => tmin(a.start) - tmin(b.start));\n}\nconst hhmm = m => {\n  m = ((Math.round(m) % 1440) + 1440) % 1440;\n  return pad(Math.floor(m / 60)) + ':' + pad(m % 60);\n};\n// Events can change the day: \"block\" frees the clashing time (blocks trimmed or skipped), \"push\" moves later blocks back by the event's length.\nconst EFFECTS = {\n  none: 'Doesn’t change my blocks',\n  block: 'Takes over that time (clashing blocks skipped)',\n  push: 'Pushes later blocks back',\n};\nfunction dayBlocks(d) {\n  let bl = baseBlocks(d).map(b => ({ ...b }));\n  const evs = S.sched.events\n    .filter(e => e.date === d && e.start && e.end && e.effect && e.effect !== 'none')\n    .sort((a, b) => tmin(a.start) - tmin(b.start));\n  for (const e of evs) {\n    const es = tmin(e.start),\n      ee = es + Math.max(1, dur(e.start, e.end));\n    const out = [];\n    for (const b of bl) {\n      const bs = tmin(b.start),\n        be = bs + dur(b.start, b.end);\n      if (e.effect === 'block') {\n        if (be <= es || bs >= ee) {\n          out.push(b);\n          continue;\n        }\n        if (bs < es) out.push({ ...b, end: hhmm(es), moved: e.title });\n        if (be > ee)\n          out.push({ ...b, id: bs < es ? b.id + '~2' : b.id, start: hhmm(ee), moved: e.title });\n      } else {\n        // push\n        if (be <= es) {\n          out.push(b);\n          continue;\n        }\n        const D = ee - es;\n        if (bs < es) {\n          out.push({ ...b, end: hhmm(es), moved: e.title });\n          out.push({\n            ...b,\n            id: b.id + '~2',\n            start: hhmm(ee),\n            end: hhmm(ee + be - es),\n            moved: e.title,\n          });\n        } else out.push({ ...b, start: hhmm(bs + D), end: hhmm(be + D), moved: e.title });\n      }\n    }\n    out.push({\n      id: 'ev' + e.id,\n      start: e.start,\n      end: e.end,\n      title: e.title,\n      kind: 'other',\n      ev: e.id,\n    });\n    bl = out;\n  }\n  return bl.sort((a, b) => tmin(a.start) - tmin(b.start));\n}\n// Where a queue item is placed in the schedule, from today on\nfunction slotsFor(key) {\n  const out = [];\n  const t = today();\n  for (const d of Object.keys(S.sched.days)\n    .filter(x => x >= t)\n    .sort()) {\n    const r = S.sched.days[d];\n    if (!r.assign) continue;\n    let bl = null;\n    for (const id in r.assign) {\n      const a = r.assign[id];\n      if (a.key !== key || (r.ticks || {})[id]) continue;\n      bl = bl || dayBlocks(d);\n      const b = bl.find(x => x.id === id);\n      if (!b) continue;\n      out.push({ d, id, start: b.start, end: b.end, cont: /\\(continue\\)/.test(a.label || '') });\n    }\n  }\n  return out.sort((a, b) => a.d.localeCompare(b.d) || tmin(a.start) - tmin(b.start));\n}\nfunction dayEvents(d) {\n  return S.sched.events\n    .filter(e => e.date === d)\n    .sort((a, b) => (tmin(a.start) ?? 1e9) - (tmin(b.start) ?? 1e9))\n    .concat(\n      S.study.papers\n        .filter(p => p.date === d)\n        .map(p => ({\n          id: 'pp' + p.id,\n          date: d,\n          start: '',\n          end: '',\n          title: ({ promo: 'Promo paper', other: 'Paper' }[pType(p)] || ptName(pType(p))) + ': ' + sname(p.subj) + ' — ' + p.title,\n          kind: 'study',\n          paper: p.id,\n        })),\n    );\n}\nfunction plannedStudy(d) {\n  return dayBlocks(d)\n    .filter(b => b.kind === 'study')\n    .reduce((a, b) => a + dur(b.start, b.end), 0);\n}\nfunction actualStudy(d) {\n  const ss = S.study.sessions.filter(x => x.date === d);\n  let m = ss.reduce((a, x) => a + sitMins(x), 0);\n  const r = peekDay(d);\n  for (const b of dayBlocks(d))\n    if (b.kind === 'study' && r.ticks && r.ticks[b.id]) {\n      const bs = tmin(b.start),\n        be = bs + dur(b.start, b.end);\n      const over = ss.some(x => {\n        const xs = tmin(x.start),\n          xe = xs + dur(x.start, x.end);\n        return xs < be && xe > bs;\n      });\n      if (!over) m += dur(b.start, b.end);\n    }\n  return m;\n}\nfunction planDay(d, force) {\n  const r = dayRec(d);\n  r.assign = r.assign || {};\n  const taken = new Set();\n  for (let i = 0, x = today(); x < d && i < 60; i++, x = addDays(x, 1)) {\n    const o = peekDay(x);\n    for (const id in o.assign || {})\n      if (!(o.ticks || {})[id] && o.assign[id].key) taken.add(o.assign[id].key);\n  }\n  for (const id in r.assign) if (r.assign[id].key) taken.add(r.assign[id].key);\n  const q = queue().filter(i => !taken.has(i.key));\n  let qi = 0,\n    left = 0,\n    cur = null,\n    n = 0;\n  for (const b of dayBlocks(d).filter(b => b.kind === 'study')) {\n    if (r.assign[b.id] && !force) continue;\n    if (d === today() && tmin(b.start) + dur(b.start, b.end) <= nowMin()) continue;\n    const len = dur(b.start, b.end);\n    if (!cur || left <= 30) {\n      cur = q[qi++];\n      left = cur ? cur.est : 0;\n    }\n    if (!cur) break;\n    r.assign[b.id] = {\n      key: cur.key,\n      label: cur.label + (left < cur.est ? ' (continue)' : ''),\n      subj: cur.subj,\n    };\n    left -= len;\n    n++;\n  }\n  return n;\n}\nfunction missed() {\n  const out = [];\n  const t = today();\n  const seen = {};\n  for (let i = 14; i >= 1; i--) {\n    const d = addDays(t, -i),\n      r = S.sched.days[d];\n    if (!r || !r.assign) continue;\n    for (const id in r.assign) {\n      const a = r.assign[id];\n      if (!a || (r.ticks || {})[id] || a.dismissed) continue;\n      // The task may be one Orbit doesn't know (a slot filled in from outside the app): then it just isn't done yet.\n      const [s, n, k] = String(a.key || '').split(':');\n      const st = chap(s, n)?.[k]?.s;\n      const done = st === 'done' || st === 'check';\n      if (done) continue;\n      seen[a.key || a.label] = (seen[a.key || a.label] || 0) + 1;\n      out.push({ d, id, a, carry: 0 });\n    }\n  }\n  for (const o of out) o.carry = seen[o.a.key || o.a.label];\n  return out;\n}\nfunction curBlock() {\n  const d = today(),\n    nm = nowMin();\n  return dayBlocks(d).find(b => {\n    const s = tmin(b.start);\n    return nm >= s && nm < s + dur(b.start, b.end);\n  });\n}\nfunction nextBlock() {\n  const d = today(),\n    nm = nowMin();\n  return dayBlocks(d).find(b => tmin(b.start) > nm);\n}\nconst dayOv = d => {\n  const r = dayRec(d);\n  if (!r.blocks) r.blocks = clone(tplBlocks(d));\n  return r;\n};\nconst tplArr = () => {\n  const m = tabs.tpl || 'holiday',\n    w = +(tabs.tplDay ?? 1);\n  const t = S.sched.templates[m];\n  t[w] = clone(t[w] || []);\n  return t[w];\n};\n\n// The colour, tint and font choices for Appearance, and which ones you have picked.\n\n// ---------- Appearance & customisation (synced in S.settings.ui; text size is per device, in data/text-size.js) ----------\nconst PALETTES = {\n  orbit: { n: 'Orbit', hi: ['#5a55d6', '#a9b4ff'] },\n  classic: { n: 'Highlighter', hi: ['#ffe14a', '#e9c419'] },\n  ocean: { n: 'Ocean', hi: ['#4aa8ff', '#3b8eea'] },\n  mint: { n: 'Mint', hi: ['#5ee0a8', '#34c38a'] },\n  sunset: { n: 'Sunset', hi: ['#ff9a5a', '#f07a3a'] },\n  rose: { n: 'Rose', hi: ['#ff8fb1', '#f06292'] },\n  lavender: { n: 'Lavender', hi: ['#b79cff', '#9b7bff'] },\n  lime: { n: 'Lime', hi: ['#c6f04a', '#a8d62e'] },\n  mono: { n: 'Mono', hi: ['#d9d9d9', '#5b5d63'] },\n};\n// bg = the page, bg2 = fields and buttons inside a card, card, line. Light first, then dark.\nconst TINTS = {\n  neutral: {\n    n: 'Neutral',\n    bg: ['#f2f2f7', '#101014'],\n    bg2: ['#eeeef3', '#2c2c31'],\n    card: ['#ffffff', '#1c1c20'],\n    line: ['#dcdce2', '#36363c'],\n  },\n  warm: {\n    n: 'Warm paper',\n    bg: ['#f4eee2', '#14110c'],\n    bg2: ['#f0e9db', '#2d271e'],\n    card: ['#fffdf8', '#201b14'],\n    line: ['#e2d8c4', '#3a3328'],\n  },\n  cool: {\n    n: 'Cool',\n    bg: ['#ebf1f7', '#0c1016'],\n    bg2: ['#e8eef5', '#242d39'],\n    card: ['#ffffff', '#171e27'],\n    line: ['#d5dfe9', '#303b4a'],\n  },\n  green: {\n    n: 'Sage',\n    bg: ['#ecf3ec', '#0c110d'],\n    bg2: ['#e8f0e8', '#232e26'],\n    card: ['#ffffff', '#161d18'],\n    line: ['#d4e0d4', '#2f3c32'],\n  },\n  black: {\n    n: 'Pure black (dark)',\n    bg: ['#f2f2f7', '#000000'],\n    bg2: ['#eeeef3', '#29292d'],\n    card: ['#ffffff', '#151517'],\n    line: ['#dcdce2', '#323237'],\n  },\n};\nconst FONTS = {\n  system: ['System', '-apple-system,BlinkMacSystemFont,\"SF Pro Text\",\"Segoe UI\",Roboto,\"Helvetica Neue\",Arial,sans-serif'],\n  figtree: ['Figtree', 'Figtree,system-ui,-apple-system,Segoe UI,sans-serif'],\n  rounded: ['Rounded', 'ui-rounded,\"SF Pro Rounded\",\"Arial Rounded MT Bold\",system-ui,sans-serif'],\n  serif: ['Serif', 'ui-serif,Georgia,\"Times New Roman\",serif'],\n  mono: ['Mono', 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'],\n};\nconst UI_DEF = {\n  mode: 'system',\n  palette: 'orbit',\n  accent: '',\n  tint: 'neutral',\n  density: 'comfy',\n  corners: 'round',\n  font: 'system',\n  hidden: [],\n  tabs: ['today', 'schedule', 'study', 'focus'],\n  start: 'today',\n  motion: 'on',\n  look: 2, // 2 = the v2 design\n};\n// Pages taken out of the app. If one was your start page or a phone tab, ui() puts a standard page in its place.\nconst GONE = ['trading', 'capital'];\nconst ui = () => {\n  const u = S.settings.ui || (S.settings.ui = {});\n  // Saved before v2: the old default colour and font move to the new ones, once. Anything you chose yourself stays.\n  if (u.look == null) {\n    if (u.palette === 'classic' && !u.accent) u.palette = UI_DEF.palette;\n    if (u.font === 'figtree') u.font = UI_DEF.font;\n  }\n  for (const k in UI_DEF) if (u[k] == null) u[k] = JSON.parse(JSON.stringify(UI_DEF[k]));\n  if (GONE.includes(u.start)) u.start = UI_DEF.start;\n  u.tabs.forEach((k, i) => {\n    if (GONE.includes(k)) u.tabs[i] = UI_DEF.tabs.find(d => !u.tabs.includes(d));\n  });\n  return u;\n};\n\n// School term: term dates, breaks, A/B weeks, timetable lessons and clashes.\n\n// ---------- Stage 4: school term — timetable, CCA and travel, homework and assessments, term breaks ----------\n// Data: S.sched.term = {weekly:[{id,day,start,end,title,subj,kind:'lesson'|'cca'|'travel'|'other',weeks:'all'|'A'|'B',hol}], changes:[{id,date,type:'cancel'|'extra'|'noschool',ref,start,end,title}], breaks:[{id,from,to,title}], weekA:'YYYY-MM-DD'}\n//       S.study.hw = [{id,kind:'hw'|'test',subj,ch,title,due,est,spent,status:'todo'|'doing'|'done',done,note}]\nconst TK = { lesson: 'Lesson', cca: 'CCA', travel: 'Travel', other: 'Other' };\nconst DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nfunction termCfg() {\n  const t = S.sched.term || (S.sched.term = {});\n  t.weekly = t.weekly || [];\n  t.changes = t.changes || [];\n  t.breaks = t.breaks || [];\n  return t;\n}\nconst hwAll = () => S.study.hw || (S.study.hw = []);\nconst inBreak = d => termCfg().breaks.find(b => b.from && b.to && d >= b.from && d <= b.to);\n// Term breaks (e.g. June holidays) use the holiday template even in auto mode.\n// A one-off \"no school\" day (public holiday, school event) also uses the holiday template.\nconst noSchool = d => termCfg().changes.some(c => c.date === d && c.type === 'noschool');\n{\n  const _mf = modeFor;\n  modeFor = function (d) {\n    const st = S.settings;\n    if (st.mode && st.mode !== 'auto') return _mf(d);\n    if (st.termStart && d >= st.termStart && (inBreak(d) || noSchool(d))) return 'holiday';\n    return _mf(d);\n  };\n}\n// A/B week: weekA is any date in an \"A\" week; weeks alternate from there.\nfunction weekAB(d) {\n  const a = termCfg().weekA;\n  if (!a) return '';\n  const m = x => {\n    const p = pYmd(x),\n      k = (p.getDay() + 6) % 7;\n    return addDays(x, -k);\n  };\n  return Math.round(diffDays(m(a), m(d)) / 7) % 2 === 0 ? 'A' : 'B';\n}\n// Fixed commitments that apply on a date (after one-off changes).\nfunction commitmentsOn(d) {\n  const T = termCfg(),\n    dow = pYmd(d).getDay(),\n    term = modeFor(d) === 'term',\n    ab = weekAB(d);\n  const ch = T.changes.filter(c => c.date === d);\n  const noSchool = ch.some(c => c.type === 'noschool');\n  const cancelled = new Set(ch.filter(c => c.type === 'cancel').map(c => c.ref));\n  const out = T.weekly\n    .filter(\n      w =>\n        +w.day === dow &&\n        w.start &&\n        w.end &&\n        (term || w.hol) &&\n        (!w.weeks || w.weeks === 'all' || !ab || w.weeks === ab) &&\n        !cancelled.has(w.id) &&\n        !(noSchool && w.kind === 'lesson'),\n    )\n    .map(w => ({\n      id: 'tt' + w.id,\n      start: w.start,\n      end: w.end,\n      title: w.title || sname(w.subj) || TK[w.kind],\n      kind: w.kind === 'lesson' ? 'school' : 'other',\n      tt: w.id,\n      tk: w.kind,\n    }));\n  for (const c of ch)\n    if (c.type === 'extra' && c.start && c.end)\n      out.push({\n        id: 'tx' + c.id,\n        start: c.start,\n        end: c.end,\n        title: c.title || 'Extra lesson',\n        kind: 'school',\n        tt: c.id,\n        tk: 'lesson',\n        extra: 1,\n      });\n  return out.sort((a, b) => tmin(a.start) - tmin(b.start));\n}\n// Commitments take over their time: clashing template blocks are trimmed or skipped. Events are never removed by a commitment\n// (both stay, and the clash is reported). On a day with timetabled lessons, the template's placeholder \"School\" block is replaced\n// by the real lessons, with gaps of up to 2 hours between lessons shown as free periods. Without a timetable nothing is invented:\n// the template's school block stays and is marked as an estimate.\nconst hasTimetable = () => termCfg().weekly.some(w => w.kind === 'lesson');\n{\n  const _db = dayBlocks;\n  dayBlocks = function (d) {\n    let bl = _db(d);\n    const cs = commitmentsOn(d);\n    const les = cs.filter(c => c.tk === 'lesson');\n    if (modeFor(d) === 'term' && !les.length)\n      bl = bl.map(b => (b.kind === 'school' && !b.tt ? { ...b, est: 1 } : b));\n    if (!cs.length) return bl;\n    if (les.length) {\n      bl = bl.filter(b => b.kind !== 'school' || b.tt || b.ev);\n      les.forEach((c, i) => {\n        if (i > 0) c.quiet = 1;\n      });\n      for (let i = 1; i < les.length; i++) {\n        const a = tmin(les[i - 1].start) + dur(les[i - 1].start, les[i - 1].end),\n          b = tmin(les[i].start);\n        if (b > a && b - a <= 120)\n          cs.push({\n            id: 'tf' + i,\n            start: hhmm(a),\n            end: les[i].start,\n            title: 'Free period',\n            kind: 'school',\n            tt: 'free',\n            tk: 'free',\n            quiet: 1,\n          });\n      }\n    }\n    for (const c of cs) {\n      const cs0 = tmin(c.start),\n        ce = cs0 + Math.max(1, dur(c.start, c.end));\n      const out = [];\n      for (const b of bl) {\n        const bs = tmin(b.start),\n          be = bs + dur(b.start, b.end);\n        if (be <= cs0 || bs >= ce || b.tt || b.ev) {\n          out.push(b);\n          continue;\n        }\n        if (bs < cs0) out.push({ ...b, end: hhmm(cs0), moved: c.title });\n        if (be > ce)\n          out.push({ ...b, id: bs < cs0 ? b.id + '~t' : b.id, start: hhmm(ce), moved: c.title });\n      }\n      out.push(c);\n      bl = out;\n    }\n    return bl.sort((a, b) => tmin(a.start) - tmin(b.start));\n  };\n}\n// Overlapping fixed commitments and timed events on a day (e.g. CCA during a lesson, appointment in school hours).\nfunction clashesOn(d) {\n  const xs = commitmentsOn(d)\n    .map(c => ({ t: c.title, s: tmin(c.start), e: tmin(c.start) + dur(c.start, c.end) }))\n    .concat(\n      S.sched.events\n        .filter(e => e.date === d && e.start && e.end && e.end !== e.start)\n        .map(e => ({ t: e.title, s: tmin(e.start), e: tmin(e.start) + dur(e.start, e.end) })),\n    );\n  const out = [];\n  for (let i = 0; i < xs.length; i++)\n    for (let j = i + 1; j < xs.length; j++)\n      if (xs[i].s < xs[j].e && xs[j].s < xs[i].e)\n        out.push({ d, a: xs[i].t, b: xs[j].t, at: hhmm(Math.max(xs[i].s, xs[j].s)) });\n  return out;\n}\nconst clashesAhead = (n = 14) =>\n  Array.from({ length: n }, (_, i) => clashesOn(addDays(today(), i))).flat();\n// Is a day's free time based on a confirmed timetable, or estimated from the template?\nfunction timeBasis(d) {\n  if (modeFor(d) !== 'term') return { k: 'holiday', t: 'Holiday plan' };\n  return commitmentsOn(d).some(c => c.tk === 'lesson')\n    ? { k: 'confirmed', t: 'From your timetable' }\n    : {\n        k: 'est',\n        t: hasTimetable()\n          ? 'No lessons entered for this day: estimated'\n          : 'Estimated: no timetable yet',\n      };\n}\n\n// Signs the widget in to your own Supabase project and downloads your plan (read only), keeping a copy for when you're offline.\n\nconst S = {}; // the same shape the app uses, so the app's day-planning code works here unchanged\nconst CONF = '__ORBIT_CONF__'; // Orbit fills in its own address and your project address, public key and email when you copy the code\nconst SESSION = 'orbit-widget-session';\nconst NEEDED = ['settings', 'study', 'sched'];\n\nconst files = FileManager.local();\nconst copyPath = files.joinPath(files.documentsDirectory(), 'orbit-widget.json');\n\n// The sign-in is kept in the iPhone's Keychain. Your password is never saved.\nfunction readSession() {\n  try {\n    const s = Keychain.contains(SESSION) ? JSON.parse(Keychain.get(SESSION)) : null;\n    return s && s.url === CONF.url ? s : null;\n  } catch (e) {\n    return null;\n  }\n}\nfunction saveSession(r) {\n  const s = {\n    url: CONF.url,\n    access: r.access_token,\n    refresh: r.refresh_token,\n    until: Date.now() + (r.expires_in || 3600) * 1000,\n  };\n  Keychain.set(SESSION, JSON.stringify(s));\n  return s;\n}\nfunction forget() {\n  if (Keychain.contains(SESSION)) Keychain.remove(SESSION);\n  if (files.fileExists(copyPath)) files.remove(copyPath);\n}\n\n// One request to Supabase. Throws only when there is no answer at all (offline).\nasync function ask(path, body, token) {\n  const r = new Request(CONF.url + path);\n  r.timeoutInterval = args.widgetAction ? 4 : 10; // after a tap, don't keep you waiting: show the saved copy instead\n  r.headers = { apikey: CONF.key, 'Content-Type': 'application/json' };\n  if (token) r.headers = { ...r.headers, Authorization: 'Bearer ' + token };\n  if (body) {\n    r.method = 'POST';\n    r.body = JSON.stringify(body);\n  }\n  const text = await r.loadString();\n  let json = null;\n  try {\n    json = JSON.parse(text);\n  } catch (e) {}\n  return { status: r.response.statusCode, json };\n}\nasync function signIn(email, password) {\n  const r = await ask('/auth/v1/token?grant_type=password', { email, password });\n  if (r.status === 200 && r.json?.access_token) return saveSession(r.json);\n  throw new Error(r.json?.msg || r.json?.error_description || 'Supabase answered ' + r.status);\n}\nconst signInNeeded = () => Object.assign(new Error('Sign in needed'), { signIn: true });\n\n// Swap an expired sign-in for a new one. Two widgets can do this at the same moment, so if ours is refused,\n// use the one the other widget has just saved.\nasync function renew(old) {\n  const r = await ask('/auth/v1/token?grant_type=refresh_token', { refresh_token: old.refresh });\n  if (r.status === 200 && r.json?.access_token) return saveSession(r.json);\n  if (r.status !== 400 && r.status !== 401 && r.status !== 403)\n    throw new Error('Supabase answered ' + r.status);\n  const other = readSession();\n  if (other && other.refresh !== old.refresh) return other;\n  forget();\n  throw signInNeeded();\n}\nasync function download() {\n  let s = readSession();\n  if (!s) throw signInNeeded();\n  if (s.until < Date.now() + 60000) s = await renew(s);\n  const path = `/rest/v1/planner?select=section,json&section=in.(${NEEDED.join(',')})`;\n  let r = await ask(path, null, s.access);\n  if (r.status === 401) {\n    s = await renew(s);\n    r = await ask(path, null, s.access);\n  }\n  if (r.status !== 200 || !Array.isArray(r.json))\n    throw new Error(r.json?.message || 'Supabase answered ' + r.status);\n  const got = {};\n  for (const row of r.json) got[row.section] = JSON.parse(row.json);\n  if (!got.sched?.templates || !got.settings)\n    throw new Error('No plan in your account yet. Open Orbit and check sync in Settings.');\n  return got;\n}\nfunction fill(d) {\n  Object.assign(S, d);\n  S.study = { subjects: [], sessions: [], papers: [], errors: [], ...S.study };\n  S.sched = { days: {}, events: [], ...S.sched };\n}\n// Fills S with your plan. Returns when it was downloaded, or what is wrong.\nasync function loadPlan() {\n  try {\n    const got = await download();\n    fill(got);\n    try {\n      files.writeString(copyPath, JSON.stringify({ at: Date.now(), got }));\n    } catch (e) {}\n    return { at: Date.now() };\n  } catch (e) {\n    if (e.signIn) return { signIn: true };\n    try {\n      const c = JSON.parse(files.readString(copyPath));\n      fill(c.got);\n      return { at: c.at, problem: e.message };\n    } catch (x) {\n      return { problem: e.message };\n    }\n  }\n}\n\n// Turns your plan into one list of what's on now and what's next, running past midnight into tomorrow.\n\nconst atTime = (d, mins) => {\n  const p = pYmd(d);\n  return new Date(p.getFullYear(), p.getMonth(), p.getDate(), 0, mins).getTime();\n};\nfunction dayItems(d) {\n  const r = peekDay(d);\n  return dayBlocks(d)\n    .concat(dayEvents(d).filter(e => e.start && !(e.effect && e.effect !== 'none')))\n    .map(b => {\n      const as = (r.assign || {})[b.id];\n      const s = tmin(b.start);\n      return {\n        d,\n        from: s, // minutes after midnight on day d, past 1440 for the small hours\n        to: s + dur(b.start, b.end),\n        kind: b.kind,\n        at: atTime(d, s),\n        end: atTime(d, s + dur(b.start, b.end)),\n        time: fT(b.start),\n        until: fT(b.end),\n        span: fR(b.start, b.end), // 9:25–11:20am\n        title: as?.label || b.title,\n        color: as?.subj ? scol(as.subj) : (KIND[b.kind] || KIND.other)[1],\n        done: !!(r.ticks || {})[b.id],\n      };\n    });\n}\n// Yesterday is included because its last block (sleep) runs into this morning.\nfunction agenda() {\n  const t = today(),\n    now = Date.now();\n  const all = [addDays(t, -1), t, addDays(t, 1)].flatMap(dayItems).sort((a, b) => a.at - b.at);\n  return {\n    now: all.filter(x => x.at <= now && x.end > now).pop() || null,\n    next: all.filter(x => x.at > now),\n    day: all.filter(x => x.d === t),\n    allDay: dayEvents(t)\n      .filter(e => !e.start)\n      .map(e => e.title),\n    studied: actualStudy(t),\n    planned: plannedStudy(t),\n  };\n}\n\n// Draws your day like a calendar: two columns of hours, each block as tall as it is long, and a red line at the current time.\n\nconst GUTTER = 38; // room for the hour labels and the time on the red line, e.g. 12:45\nconst EDGE = 6; // half an hour label sticks out above the first line and below the last\nconst RED = '#ff453a';\nconst GREY = '#85868c'; // readable on both light and dark\nconst hexOf = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : GREY);\n\n// The large widget's size on this device, in points (Apple's published sizes, rounded down where unsure).\nfunction largeSize() {\n  if (Device.isPad()) return [305, 305];\n  const h = Device.screenSize().height;\n  return h >= 926 ? [364, 382] : h >= 896 ? [360, 379] : h >= 844 ? [338, 354] : h >= 812 ? [329, 345] : [321, 324];\n}\n// Which hours to show: from the first block to the last (sleep left out), or a part of that around now.\nfunction hoursShown(day, most) {\n  const awake = day.filter(x => x.kind !== 'sleep');\n  const first = awake.length ? Math.floor(Math.min(...awake.map(x => x.from)) / 60) : 8;\n  const last = awake.length ? Math.ceil(Math.max(...awake.map(x => x.to)) / 60) : 22;\n  const n = Math.min(most, Math.max(2, last - first));\n  const start = Math.max(first, Math.min(Math.floor((nowMin() - 30) / 60), last - n));\n  return { start, each: Math.ceil(n / 2) };\n}\n// The part of each block that falls in one column. Blocks that overlap are put side by side.\nfunction columnGroups(day, from, to) {\n  const xs = day\n    .map(x => ({ x, a: Math.max(from, x.from), b: Math.min(to, x.to > x.from ? x.to : x.from + 15) })) // an event with no end gets 15 minutes\n    .filter(p => p.b > p.a)\n    .sort((p, q) => p.a - q.a);\n  const groups = [];\n  for (const p of xs) {\n    let g = groups[groups.length - 1];\n    if (!g || p.a >= g.b) groups.push((g = { a: p.a, b: p.b, lanes: [] }));\n    g.b = Math.max(g.b, p.b);\n    const lane = g.lanes.find(l => l[l.length - 1].b <= p.a);\n    if (lane) lane.push(p);\n    else g.lanes.push([p]);\n  }\n  return groups;\n}\n// The picture behind the words: hour lines, coloured blocks and the red line. Its colours are see-through or\n// mid-toned, so one picture suits light, dark and tinted Home Screens.\nfunction columnPicture(groups, from, each, width, perHour) {\n  const c = new DrawContext();\n  c.size = new Size(width, each * perHour + EDGE * 2);\n  c.opaque = false;\n  c.respectScreenScale = true;\n  const y = m => EDGE + ((m - from) / 60) * perHour;\n  const now = nowMin();\n  const showNow = now >= from && now < from + each * 60;\n  const label = (s, m, color, font) => {\n    c.setFont(font);\n    c.setTextColor(color);\n    c.drawTextInRect(s, new Rect(0, y(m) - 6, GUTTER - 5, 13));\n  };\n  c.setTextAlignedRight();\n  for (let i = 0; i <= each; i++) {\n    const m = from + i * 60;\n    c.setFillColor(new Color(GREY, 0.35));\n    c.fillRect(new Rect(GUTTER, y(m), width - GUTTER, 0.5));\n    if (!showNow || Math.abs(y(m) - y(now)) > 11)\n      label(fT(hhmm(m)), m, new Color(GREY), Font.mediumSystemFont(10));\n  }\n  for (const g of groups) {\n    const w = (width - GUTTER) / g.lanes.length;\n    g.lanes.forEach((lane, i) => {\n      for (const p of lane) {\n        const left = GUTTER + i * w,\n          h = y(p.b) - y(p.a) - 1.5;\n        const shape = new Path();\n        shape.addRoundedRect(new Rect(left, y(p.a) + 0.75, w - 1.5, h), Math.min(4, h / 2), Math.min(4, h / 2));\n        c.addPath(shape);\n        c.setFillColor(new Color(hexOf(p.x.color), p.x.done ? 0.16 : 0.32));\n        c.fillPath();\n        const inset = Math.min(3, h / 5);\n        c.setFillColor(new Color(hexOf(p.x.color), p.x.done ? 0.5 : 1));\n        c.fillRect(new Rect(left + 3, y(p.a) + 0.75 + inset, 2.5, h - inset * 2));\n      }\n    });\n  }\n  if (showNow) {\n    c.setFillColor(new Color(RED));\n    c.fillRect(new Rect(GUTTER, y(now) - 0.75, width - GUTTER, 1.5));\n    c.fillEllipse(new Rect(GUTTER - 3, y(now) - 3, 6, 6));\n    label(fT(clockNow()).replace(/[ap]m/, ''), now, new Color(RED), Font.boldSystemFont(10));\n  }\n  return c.getImage();\n}\n// The words of one block, in a box exactly as tall as the block: the title, then its start and end. An empty addSpacer()\n// takes at least 8 points on a real iPhone, so it is only used where there is room.\nfunction blockWords(to, p, w, h) {\n  const box = to.addStack();\n  box.size = new Size(w, h);\n  if (h < 7) return; // under about 8 minutes: colour only\n  const color = p.x.done ? mute() : ink();\n  const title = (p.x.done ? '✓ ' : '') + p.x.title;\n  const bare = p.x.span.replace(/[ap]m/g, ''); // for tight places; the hours beside it say am or pm\n  const narrow = w < 100; // beside another block\n  box.addSpacer(9);\n  if (h < 25) {\n    // short: one line, with the times on the right\n    const size = Math.min(12, Math.max(8, Math.floor(h * 0.75)));\n    box.centerAlignContent();\n    text(box, title, Font.semiboldSystemFont(size), color);\n    box.addSpacer();\n    if (narrow) return;\n    text(box, bare, Font.systemFont(Math.min(10, size)), mute()).minimumScaleFactor = 0.7;\n    box.addSpacer(4);\n    return;\n  }\n  const b = box.addStack();\n  b.size = new Size(w - 12, h);\n  b.layoutVertically();\n  const wide = b.addStack(); // keeps short words on the left\n  wide.size = new Size(w - 12, 1);\n  const split = narrow && h >= 53 && p.x.span.length > 8; // start and end on two lines\n  const lines = Math.max(1, Math.floor((h - (split ? 37 : 24)) / 15));\n  const small = h < 30 ? 1 : 0; // about half an hour in the large size\n  text(b, title, Font.semiboldSystemFont(12 - small), color, lines);\n  const time = split ? p.x.span.replace('–', '–\\n') : narrow ? bare : p.x.span;\n  text(b, time, Font.systemFont(11 - small * 2), mute(), split ? 2 : 1).minimumScaleFactor = 0.7;\n  if (h >= 40) b.addSpacer();\n}\nfunction column(to, day, from, each, width, perHour) {\n  const groups = columnGroups(day, from, from + each * 60);\n  const tall = m => (m / 60) * perHour;\n  const c = to.addStack();\n  c.size = new Size(width, each * perHour + EDGE * 2);\n  c.backgroundImage = columnPicture(groups, from, each, width, perHour);\n  c.addSpacer(GUTTER);\n  const words = c.addStack();\n  words.size = new Size(width - GUTTER, each * perHour + EDGE * 2);\n  words.layoutVertically();\n  words.addSpacer(EDGE);\n  let at = from;\n  for (const g of groups) {\n    if (g.a > at) words.addSpacer(tall(g.a - at));\n    const row = words.addStack();\n    row.size = new Size(width - GUTTER, tall(g.b - g.a));\n    const w = (width - GUTTER) / g.lanes.length;\n    for (const lane of g.lanes) {\n      const l = row.addStack();\n      l.size = new Size(w, tall(g.b - g.a));\n      l.layoutVertically();\n      let y = g.a;\n      for (const p of lane) {\n        if (p.a > y) l.addSpacer(tall(p.a - y));\n        blockWords(l, p, w, tall(p.b - p.a));\n        y = p.b;\n      }\n      if (g.b > y) l.addSpacer(tall(g.b - y));\n    }\n    at = g.b;\n  }\n  words.addSpacer(tall(from + each * 60 - at) + EDGE);\n}\n// A clock that iOS keeps ticking by itself, unlike the red line, which only moves when the widget is redrawn.\n// It is really a timer counting up from midnight (or from noon the day before, so 12:45am doesn't read as 45 minutes).\nfunction liveClock(to) {\n  const n = new Date();\n  const from = new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours() ? 0 : -12);\n  const box = to.addStack();\n  box.size = new Size(60, 0);\n  const t = box.addDate(from);\n  t.applyTimerStyle();\n  t.font = Font.semiboldSystemFont(13);\n  t.textColor = new Color(RED);\n  t.lineLimit = 1;\n}\n// The whole widget: date, clock, study time, then the two columns.\nfunction dayTimeline(w, a, st, taller, most) {\n  const [width, large] = largeSize();\n  let room = large * taller - 24 - 29;\n  const h = w.addStack();\n  h.centerAlignContent();\n  text(h, fD(today(), { weekday: 'short', day: 'numeric', month: 'short' }), Font.boldSystemFont(16), ink());\n  h.addSpacer(8);\n  liveClock(h);\n  h.addSpacer();\n  const side = h.addStack();\n  side.centerAlignContent();\n  text(side, oldText(st) || studyText(a), Font.systemFont(12), mute()).minimumScaleFactor = 0.8;\n  updateButton(side, 22); // the words beside it can be tapped too\n  if (a.allDay.length) {\n    w.addSpacer(2);\n    text(w, 'Today: ' + a.allDay.join(', '), Font.mediumSystemFont(12), mute());\n    room -= 17;\n  }\n  w.addSpacer(6);\n  const { start, each } = hoursShown(a.day, most);\n  const perHour = (room - EDGE * 2) / each;\n  const colWidth = (width - 24 - 10) / 2;\n  const cols = w.addStack();\n  column(cols, a.day, start * 60, each, colWidth, perHour);\n  cols.addSpacer();\n  column(cols, a.day, (start + each) * 60, each, colWidth, perHour);\n}\n\n// The round button at the top right that updates the widget. Each tap turns its arrow and makes it green, so you can see it worked.\n\nconst TAPPED = '#30a852';\n// How many taps in a row led to this drawing: 0 when iOS updated the widget by itself. The button's own id carries the count.\nconst tapCount = () => +(/^update(\\d+)$/.exec(args.widgetAction?.id || '') || [])[1] || 0;\n\nfunction arrowPicture(size, turn, color, back) {\n  const c = new DrawContext();\n  c.size = new Size(size, size);\n  c.opaque = false;\n  c.respectScreenScale = true;\n  c.setFillColor(new Color(color, back));\n  c.fillEllipse(new Rect(0, 0, size, size));\n  const mid = size / 2,\n    r = size * 0.25;\n  const at = (deg, d) => {\n    const a = ((deg + turn) * Math.PI) / 180;\n    return new Point(mid + d * Math.cos(a), mid + d * Math.sin(a));\n  };\n  // Three quarters of a circle, clockwise from the right, in short straight steps\n  const arc = new Path();\n  arc.move(at(0, r));\n  for (let deg = 15; deg <= 270; deg += 15) arc.addLine(at(deg, r));\n  c.addPath(arc);\n  c.setStrokeColor(new Color(color));\n  c.setLineWidth(size * 0.085);\n  c.strokePath();\n  const head = new Path();\n  head.move(at(262, r - size * 0.14));\n  head.addLine(at(262, r + size * 0.14));\n  head.addLine(at(318, r * 1.08));\n  head.closeSubpath();\n  c.addPath(head);\n  c.setFillColor(new Color(color));\n  c.fillPath();\n  return c.getImage();\n}\n// iOS fades between the old and new picture by itself. Scriptable has no way to choose another animation.\nfunction updateButton(to, size) {\n  if (!to.setAction) return; // Scriptable or iOS too old for buttons\n  const n = tapCount();\n  to.setAction('Update', { id: 'update' + (n + 1) });\n  to.addSpacer(6);\n  const i = to.addImage(arrowPicture(size, n * 90, n ? TAPPED : GREY, n ? 0.35 : 0.2));\n  i.imageSize = new Size(size, size);\n}\n\n// Draws the widget in each size: small, medium, large and extra large on the Home Screen, and the three Lock Screen shapes.\n\nconst two = (light, dark) => {\n  const m = ui().mode;\n  return m === 'light'\n    ? light\n    : m === 'dark'\n      ? dark\n      : Color.dynamic(light, dark);\n};\nconst ink = () => two(new Color('#16171b'), new Color('#ecebe6'));\nconst mute = () => two(new Color('#62646b'), new Color('#a2a39f'));\nconst accent = () => ui().accent || null;\n// The highlighter stroke is see-through, so text on it stays readable on tinted and clear Home Screens too.\nconst marker = () => {\n  const k = ui().palette; // with Orbit's own colour, \"now\" is the yellow marker, as in the app\n  const [l, d] = (PALETTES[k === 'orbit' ? 'classic' : k] || PALETTES.classic).hi;\n  return two(new Color(accent() || l, 0.4), new Color(accent() || d, 0.28));\n};\nconst barColor = c =>\n  c === 'var(--ink)' ? ink() : /^#/.test(c) ? new Color(c) : new Color('#7b7d85');\n\nfunction text(to, s, font, color, lines = 1) {\n  const t = to.addText(String(s));\n  t.font = font;\n  if (color) t.textColor = color;\n  t.lineLimit = lines;\n  return t;\n}\nfunction bar(to, color, h) {\n  const b = to.addStack();\n  b.size = new Size(4, h);\n  b.cornerRadius = 2;\n  b.backgroundColor = color;\n}\nconst nowText = a =>\n  a.now\n    ? { title: a.now.title, sub: 'Now, until ' + a.now.until }\n    : a.next[0]\n      ? { title: 'Free', sub: 'Until ' + a.next[0].time }\n      : { title: 'Nothing planned', sub: 'Plan your day in Orbit' };\nconst studyText = a => (a.planned ? `${fM(a.studied)} of ${fM(a.planned)} studied` : '');\nconst oldText = st =>\n  st.problem && Date.now() - st.at > 3600000\n    ? 'Offline, from ' + new Date(st.at).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })\n    : '';\n\nfunction nowCard(to, a, side, lines) {\n  const n = nowText(a);\n  const c = to.addStack();\n  c.layoutVertically();\n  c.backgroundColor = marker();\n  c.cornerRadius = 10;\n  c.setPadding(7, 10, 7, 10);\n  const top = c.addStack();\n  text(top, n.sub, Font.mediumSystemFont(11), ink());\n  top.addSpacer();\n  if (side) text(top, side, Font.systemFont(11), ink());\n  c.addSpacer(2);\n  text(c, n.title, Font.boldSystemFont(15), ink(), lines).minimumScaleFactor = 0.85;\n}\nfunction row(to, x) {\n  const r = to.addStack();\n  r.centerAlignContent();\n  const t = r.addStack();\n  t.size = new Size(106, 0); // wide enough for 10:35am–12:35pm\n  text(t, x.span, Font.mediumSystemFont(12), mute()).minimumScaleFactor = 0.8;\n  t.addSpacer();\n  bar(r, barColor(x.color), 15);\n  r.addSpacer(8);\n  text(r, (x.done ? '✓ ' : '') + x.title, Font.mediumSystemFont(13), x.done ? mute() : ink());\n  r.addSpacer();\n}\n// Up to n lines, with a \"Tomorrow\" line where the day changes.\nfunction rows(to, a, n, gap) {\n  let day = today(),\n    left = n;\n  for (const x of a.next) {\n    const turn = x.d !== day;\n    if (left < (turn ? 2 : 1)) break;\n    to.addSpacer(gap);\n    if (turn) {\n      text(to, 'Tomorrow', Font.semiboldSystemFont(12), mute());\n      to.addSpacer(gap);\n      day = x.d;\n      left--;\n    }\n    row(to, x);\n    left--;\n  }\n}\nconst SIZES = {\n  small(w, a, st) {\n    nowCard(w, a, '', 3);\n    w.addSpacer();\n    const x = a.next[0];\n    if (!x) return;\n    text(w, oldText(st) || 'Next, ' + x.span, Font.mediumSystemFont(11), mute());\n    w.addSpacer(2);\n    text(w, x.title, Font.semiboldSystemFont(13), ink());\n  },\n  medium(w, a, st) {\n    nowCard(w, a, oldText(st) || studyText(a), 1);\n    rows(w, a, 3, 8);\n    w.addSpacer();\n  },\n  // Half the day around now\n  large(w, a, st) {\n    dayTimeline(w, a, st, 1, 12);\n  },\n  // The whole day, in the tall size that fills a Home Screen page (iOS 27 and later): a little over 1.5 times as tall.\n  extraLargePortrait(w, a, st) {\n    dayTimeline(w, a, st, 1.54, 24);\n  },\n  accessoryRectangular(w, a) {\n    const n = nowText(a);\n    text(w, n.sub, Font.systemFont(12));\n    text(w, n.title, Font.semiboldSystemFont(14));\n    if (a.next[0]) text(w, a.next[0].time + ' ' + a.next[0].title, Font.systemFont(12));\n  },\n  accessoryInline(w, a) {\n    const x = a.next[0];\n    w.addText(x ? x.time + ' ' + x.title : 'Nothing planned');\n  },\n  accessoryCircular(w, a) {\n    w.addAccessoryWidgetBackground = true;\n    const x = a.next[0];\n    text(w, 'Next', Font.systemFont(10)).centerAlignText();\n    const t = text(w, x ? x.time : '–', Font.boldSystemFont(14));\n    t.minimumScaleFactor = 0.6;\n    t.centerAlignText();\n  },\n};\n// Where a tap goes. iOS opens a normal link in the browser, never in the Home Screen app. Typing \"app\" as the widget's\n// Parameter tries webapp://, an undocumented link type that opens the Home Screen app on some iOS versions only.\nconst orbitLink = () =>\n  /^\\s*app\\s*$/i.test(args.widgetParameter || '')\n    ? CONF.app.replace(/^https?:/, 'webapp:')\n    : CONF.app;\nfunction newWidget(size, url) {\n  const w = new ListWidget();\n  w.url = url;\n  if (size.startsWith('accessory')) return w;\n  const bg = (TINTS[S.settings ? ui().tint : ''] || TINTS.neutral).bg;\n  w.setPadding(12, 12, 12, 12);\n  w.backgroundColor = S.settings\n    ? two(new Color(bg[0]), new Color(bg[1]))\n    : Color.dynamic(new Color(bg[0]), new Color(bg[1]));\n  return w;\n}\n// A message needs you to act in Scriptable (sign in, see the error), so a tap runs the script there.\nfunction messageWidget(size, title, body) {\n  const w = newWidget(size, URLScheme.forRunningScript());\n  text(w, title, Font.boldSystemFont(14), null, 2);\n  if (size !== 'accessoryInline' && size !== 'accessoryCircular')\n    text(w, body, Font.systemFont(12), null, 4);\n  return w;\n}\nfunction planWidget(size, st) {\n  const a = agenda();\n  const w = newWidget(size, orbitLink());\n  (SIZES[size] || SIZES.large)(w, a, st);\n  // Ask iOS to redraw when the current block changes, or in 15 minutes so the time line keeps up. iOS decides the exact moment.\n  const turn = a.now ? Math.min(a.now.end, a.next[0]?.at ?? Infinity) : (a.next[0]?.at ?? Infinity);\n  w.refreshAfterDate = new Date(Math.min(turn, Date.now() + 15 * 60000));\n  return w;\n}\n\n// Runs the widget: draws it on the Home or Lock Screen, or signs you in and shows the whole day when you open it.\n\nasync function say(title, message) {\n  const a = new Alert();\n  a.title = title;\n  a.message = message;\n  a.addAction('OK');\n  await a.presentAlert();\n}\n// Asks for your Orbit sign-in until it works. Returns false if you cancel.\nasync function askSignIn() {\n  let email = CONF.email || '',\n    note = 'Use the same email and password as Sync in Orbit. The password is not saved.';\n  for (;;) {\n    const a = new Alert();\n    a.title = 'Sign in to Orbit';\n    a.message = note;\n    a.addTextField('Email', email);\n    a.addSecureTextField('Password', '');\n    a.addAction('Sign in');\n    a.addCancelAction('Cancel');\n    if ((await a.presentAlert()) < 0) return false;\n    email = a.textFieldValue(0).trim();\n    try {\n      await signIn(email, a.textFieldValue(1));\n      return true;\n    } catch (e) {\n      note = 'That didn’t work: ' + e.message;\n    }\n  }\n}\nasync function openInApp() {\n  let first = false,\n    st = await loadPlan();\n  if (st.signIn) {\n    if (!(await askSignIn())) return;\n    first = true;\n    st = await loadPlan();\n  }\n  if (!st.at) return say('Couldn’t load your plan', st.problem || 'Try again in a moment.');\n  if (first)\n    await say(\n      'Signed in',\n      'Now add the widget: hold your Home Screen, tap Edit, Add Widget, Scriptable, pick a size. Then hold the new widget, tap Edit Widget and choose this script.',\n    );\n  const w = planWidget('large', st);\n  Script.setWidget(w);\n  await w.presentLarge();\n}\nasync function showWidget() {\n  const size = config.widgetFamily || 'medium';\n  let w;\n  try {\n    const st = await loadPlan();\n    if (st.signIn) w = messageWidget(size, 'Sign in to Orbit', 'Tap here to sign in.');\n    else if (!st.at) w = messageWidget(size, 'Can’t load your plan', st.problem);\n    else w = planWidget(size, st);\n  } catch (e) {\n    w = messageWidget(size, 'Orbit widget error', String(e.message || e));\n  }\n  Script.setWidget(w);\n}\nif (!CONF.url) await say('Copy the code from Orbit', 'Open Orbit, go to Settings, iPhone widget, and copy the code from there.');\nelse if (config.runsInWidget || args.widgetAction) await showWidget(); // widgetAction: ↻ was tapped\nelse await openInApp();\nScript.complete();\n\n}\n";
+const WIDGET_JS="// Variables used by Scriptable.\n// These must be at the very top of the file. Do not edit.\n// icon-color: deep-purple; icon-glyph: calendar-alt;\n\n// Orbit schedule widget, from Orbit v2.8. Copied from Orbit: Settings > iPhone widget.\n{\n// Small helpers used everywhere: picking page elements, escaping text, dates, times and number formats.\n\n// ---------- helpers ----------\nconst $ = s => document.querySelector(s);\nconst esc = s =>\n  String(s ?? '').replace(\n    /[&<>\"']/g,\n    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c],\n  );\nconst safeUrl = u => (/^https:\\/\\//i.test(String(u || '')) ? String(u) : '');\nconst uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5);\nconst pad = n => String(n).padStart(2, '0');\nconst ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());\nconst pYmd = s => {\n  const [y, m, d] = String(s).split('-').map(Number);\n  return new Date(y, (m || 1) - 1, d || 1);\n};\nconst addDays = (s, n) => {\n  const d = pYmd(s);\n  d.setDate(d.getDate() + n);\n  return ymd(d);\n};\nconst diffDays = (a, b) => Math.round((pYmd(b) - pYmd(a)) / 864e5);\nconst DS = 240; // the planner day starts at 4am, so 00:40 and 01:30 belong to the evening before\nconst tmin = t => {\n  if (!t) return null;\n  const [h, m] = String(t).split(':').map(Number);\n  const v = h * 60 + (m || 0);\n  return v < DS ? v + 1440 : v;\n};\nconst nowMin = () => {\n  const d = new Date();\n  const v = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;\n  return v < DS ? v + 1440 : v;\n};\nconst today = () => ymd(new Date(Date.now() - DS * 60000));\nconst dur = (a, b) => {\n  const x = tmin(a),\n    y = tmin(b);\n  if (x == null || y == null) return 0;\n  let r = y - x;\n  if (r < 0) r += 1440;\n  return r;\n};\nconst fT = t => {\n  if (!t) return '';\n  const [h, m] = String(t).split(':').map(Number);\n  const ap = h >= 12 ? 'pm' : 'am';\n  return (h % 12 || 12) + (m ? ':' + pad(m) : '') + ap;\n};\n// Start and end as short as they can be: 9:25–11:20am, or 11:30am–12:30pm.\nconst fR = (a, b) => {\n  const x = fT(a),\n    y = fT(b);\n  return !y ? x : (x.slice(-2) === y.slice(-2) ? x.slice(0, -2) : x) + '–' + y;\n};\nconst fM = m => {\n  m = Math.round(m || 0);\n  const h = Math.floor(m / 60),\n    r = m % 60;\n  return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm';\n};\nconst fD = (s, o) =>\n  s\n    ? pYmd(s).toLocaleDateString('en-SG', o || { weekday: 'short', day: 'numeric', month: 'short' })\n    : '';\nconst clockNow = () => {\n  const d = new Date();\n  return pad(d.getHours()) + ':' + pad(d.getMinutes());\n};\nconst num = v => (v === '' || v == null || isNaN(+v) ? null : +v);\nconst weekStart = s => {\n  const d = pYmd(s);\n  const k = (d.getDay() + 6) % 7;\n  d.setDate(d.getDate() - k);\n  return ymd(d);\n};\n\n// ---------- modals ----------\nconst clone = x => JSON.parse(JSON.stringify(x));\n// ================= Feature pack (Dec 2026): projection, recaps, pause reasons, paper targets,\n// patterns, driving lessons, GP bank, history, exam mode, calendar export =================\nconst avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);\nconst dl = (name, text, type) => {\n  const a = document.createElement('a');\n  a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));\n  a.download = name;\n  document.body.appendChild(a);\n  a.click();\n  setTimeout(() => {\n    URL.revokeObjectURL(a.href);\n    a.remove();\n  }, 500);\n};\n\n// Subjects and chapters: lookups, status names, time estimates and the queue of what to study next.\n\nconst STAT = {\n  todo: 'Not started',\n  prog: 'In progress',\n  done: 'Done',\n  check: 'Done? Please confirm',\n};\nconst KIND = {\n  study: ['Study', 'var(--ink)'],\n  gp: ['GP reading', '#e5484d'],\n  trade: ['Trading', '#0891b2'],\n  journal: ['Journal', '#0e7490'],\n  meal: ['Meal', '#c9a227'],\n  routine: ['Routine', '#9a9ca3'],\n  break: ['Break', '#b8bac0'],\n  exercise: ['Exercise', '#16a34a'],\n  sleep: ['Sleep', '#4b4f8a'],\n  review: ['Check-in', '#d97706'],\n  school: ['School', '#0f766e'],\n  other: ['Other', '#7b7d85'],\n};\nconst KL = {\n  lec: 'lectures',\n  ws: 'tutorial worksheet',\n  tys: 'TYS',\n  paper: 'promo paper',\n  recap: 'recap',\n  free: 'Free study',\n  hw: 'homework',\n};\nconst UNIT = { lec: 'pages', ws: 'questions', tys: 'questions' };\n\n// ---------- study model ----------\nconst subj = id => S.study.subjects.find(s => s.id === id);\nconst chap = (sid, n) => subj(sid)?.chapters.find(c => c.n == n);\nconst newChapter = (n, title) => ({\n  n,\n  title,\n  lec: { s: 'todo', d: 0, t: 0 },\n  ws: { s: 'todo', d: 0, t: 0 },\n  tys: { s: 'todo' },\n  conf: 0,\n  note: '',\n});\nconst scol = id => subj(id)?.color || 'var(--other)';\nconst sname = id => (subj(id)?.name || S.study.gone?.[id] || id || '').replace(/^H[12] /, '');\n// What a logged sitting was, e.g. \"Chemistry Ch 2 lectures\" or \"Free study\".\nconst sitWhat = x =>\n  [sname(x.subj), x.ch ? 'Ch ' + x.ch : x.kind === 'free' || x.kind === 'hw' ? '' : '(removed chapter)', KL[x.kind] || x.kind]\n    .filter(Boolean)\n    .join(' ');\n// Focused minutes of a sitting: pauses taken out when known\nconst sitMins = x => {\n  const sp = dur(x.start, x.end);\n  return x.active != null && x.active > 0 && x.active <= sp + 1 ? x.active : sp;\n};\nfunction pace(sid, kind) {\n  const f = x => x.kind === kind && x.to >= x.from && x.from != null;\n  let m = 0,\n    u = 0;\n  for (const x of S.study.sessions.filter(x => f(x) && x.subj === sid)) {\n    m += sitMins(x);\n    u += x.to - x.from + 1;\n  }\n  if (u > 0) return { v: m / u, n: true };\n  m = 0;\n  u = 0;\n  for (const x of S.study.sessions.filter(f)) {\n    m += sitMins(x);\n    u += x.to - x.from + 1;\n  }\n  return u > 0 ? { v: m / u, n: false } : { v: kind === 'lec' ? 7 : 8, n: false };\n}\nfunction estimate(sid, c, kind) {\n  if (kind === 'tys' && !(c.tys && c.tys.t > 0 && pace(sid, 'tys').n)) return 120;\n  const p = c[kind];\n  if (p && p.t > 0) {\n    return Math.max(15, Math.round((p.t - (p.d || 0)) * pace(sid, kind).v));\n  }\n  return kind === 'lec' ? 120 : 90;\n}\nconst itemLabel = (sid, c, kind) => `${sname(sid)} Ch ${c.n} ${c.title} — ${KL[kind]}`;\nfunction queue() {\n  const out = [];\n  const subs = S.study.subjects;\n  subs.forEach((s, si) => {\n    const low = s.low ? 1 : 0;\n    let rank = {};\n    for (const c of s.chapters) {\n      const add = (kind, stage) => {\n        rank[stage] = (rank[stage] || 0) + 1;\n        out.push({\n          key: `${s.id}:${c.n}:${kind}`,\n          subj: s.id,\n          ch: c.n,\n          kind,\n          stage,\n          rank: rank[stage],\n          si,\n          label: itemLabel(s.id, c, kind),\n          part: c[kind]?.s === 'prog',\n          est: estimate(s.id, c, kind),\n          c,\n        });\n      };\n      const L = c.lec.s,\n        W = c.ws.s,\n        T = c.tys.s;\n      if (L === 'prog') add('lec', low ? 3 : 0);\n      else if (L === 'todo') add('lec', low ? 4 : 1);\n      else {\n        if (W === 'prog') add('ws', low ? 3 : 0);\n        else if (W === 'todo') add('ws', low ? 5 : 2);\n        else if (T === 'prog') add('tys', low ? 3 : 0);\n        else if (T === 'todo') add('tys', low ? 7 : 6);\n      }\n    }\n  });\n  // partly done first, then lectures, then worksheets; chapters in order; subjects take turns; lowest-priority subjects last\n  return out.sort((a, b) => a.stage - b.stage || a.rank - b.rank || a.si - b.si);\n}\nconst checks = () => {\n  const r = [];\n  for (const s of S.study.subjects)\n    for (const c of s.chapters)\n      for (const k of ['lec', 'ws', 'tys'])\n        if (c[k].s === 'check') r.push({ subj: s.id, c, kind: k });\n  return r;\n};\n\n// Builds each day's timetable from your templates, events and ticks, and fills empty study blocks.\n\n// ---------- schedule model ----------\nfunction modeFor(d) {\n  const st = S.settings;\n  if (st.mode && st.mode !== 'auto') return st.mode;\n  return !st.termStart || d < st.termStart ? 'holiday' : 'term'; // no term date set: still the holiday\n}\nfunction tplBlocks(d) {\n  const t = S.sched.templates[modeFor(d)] || S.sched.templates.holiday;\n  return t[pYmd(d).getDay()] || t[0] || [];\n}\nconst dayRec = d => S.sched.days[d] || (S.sched.days[d] = { assign: {}, ticks: {}, note: '' });\nconst peekDay = d => S.sched.days[d] || { assign: {}, ticks: {} };\nfunction baseBlocks(d) {\n  const r = S.sched.days[d];\n  return ((r && r.blocks) || tplBlocks(d)).slice().sort((a, b) => tmin(a.start) - tmin(b.start));\n}\nconst hhmm = m => {\n  m = ((Math.round(m) % 1440) + 1440) % 1440;\n  return pad(Math.floor(m / 60)) + ':' + pad(m % 60);\n};\n// Events can change the day: \"block\" frees the clashing time (blocks trimmed or skipped), \"push\" moves later blocks back by the event's length.\nconst EFFECTS = {\n  none: 'Doesn’t change my blocks',\n  block: 'Takes over that time (clashing blocks skipped)',\n  push: 'Pushes later blocks back',\n};\nfunction dayBlocks(d) {\n  let bl = baseBlocks(d).map(b => ({ ...b }));\n  const evs = S.sched.events\n    .filter(e => e.date === d && e.start && e.end && e.effect && e.effect !== 'none')\n    .sort((a, b) => tmin(a.start) - tmin(b.start));\n  for (const e of evs) {\n    const es = tmin(e.start),\n      ee = es + Math.max(1, dur(e.start, e.end));\n    const out = [];\n    for (const b of bl) {\n      const bs = tmin(b.start),\n        be = bs + dur(b.start, b.end);\n      if (e.effect === 'block') {\n        if (be <= es || bs >= ee) {\n          out.push(b);\n          continue;\n        }\n        if (bs < es) out.push({ ...b, end: hhmm(es), moved: e.title });\n        if (be > ee)\n          out.push({ ...b, id: bs < es ? b.id + '~2' : b.id, start: hhmm(ee), moved: e.title });\n      } else {\n        // push\n        if (be <= es) {\n          out.push(b);\n          continue;\n        }\n        const D = ee - es;\n        if (bs < es) {\n          out.push({ ...b, end: hhmm(es), moved: e.title });\n          out.push({\n            ...b,\n            id: b.id + '~2',\n            start: hhmm(ee),\n            end: hhmm(ee + be - es),\n            moved: e.title,\n          });\n        } else out.push({ ...b, start: hhmm(bs + D), end: hhmm(be + D), moved: e.title });\n      }\n    }\n    out.push({\n      id: 'ev' + e.id,\n      start: e.start,\n      end: e.end,\n      title: e.title,\n      kind: 'other',\n      ev: e.id,\n    });\n    bl = out;\n  }\n  return bl.sort((a, b) => tmin(a.start) - tmin(b.start));\n}\n// Where a queue item is placed in the schedule, from today on\nfunction slotsFor(key) {\n  const out = [];\n  const t = today();\n  for (const d of Object.keys(S.sched.days)\n    .filter(x => x >= t)\n    .sort()) {\n    const r = S.sched.days[d];\n    if (!r.assign) continue;\n    let bl = null;\n    for (const id in r.assign) {\n      const a = r.assign[id];\n      if (a.key !== key || (r.ticks || {})[id]) continue;\n      bl = bl || dayBlocks(d);\n      const b = bl.find(x => x.id === id);\n      if (!b) continue;\n      out.push({ d, id, start: b.start, end: b.end, cont: /\\(continue\\)/.test(a.label || '') });\n    }\n  }\n  return out.sort((a, b) => a.d.localeCompare(b.d) || tmin(a.start) - tmin(b.start));\n}\nfunction dayEvents(d) {\n  return S.sched.events\n    .filter(e => e.date === d)\n    .sort((a, b) => (tmin(a.start) ?? 1e9) - (tmin(b.start) ?? 1e9))\n    .concat(\n      S.study.papers\n        .filter(p => p.date === d)\n        .map(p => ({\n          id: 'pp' + p.id,\n          date: d,\n          start: '',\n          end: '',\n          title: ({ promo: 'Promo paper', other: 'Paper' }[pType(p)] || ptName(pType(p))) + ': ' + sname(p.subj) + ' — ' + p.title,\n          kind: 'study',\n          paper: p.id,\n        })),\n    );\n}\nfunction plannedStudy(d) {\n  return dayBlocks(d)\n    .filter(b => b.kind === 'study')\n    .reduce((a, b) => a + dur(b.start, b.end), 0);\n}\nfunction actualStudy(d) {\n  const ss = S.study.sessions.filter(x => x.date === d);\n  let m = ss.reduce((a, x) => a + sitMins(x), 0);\n  const r = peekDay(d);\n  for (const b of dayBlocks(d))\n    if (b.kind === 'study' && r.ticks && r.ticks[b.id]) {\n      const bs = tmin(b.start),\n        be = bs + dur(b.start, b.end);\n      const over = ss.some(x => {\n        const xs = tmin(x.start),\n          xe = xs + dur(x.start, x.end);\n        return xs < be && xe > bs;\n      });\n      if (!over) m += dur(b.start, b.end);\n    }\n  return m;\n}\nfunction planDay(d, force) {\n  const r = dayRec(d);\n  r.assign = r.assign || {};\n  const taken = new Set();\n  for (let i = 0, x = today(); x < d && i < 60; i++, x = addDays(x, 1)) {\n    const o = peekDay(x);\n    for (const id in o.assign || {})\n      if (!(o.ticks || {})[id] && o.assign[id].key) taken.add(o.assign[id].key);\n  }\n  for (const id in r.assign) if (r.assign[id].key) taken.add(r.assign[id].key);\n  const q = queue().filter(i => !taken.has(i.key));\n  let qi = 0,\n    left = 0,\n    cur = null,\n    n = 0;\n  for (const b of dayBlocks(d).filter(b => b.kind === 'study')) {\n    if (r.assign[b.id] && !force) continue;\n    if (d === today() && tmin(b.start) + dur(b.start, b.end) <= nowMin()) continue;\n    const len = dur(b.start, b.end);\n    if (!cur || left <= 30) {\n      cur = q[qi++];\n      left = cur ? cur.est : 0;\n    }\n    if (!cur) break;\n    r.assign[b.id] = {\n      key: cur.key,\n      label: cur.label + (left < cur.est ? ' (continue)' : ''),\n      subj: cur.subj,\n    };\n    left -= len;\n    n++;\n  }\n  return n;\n}\nfunction missed() {\n  const out = [];\n  const t = today();\n  const seen = {};\n  for (let i = 14; i >= 1; i--) {\n    const d = addDays(t, -i),\n      r = S.sched.days[d];\n    if (!r || !r.assign) continue;\n    for (const id in r.assign) {\n      const a = r.assign[id];\n      if (!a || (r.ticks || {})[id] || a.dismissed) continue;\n      // The task may be one Orbit doesn't know (a slot filled in from outside the app): then it just isn't done yet.\n      const [s, n, k] = String(a.key || '').split(':');\n      const st = chap(s, n)?.[k]?.s;\n      const done = st === 'done' || st === 'check';\n      if (done) continue;\n      seen[a.key || a.label] = (seen[a.key || a.label] || 0) + 1;\n      out.push({ d, id, a, carry: 0 });\n    }\n  }\n  for (const o of out) o.carry = seen[o.a.key || o.a.label];\n  return out;\n}\nfunction curBlock() {\n  const d = today(),\n    nm = nowMin();\n  return dayBlocks(d).find(b => {\n    const s = tmin(b.start);\n    return nm >= s && nm < s + dur(b.start, b.end);\n  });\n}\nfunction nextBlock() {\n  const d = today(),\n    nm = nowMin();\n  return dayBlocks(d).find(b => tmin(b.start) > nm);\n}\nconst dayOv = d => {\n  const r = dayRec(d);\n  if (!r.blocks) r.blocks = clone(tplBlocks(d));\n  return r;\n};\nconst tplArr = () => {\n  const m = tabs.tpl || 'holiday',\n    w = +(tabs.tplDay ?? 1);\n  const t = S.sched.templates[m];\n  t[w] = clone(t[w] || []);\n  return t[w];\n};\n\n// The colour, tint and font choices for Appearance, and which ones you have picked.\n\n// ---------- Appearance & customisation (synced in S.settings.ui; text size is per device, in data/text-size.js) ----------\nconst PALETTES = {\n  orbit: { n: 'Orbit', hi: ['#5a55d6', '#a9b4ff'] },\n  classic: { n: 'Highlighter', hi: ['#ffe14a', '#e9c419'] },\n  ocean: { n: 'Ocean', hi: ['#4aa8ff', '#3b8eea'] },\n  mint: { n: 'Mint', hi: ['#5ee0a8', '#34c38a'] },\n  sunset: { n: 'Sunset', hi: ['#ff9a5a', '#f07a3a'] },\n  rose: { n: 'Rose', hi: ['#ff8fb1', '#f06292'] },\n  lavender: { n: 'Lavender', hi: ['#b79cff', '#9b7bff'] },\n  lime: { n: 'Lime', hi: ['#c6f04a', '#a8d62e'] },\n  mono: { n: 'Mono', hi: ['#d9d9d9', '#5b5d63'] },\n};\n// bg = the page, bg2 = fields and buttons inside a card, card, line. Light first, then dark.\nconst TINTS = {\n  neutral: {\n    n: 'Neutral',\n    bg: ['#f2f2f7', '#101014'],\n    bg2: ['#eeeef3', '#2c2c31'],\n    card: ['#ffffff', '#1c1c20'],\n    line: ['#dcdce2', '#36363c'],\n  },\n  warm: {\n    n: 'Warm paper',\n    bg: ['#f4eee2', '#14110c'],\n    bg2: ['#f0e9db', '#2d271e'],\n    card: ['#fffdf8', '#201b14'],\n    line: ['#e2d8c4', '#3a3328'],\n  },\n  cool: {\n    n: 'Cool',\n    bg: ['#ebf1f7', '#0c1016'],\n    bg2: ['#e8eef5', '#242d39'],\n    card: ['#ffffff', '#171e27'],\n    line: ['#d5dfe9', '#303b4a'],\n  },\n  green: {\n    n: 'Sage',\n    bg: ['#ecf3ec', '#0c110d'],\n    bg2: ['#e8f0e8', '#232e26'],\n    card: ['#ffffff', '#161d18'],\n    line: ['#d4e0d4', '#2f3c32'],\n  },\n  black: {\n    n: 'Pure black (dark)',\n    bg: ['#f2f2f7', '#000000'],\n    bg2: ['#eeeef3', '#29292d'],\n    card: ['#ffffff', '#151517'],\n    line: ['#dcdce2', '#323237'],\n  },\n};\nconst FONTS = {\n  system: ['System', '-apple-system,BlinkMacSystemFont,\"SF Pro Text\",\"Segoe UI\",Roboto,\"Helvetica Neue\",Arial,sans-serif'],\n  figtree: ['Figtree', 'Figtree,system-ui,-apple-system,Segoe UI,sans-serif'],\n  rounded: ['Rounded', 'ui-rounded,\"SF Pro Rounded\",\"Arial Rounded MT Bold\",system-ui,sans-serif'],\n  serif: ['Serif', 'ui-serif,Georgia,\"Times New Roman\",serif'],\n  mono: ['Mono', 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'],\n};\nconst UI_DEF = {\n  mode: 'system',\n  palette: 'orbit',\n  accent: '',\n  tint: 'neutral',\n  density: 'comfy',\n  corners: 'round',\n  font: 'system',\n  hidden: [],\n  tabs: ['today', 'schedule', 'study', 'focus'],\n  start: 'today',\n  motion: 'on',\n  look: 2, // 2 = the v2 design\n};\n// Pages taken out of the app. If one was your start page or a phone tab, ui() puts a standard page in its place.\nconst GONE = ['trading', 'capital'];\nconst ui = () => {\n  const u = S.settings.ui || (S.settings.ui = {});\n  // Saved before v2: the old default colour and font move to the new ones, once. Anything you chose yourself stays.\n  if (u.look == null) {\n    if (u.palette === 'classic' && !u.accent) u.palette = UI_DEF.palette;\n    if (u.font === 'figtree') u.font = UI_DEF.font;\n  }\n  for (const k in UI_DEF) if (u[k] == null) u[k] = JSON.parse(JSON.stringify(UI_DEF[k]));\n  if (GONE.includes(u.start)) u.start = UI_DEF.start;\n  u.tabs.forEach((k, i) => {\n    if (GONE.includes(k)) u.tabs[i] = UI_DEF.tabs.find(d => !u.tabs.includes(d));\n  });\n  return u;\n};\n\n// School term: term dates, breaks, A/B weeks, timetable lessons and clashes.\n\n// ---------- Stage 4: school term — timetable, CCA and travel, homework and assessments, term breaks ----------\n// Data: S.sched.term = {weekly:[{id,day,start,end,title,subj,kind:'lesson'|'cca'|'travel'|'other',weeks:'all'|'A'|'B',hol}], changes:[{id,date,type:'cancel'|'extra'|'noschool',ref,start,end,title}], breaks:[{id,from,to,title}], weekA:'YYYY-MM-DD'}\n//       S.study.hw = [{id,kind:'hw'|'test',subj,ch,title,due,est,spent,status:'todo'|'doing'|'done',done,note}]\nconst TK = { lesson: 'Lesson', cca: 'CCA', travel: 'Travel', other: 'Other' };\nconst DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nfunction termCfg() {\n  const t = S.sched.term || (S.sched.term = {});\n  t.weekly = t.weekly || [];\n  t.changes = t.changes || [];\n  t.breaks = t.breaks || [];\n  return t;\n}\nconst hwAll = () => S.study.hw || (S.study.hw = []);\nconst inBreak = d => termCfg().breaks.find(b => b.from && b.to && d >= b.from && d <= b.to);\n// Term breaks (e.g. June holidays) use the holiday template even in auto mode.\n// A one-off \"no school\" day (public holiday, school event) also uses the holiday template.\nconst noSchool = d => termCfg().changes.some(c => c.date === d && c.type === 'noschool');\n{\n  const _mf = modeFor;\n  modeFor = function (d) {\n    const st = S.settings;\n    if (st.mode && st.mode !== 'auto') return _mf(d);\n    if (st.termStart && d >= st.termStart && (inBreak(d) || noSchool(d))) return 'holiday';\n    return _mf(d);\n  };\n}\n// A/B week: weekA is any date in an \"A\" week; weeks alternate from there.\nfunction weekAB(d) {\n  const a = termCfg().weekA;\n  if (!a) return '';\n  const m = x => {\n    const p = pYmd(x),\n      k = (p.getDay() + 6) % 7;\n    return addDays(x, -k);\n  };\n  return Math.round(diffDays(m(a), m(d)) / 7) % 2 === 0 ? 'A' : 'B';\n}\n// Fixed commitments that apply on a date (after one-off changes).\nfunction commitmentsOn(d) {\n  const T = termCfg(),\n    dow = pYmd(d).getDay(),\n    term = modeFor(d) === 'term',\n    ab = weekAB(d);\n  const ch = T.changes.filter(c => c.date === d);\n  const noSchool = ch.some(c => c.type === 'noschool');\n  const cancelled = new Set(ch.filter(c => c.type === 'cancel').map(c => c.ref));\n  const out = T.weekly\n    .filter(\n      w =>\n        +w.day === dow &&\n        w.start &&\n        w.end &&\n        (term || w.hol) &&\n        (!w.weeks || w.weeks === 'all' || !ab || w.weeks === ab) &&\n        !cancelled.has(w.id) &&\n        !(noSchool && w.kind === 'lesson'),\n    )\n    .map(w => ({\n      id: 'tt' + w.id,\n      start: w.start,\n      end: w.end,\n      title: w.title || sname(w.subj) || TK[w.kind],\n      kind: w.kind === 'lesson' ? 'school' : 'other',\n      tt: w.id,\n      tk: w.kind,\n    }));\n  for (const c of ch)\n    if (c.type === 'extra' && c.start && c.end)\n      out.push({\n        id: 'tx' + c.id,\n        start: c.start,\n        end: c.end,\n        title: c.title || 'Extra lesson',\n        kind: 'school',\n        tt: c.id,\n        tk: 'lesson',\n        extra: 1,\n      });\n  return out.sort((a, b) => tmin(a.start) - tmin(b.start));\n}\n// Commitments take over their time: clashing template blocks are trimmed or skipped. Events are never removed by a commitment\n// (both stay, and the clash is reported). On a day with timetabled lessons, the template's placeholder \"School\" block is replaced\n// by the real lessons, with gaps of up to 2 hours between lessons shown as free periods. Without a timetable nothing is invented:\n// the template's school block stays and is marked as an estimate.\nconst hasTimetable = () => termCfg().weekly.some(w => w.kind === 'lesson');\n{\n  const _db = dayBlocks;\n  dayBlocks = function (d) {\n    let bl = _db(d);\n    const cs = commitmentsOn(d);\n    const les = cs.filter(c => c.tk === 'lesson');\n    if (modeFor(d) === 'term' && !les.length)\n      bl = bl.map(b => (b.kind === 'school' && !b.tt ? { ...b, est: 1 } : b));\n    if (!cs.length) return bl;\n    if (les.length) {\n      bl = bl.filter(b => b.kind !== 'school' || b.tt || b.ev);\n      les.forEach((c, i) => {\n        if (i > 0) c.quiet = 1;\n      });\n      for (let i = 1; i < les.length; i++) {\n        const a = tmin(les[i - 1].start) + dur(les[i - 1].start, les[i - 1].end),\n          b = tmin(les[i].start);\n        if (b > a && b - a <= 120)\n          cs.push({\n            id: 'tf' + i,\n            start: hhmm(a),\n            end: les[i].start,\n            title: 'Free period',\n            kind: 'school',\n            tt: 'free',\n            tk: 'free',\n            quiet: 1,\n          });\n      }\n    }\n    for (const c of cs) {\n      const cs0 = tmin(c.start),\n        ce = cs0 + Math.max(1, dur(c.start, c.end));\n      const out = [];\n      for (const b of bl) {\n        const bs = tmin(b.start),\n          be = bs + dur(b.start, b.end);\n        if (be <= cs0 || bs >= ce || b.tt || b.ev) {\n          out.push(b);\n          continue;\n        }\n        if (bs < cs0) out.push({ ...b, end: hhmm(cs0), moved: c.title });\n        if (be > ce)\n          out.push({ ...b, id: bs < cs0 ? b.id + '~t' : b.id, start: hhmm(ce), moved: c.title });\n      }\n      out.push(c);\n      bl = out;\n    }\n    return bl.sort((a, b) => tmin(a.start) - tmin(b.start));\n  };\n}\n// Overlapping fixed commitments and timed events on a day (e.g. CCA during a lesson, appointment in school hours).\nfunction clashesOn(d) {\n  const xs = commitmentsOn(d)\n    .map(c => ({ t: c.title, s: tmin(c.start), e: tmin(c.start) + dur(c.start, c.end) }))\n    .concat(\n      S.sched.events\n        .filter(e => e.date === d && e.start && e.end && e.end !== e.start)\n        .map(e => ({ t: e.title, s: tmin(e.start), e: tmin(e.start) + dur(e.start, e.end) })),\n    );\n  const out = [];\n  for (let i = 0; i < xs.length; i++)\n    for (let j = i + 1; j < xs.length; j++)\n      if (xs[i].s < xs[j].e && xs[j].s < xs[i].e)\n        out.push({ d, a: xs[i].t, b: xs[j].t, at: hhmm(Math.max(xs[i].s, xs[j].s)) });\n  return out;\n}\nconst clashesAhead = (n = 14) =>\n  Array.from({ length: n }, (_, i) => clashesOn(addDays(today(), i))).flat();\n// Is a day's free time based on a confirmed timetable, or estimated from the template?\nfunction timeBasis(d) {\n  if (modeFor(d) !== 'term') return { k: 'holiday', t: 'Holiday plan' };\n  return commitmentsOn(d).some(c => c.tk === 'lesson')\n    ? { k: 'confirmed', t: 'From your timetable' }\n    : {\n        k: 'est',\n        t: hasTimetable()\n          ? 'No lessons entered for this day: estimated'\n          : 'Estimated: no timetable yet',\n      };\n}\n\n// Signs the widget in to your own Supabase project and downloads your plan (read only), keeping a copy for when you're offline.\n\nconst S = {}; // the same shape the app uses, so the app's day-planning code works here unchanged\nconst CONF = '__ORBIT_CONF__'; // Orbit fills in its own address and your project address, public key and email when you copy the code\nconst SESSION = 'orbit-widget-session';\nconst NEEDED = ['settings', 'study', 'sched'];\n\nconst files = FileManager.local();\nconst copyPath = files.joinPath(files.documentsDirectory(), 'orbit-widget.json');\n\n// The sign-in is kept in the iPhone's Keychain. Your password is never saved.\nfunction readSession() {\n  try {\n    const s = Keychain.contains(SESSION) ? JSON.parse(Keychain.get(SESSION)) : null;\n    return s && s.url === CONF.url ? s : null;\n  } catch (e) {\n    return null;\n  }\n}\nfunction saveSession(r) {\n  const s = {\n    url: CONF.url,\n    access: r.access_token,\n    refresh: r.refresh_token,\n    until: Date.now() + (r.expires_in || 3600) * 1000,\n  };\n  Keychain.set(SESSION, JSON.stringify(s));\n  return s;\n}\nfunction forget() {\n  if (Keychain.contains(SESSION)) Keychain.remove(SESSION);\n  if (files.fileExists(copyPath)) files.remove(copyPath);\n}\n\n// One request to Supabase. Throws only when there is no answer at all (offline).\nasync function ask(path, body, token) {\n  const r = new Request(CONF.url + path);\n  r.timeoutInterval = args.widgetAction ? 4 : 10; // after a tap, don't keep you waiting: show the saved copy instead\n  r.headers = { apikey: CONF.key, 'Content-Type': 'application/json' };\n  if (token) r.headers = { ...r.headers, Authorization: 'Bearer ' + token };\n  if (body) {\n    r.method = 'POST';\n    r.body = JSON.stringify(body);\n  }\n  const text = await r.loadString();\n  let json = null;\n  try {\n    json = JSON.parse(text);\n  } catch (e) {}\n  return { status: r.response.statusCode, json };\n}\nasync function signIn(email, password) {\n  const r = await ask('/auth/v1/token?grant_type=password', { email, password });\n  if (r.status === 200 && r.json?.access_token) return saveSession(r.json);\n  throw new Error(r.json?.msg || r.json?.error_description || 'Supabase answered ' + r.status);\n}\nconst signInNeeded = () => Object.assign(new Error('Sign in needed'), { signIn: true });\n\n// Swap an expired sign-in for a new one. Two widgets can do this at the same moment, so if ours is refused,\n// use the one the other widget has just saved.\nasync function renew(old) {\n  const r = await ask('/auth/v1/token?grant_type=refresh_token', { refresh_token: old.refresh });\n  if (r.status === 200 && r.json?.access_token) return saveSession(r.json);\n  if (r.status !== 400 && r.status !== 401 && r.status !== 403)\n    throw new Error('Supabase answered ' + r.status);\n  const other = readSession();\n  if (other && other.refresh !== old.refresh) return other;\n  forget();\n  throw signInNeeded();\n}\nasync function download() {\n  let s = readSession();\n  if (!s) throw signInNeeded();\n  if (s.until < Date.now() + 60000) s = await renew(s);\n  const path = `/rest/v1/planner?select=section,json&section=in.(${NEEDED.join(',')})`;\n  let r = await ask(path, null, s.access);\n  if (r.status === 401) {\n    s = await renew(s);\n    r = await ask(path, null, s.access);\n  }\n  if (r.status !== 200 || !Array.isArray(r.json))\n    throw new Error(r.json?.message || 'Supabase answered ' + r.status);\n  const got = {};\n  for (const row of r.json) got[row.section] = JSON.parse(row.json);\n  if (!got.sched?.templates || !got.settings)\n    throw new Error('No plan in your account yet. Open Orbit and check sync in Settings.');\n  return got;\n}\nfunction fill(d) {\n  Object.assign(S, d);\n  S.study = { subjects: [], sessions: [], papers: [], errors: [], ...S.study };\n  S.sched = { days: {}, events: [], ...S.sched };\n}\n// Fills S with your plan. Returns when it was downloaded, or what is wrong.\nasync function loadPlan() {\n  try {\n    const got = await download();\n    fill(got);\n    try {\n      files.writeString(copyPath, JSON.stringify({ at: Date.now(), got }));\n    } catch (e) {}\n    return { at: Date.now() };\n  } catch (e) {\n    if (e.signIn) return { signIn: true };\n    try {\n      const c = JSON.parse(files.readString(copyPath));\n      fill(c.got);\n      return { at: c.at, problem: e.message };\n    } catch (x) {\n      return { problem: e.message };\n    }\n  }\n}\n\n// Turns your plan into one list of what's on now and what's next, running past midnight into tomorrow.\n\nconst atTime = (d, mins) => {\n  const p = pYmd(d);\n  return new Date(p.getFullYear(), p.getMonth(), p.getDate(), 0, mins).getTime();\n};\nfunction dayItems(d) {\n  const r = peekDay(d);\n  return dayBlocks(d)\n    .concat(dayEvents(d).filter(e => e.start && !(e.effect && e.effect !== 'none')))\n    .map(b => {\n      const as = (r.assign || {})[b.id];\n      const s = tmin(b.start);\n      return {\n        d,\n        from: s, // minutes after midnight on day d, past 1440 for the small hours\n        to: s + dur(b.start, b.end),\n        kind: b.kind,\n        at: atTime(d, s),\n        end: atTime(d, s + dur(b.start, b.end)),\n        time: fT(b.start),\n        until: fT(b.end),\n        span: fR(b.start, b.end), // 9:25–11:20am\n        title: as?.label || b.title,\n        color: as?.subj ? scol(as.subj) : (KIND[b.kind] || KIND.other)[1],\n        done: !!(r.ticks || {})[b.id],\n      };\n    });\n}\n// Yesterday is included because its last block (sleep) runs into this morning.\nfunction agenda() {\n  const t = today(),\n    now = Date.now();\n  const all = [addDays(t, -1), t, addDays(t, 1)].flatMap(dayItems).sort((a, b) => a.at - b.at);\n  return {\n    now: all.filter(x => x.at <= now && x.end > now).pop() || null,\n    next: all.filter(x => x.at > now),\n    day: all.filter(x => x.d === t),\n    allDay: dayEvents(t)\n      .filter(e => !e.start)\n      .map(e => e.title),\n    studied: actualStudy(t),\n    planned: plannedStudy(t),\n  };\n}\n\n// Draws your day like a calendar: two columns of hours, each block as tall as it is long, and a red line at the current time.\n\nconst GUTTER = 38; // room for the hour labels and the time on the red line, e.g. 12:45\nconst EDGE = 6; // half an hour label sticks out above the first line and below the last\nconst RED = '#ff453a';\nconst GREY = '#85868c'; // readable on both light and dark\nconst hexOf = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : GREY);\n\n// The large widget's size on this device, in points (Apple's published sizes, rounded down where unsure).\nfunction largeSize() {\n  if (Device.isPad()) return [305, 305];\n  const h = Device.screenSize().height;\n  return h >= 926 ? [364, 382] : h >= 896 ? [360, 379] : h >= 844 ? [338, 354] : h >= 812 ? [329, 345] : [321, 324];\n}\n// Which hours to show: from the first block to the last (sleep left out), or a part of that around now.\nfunction hoursShown(day, most) {\n  const awake = day.filter(x => x.kind !== 'sleep');\n  const first = awake.length ? Math.floor(Math.min(...awake.map(x => x.from)) / 60) : 8;\n  const last = awake.length ? Math.ceil(Math.max(...awake.map(x => x.to)) / 60) : 22;\n  const n = Math.min(most, Math.max(2, last - first));\n  const start = Math.max(first, Math.min(Math.floor((nowMin() - 30) / 60), last - n));\n  return { start, each: Math.ceil(n / 2) };\n}\n// The part of each block that falls in one column. Blocks that overlap are put side by side.\nfunction columnGroups(day, from, to) {\n  const xs = day\n    .map(x => ({ x, a: Math.max(from, x.from), b: Math.min(to, x.to > x.from ? x.to : x.from + 15) })) // an event with no end gets 15 minutes\n    .filter(p => p.b > p.a)\n    .sort((p, q) => p.a - q.a);\n  const groups = [];\n  for (const p of xs) {\n    let g = groups[groups.length - 1];\n    if (!g || p.a >= g.b) groups.push((g = { a: p.a, b: p.b, lanes: [] }));\n    g.b = Math.max(g.b, p.b);\n    const lane = g.lanes.find(l => l[l.length - 1].b <= p.a);\n    if (lane) lane.push(p);\n    else g.lanes.push([p]);\n  }\n  return groups;\n}\n// The picture behind the words: hour lines, coloured blocks and the red line. Its colours are see-through or\n// mid-toned, so one picture suits light, dark and tinted Home Screens.\nfunction columnPicture(groups, from, each, width, perHour) {\n  const c = new DrawContext();\n  c.size = new Size(width, each * perHour + EDGE * 2);\n  c.opaque = false;\n  c.respectScreenScale = true;\n  const y = m => EDGE + ((m - from) / 60) * perHour;\n  const now = nowMin();\n  const showNow = now >= from && now < from + each * 60;\n  const label = (s, m, color, font) => {\n    c.setFont(font);\n    c.setTextColor(color);\n    c.drawTextInRect(s, new Rect(0, y(m) - 6, GUTTER - 5, 13));\n  };\n  c.setTextAlignedRight();\n  for (let i = 0; i <= each; i++) {\n    const m = from + i * 60;\n    c.setFillColor(new Color(GREY, 0.35));\n    c.fillRect(new Rect(GUTTER, y(m), width - GUTTER, 0.5));\n    if (!showNow || Math.abs(y(m) - y(now)) > 11)\n      label(fT(hhmm(m)), m, new Color(GREY), Font.mediumSystemFont(10));\n  }\n  for (const g of groups) {\n    const w = (width - GUTTER) / g.lanes.length;\n    g.lanes.forEach((lane, i) => {\n      for (const p of lane) {\n        const left = GUTTER + i * w,\n          h = y(p.b) - y(p.a) - 1.5;\n        const shape = new Path();\n        shape.addRoundedRect(new Rect(left, y(p.a) + 0.75, w - 1.5, h), Math.min(4, h / 2), Math.min(4, h / 2));\n        c.addPath(shape);\n        c.setFillColor(new Color(hexOf(p.x.color), p.x.done ? 0.16 : 0.32));\n        c.fillPath();\n        const inset = Math.min(3, h / 5);\n        c.setFillColor(new Color(hexOf(p.x.color), p.x.done ? 0.5 : 1));\n        c.fillRect(new Rect(left + 3, y(p.a) + 0.75 + inset, 2.5, h - inset * 2));\n      }\n    });\n  }\n  if (showNow) {\n    c.setFillColor(new Color(RED));\n    c.fillRect(new Rect(GUTTER, y(now) - 0.75, width - GUTTER, 1.5));\n    c.fillEllipse(new Rect(GUTTER - 3, y(now) - 3, 6, 6));\n    label(fT(clockNow()).replace(/[ap]m/, ''), now, new Color(RED), Font.boldSystemFont(10));\n  }\n  return c.getImage();\n}\n// The words of one block, in a box exactly as tall as the block: the title, then its start and end. An empty addSpacer()\n// takes at least 8 points on a real iPhone, so it is only used where there is room.\nfunction blockWords(to, p, w, h) {\n  const box = to.addStack();\n  box.size = new Size(w, h);\n  if (h < 7) return; // under about 8 minutes: colour only\n  const color = p.x.done ? mute() : ink();\n  const title = (p.x.done ? '✓ ' : '') + p.x.title;\n  const bare = p.x.span.replace(/[ap]m/g, ''); // for tight places; the hours beside it say am or pm\n  const narrow = w < 100; // beside another block\n  box.addSpacer(9);\n  if (h < 25) {\n    // short: one line, with the times on the right\n    const size = Math.min(12, Math.max(8, Math.floor(h * 0.75)));\n    box.centerAlignContent();\n    text(box, title, Font.semiboldSystemFont(size), color);\n    box.addSpacer();\n    if (narrow) return;\n    text(box, bare, Font.systemFont(Math.min(10, size)), mute()).minimumScaleFactor = 0.7;\n    box.addSpacer(4);\n    return;\n  }\n  const b = box.addStack();\n  b.size = new Size(w - 12, h);\n  b.layoutVertically();\n  const wide = b.addStack(); // keeps short words on the left\n  wide.size = new Size(w - 12, 1);\n  const split = narrow && h >= 53 && p.x.span.length > 8; // start and end on two lines\n  const lines = Math.max(1, Math.floor((h - (split ? 37 : 24)) / 15));\n  const small = h < 30 ? 1 : 0; // about half an hour in the large size\n  text(b, title, Font.semiboldSystemFont(12 - small), color, lines);\n  const time = split ? p.x.span.replace('–', '–\\n') : narrow ? bare : p.x.span;\n  text(b, time, Font.systemFont(11 - small * 2), mute(), split ? 2 : 1).minimumScaleFactor = 0.7;\n  if (h >= 40) b.addSpacer();\n}\nfunction column(to, day, from, each, width, perHour) {\n  const groups = columnGroups(day, from, from + each * 60);\n  const tall = m => (m / 60) * perHour;\n  const c = to.addStack();\n  c.size = new Size(width, each * perHour + EDGE * 2);\n  c.backgroundImage = columnPicture(groups, from, each, width, perHour);\n  c.addSpacer(GUTTER);\n  const words = c.addStack();\n  words.size = new Size(width - GUTTER, each * perHour + EDGE * 2);\n  words.layoutVertically();\n  words.addSpacer(EDGE);\n  let at = from;\n  for (const g of groups) {\n    if (g.a > at) words.addSpacer(tall(g.a - at));\n    const row = words.addStack();\n    row.size = new Size(width - GUTTER, tall(g.b - g.a));\n    const w = (width - GUTTER) / g.lanes.length;\n    for (const lane of g.lanes) {\n      const l = row.addStack();\n      l.size = new Size(w, tall(g.b - g.a));\n      l.layoutVertically();\n      let y = g.a;\n      for (const p of lane) {\n        if (p.a > y) l.addSpacer(tall(p.a - y));\n        blockWords(l, p, w, tall(p.b - p.a));\n        y = p.b;\n      }\n      if (g.b > y) l.addSpacer(tall(g.b - y));\n    }\n    at = g.b;\n  }\n  words.addSpacer(tall(from + each * 60 - at) + EDGE);\n}\n// A clock that iOS keeps ticking by itself, unlike the red line, which only moves when the widget is redrawn.\n// It is really a timer counting up from midnight (or from noon the day before, so 12:45am doesn't read as 45 minutes).\nfunction liveClock(to) {\n  const n = new Date();\n  const from = new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours() ? 0 : -12);\n  const box = to.addStack();\n  box.size = new Size(60, 0);\n  const t = box.addDate(from);\n  t.applyTimerStyle();\n  t.font = Font.semiboldSystemFont(13);\n  t.textColor = new Color(RED);\n  t.lineLimit = 1;\n}\n// The whole widget: date, clock, study time, then the two columns.\nfunction dayTimeline(w, a, st, taller, most) {\n  const [width, large] = largeSize();\n  let room = large * taller - 24 - 29;\n  const h = w.addStack();\n  h.centerAlignContent();\n  text(h, fD(today(), { weekday: 'short', day: 'numeric', month: 'short' }), Font.boldSystemFont(16), ink());\n  h.addSpacer(8);\n  liveClock(h);\n  h.addSpacer();\n  const side = h.addStack();\n  side.centerAlignContent();\n  text(side, oldText(st) || studyText(a), Font.systemFont(12), mute()).minimumScaleFactor = 0.8;\n  updateButton(side, 22); // the words beside it can be tapped too\n  if (a.allDay.length) {\n    w.addSpacer(2);\n    text(w, 'Today: ' + a.allDay.join(', '), Font.mediumSystemFont(12), mute());\n    room -= 17;\n  }\n  w.addSpacer(6);\n  const { start, each } = hoursShown(a.day, most);\n  const perHour = (room - EDGE * 2) / each;\n  const colWidth = (width - 24 - 10) / 2;\n  const cols = w.addStack();\n  column(cols, a.day, start * 60, each, colWidth, perHour);\n  cols.addSpacer();\n  column(cols, a.day, (start + each) * 60, each, colWidth, perHour);\n}\n\n// The round button at the top right that updates the widget. Each tap turns its arrow and makes it green, so you can see it worked.\n\nconst TAPPED = '#30a852';\n// How many taps in a row led to this drawing: 0 when iOS updated the widget by itself. The button's own id carries the count.\nconst tapCount = () => +(/^update(\\d+)$/.exec(args.widgetAction?.id || '') || [])[1] || 0;\n\nfunction arrowPicture(size, turn, color, back) {\n  const c = new DrawContext();\n  c.size = new Size(size, size);\n  c.opaque = false;\n  c.respectScreenScale = true;\n  c.setFillColor(new Color(color, back));\n  c.fillEllipse(new Rect(0, 0, size, size));\n  const mid = size / 2,\n    r = size * 0.25;\n  const at = (deg, d) => {\n    const a = ((deg + turn) * Math.PI) / 180;\n    return new Point(mid + d * Math.cos(a), mid + d * Math.sin(a));\n  };\n  // Three quarters of a circle, clockwise from the right, in short straight steps\n  const arc = new Path();\n  arc.move(at(0, r));\n  for (let deg = 15; deg <= 270; deg += 15) arc.addLine(at(deg, r));\n  c.addPath(arc);\n  c.setStrokeColor(new Color(color));\n  c.setLineWidth(size * 0.085);\n  c.strokePath();\n  const head = new Path();\n  head.move(at(262, r - size * 0.14));\n  head.addLine(at(262, r + size * 0.14));\n  head.addLine(at(318, r * 1.08));\n  head.closeSubpath();\n  c.addPath(head);\n  c.setFillColor(new Color(color));\n  c.fillPath();\n  return c.getImage();\n}\n// iOS fades between the old and new picture by itself. Scriptable has no way to choose another animation.\nfunction updateButton(to, size) {\n  if (!to.setAction) return; // Scriptable or iOS too old for buttons\n  const n = tapCount();\n  to.setAction('Update', { id: 'update' + (n + 1) });\n  to.addSpacer(6);\n  const i = to.addImage(arrowPicture(size, n * 90, n ? TAPPED : GREY, n ? 0.35 : 0.2));\n  i.imageSize = new Size(size, size);\n}\n\n// Draws the widget in each size: small, medium, large and extra large on the Home Screen, and the three Lock Screen shapes.\n\nconst two = (light, dark) => {\n  const m = ui().mode;\n  return m === 'light'\n    ? light\n    : m === 'dark'\n      ? dark\n      : Color.dynamic(light, dark);\n};\nconst ink = () => two(new Color('#16171b'), new Color('#ecebe6'));\nconst mute = () => two(new Color('#62646b'), new Color('#a2a39f'));\nconst accent = () => ui().accent || null;\n// The highlighter stroke is see-through, so text on it stays readable on tinted and clear Home Screens too.\nconst marker = () => {\n  const k = ui().palette; // with Orbit's own colour, \"now\" is the yellow marker, as in the app\n  const [l, d] = (PALETTES[k === 'orbit' ? 'classic' : k] || PALETTES.classic).hi;\n  return two(new Color(accent() || l, 0.4), new Color(accent() || d, 0.28));\n};\nconst barColor = c =>\n  c === 'var(--ink)' ? ink() : /^#/.test(c) ? new Color(c) : new Color('#7b7d85');\n\nfunction text(to, s, font, color, lines = 1) {\n  const t = to.addText(String(s));\n  t.font = font;\n  if (color) t.textColor = color;\n  t.lineLimit = lines;\n  return t;\n}\nfunction bar(to, color, h) {\n  const b = to.addStack();\n  b.size = new Size(4, h);\n  b.cornerRadius = 2;\n  b.backgroundColor = color;\n}\nconst nowText = a =>\n  a.now\n    ? { title: a.now.title, sub: 'Now, until ' + a.now.until }\n    : a.next[0]\n      ? { title: 'Free', sub: 'Until ' + a.next[0].time }\n      : { title: 'Nothing planned', sub: 'Plan your day in Orbit' };\nconst studyText = a => (a.planned ? `${fM(a.studied)} of ${fM(a.planned)} studied` : '');\nconst oldText = st =>\n  st.problem && Date.now() - st.at > 3600000\n    ? 'Offline, from ' + new Date(st.at).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })\n    : '';\n\nfunction nowCard(to, a, side, lines) {\n  const n = nowText(a);\n  const c = to.addStack();\n  c.layoutVertically();\n  c.backgroundColor = marker();\n  c.cornerRadius = 10;\n  c.setPadding(7, 10, 7, 10);\n  const top = c.addStack();\n  text(top, n.sub, Font.mediumSystemFont(11), ink());\n  top.addSpacer();\n  if (side) text(top, side, Font.systemFont(11), ink());\n  c.addSpacer(2);\n  text(c, n.title, Font.boldSystemFont(15), ink(), lines).minimumScaleFactor = 0.85;\n}\nfunction row(to, x) {\n  const r = to.addStack();\n  r.centerAlignContent();\n  const t = r.addStack();\n  t.size = new Size(106, 0); // wide enough for 10:35am–12:35pm\n  text(t, x.span, Font.mediumSystemFont(12), mute()).minimumScaleFactor = 0.8;\n  t.addSpacer();\n  bar(r, barColor(x.color), 15);\n  r.addSpacer(8);\n  text(r, (x.done ? '✓ ' : '') + x.title, Font.mediumSystemFont(13), x.done ? mute() : ink());\n  r.addSpacer();\n}\n// Up to n lines, with a \"Tomorrow\" line where the day changes.\nfunction rows(to, a, n, gap) {\n  let day = today(),\n    left = n;\n  for (const x of a.next) {\n    const turn = x.d !== day;\n    if (left < (turn ? 2 : 1)) break;\n    to.addSpacer(gap);\n    if (turn) {\n      text(to, 'Tomorrow', Font.semiboldSystemFont(12), mute());\n      to.addSpacer(gap);\n      day = x.d;\n      left--;\n    }\n    row(to, x);\n    left--;\n  }\n}\nconst SIZES = {\n  small(w, a, st) {\n    nowCard(w, a, '', 3);\n    w.addSpacer();\n    const x = a.next[0];\n    if (!x) return;\n    text(w, oldText(st) || 'Next, ' + x.span, Font.mediumSystemFont(11), mute());\n    w.addSpacer(2);\n    text(w, x.title, Font.semiboldSystemFont(13), ink());\n  },\n  medium(w, a, st) {\n    nowCard(w, a, oldText(st) || studyText(a), 1);\n    rows(w, a, 3, 8);\n    w.addSpacer();\n  },\n  // Half the day around now\n  large(w, a, st) {\n    dayTimeline(w, a, st, 1, 12);\n  },\n  // The whole day, in the tall size that fills a Home Screen page (iOS 27 and later): a little over 1.5 times as tall.\n  extraLargePortrait(w, a, st) {\n    dayTimeline(w, a, st, 1.54, 24);\n  },\n  accessoryRectangular(w, a) {\n    const n = nowText(a);\n    text(w, n.sub, Font.systemFont(12));\n    text(w, n.title, Font.semiboldSystemFont(14));\n    if (a.next[0]) text(w, a.next[0].time + ' ' + a.next[0].title, Font.systemFont(12));\n  },\n  accessoryInline(w, a) {\n    const x = a.next[0];\n    w.addText(x ? x.time + ' ' + x.title : 'Nothing planned');\n  },\n  accessoryCircular(w, a) {\n    w.addAccessoryWidgetBackground = true;\n    const x = a.next[0];\n    text(w, 'Next', Font.systemFont(10)).centerAlignText();\n    const t = text(w, x ? x.time : '–', Font.boldSystemFont(14));\n    t.minimumScaleFactor = 0.6;\n    t.centerAlignText();\n  },\n};\n// Where a tap goes. iOS opens a normal link in the browser, never in the Home Screen app. Typing \"app\" as the widget's\n// Parameter tries webapp://, an undocumented link type that opens the Home Screen app on some iOS versions only.\nconst orbitLink = () =>\n  /^\\s*app\\s*$/i.test(args.widgetParameter || '')\n    ? CONF.app.replace(/^https?:/, 'webapp:')\n    : CONF.app;\nfunction newWidget(size, url) {\n  const w = new ListWidget();\n  w.url = url;\n  if (size.startsWith('accessory')) return w;\n  const bg = (TINTS[S.settings ? ui().tint : ''] || TINTS.neutral).bg;\n  w.setPadding(12, 12, 12, 12);\n  w.backgroundColor = S.settings\n    ? two(new Color(bg[0]), new Color(bg[1]))\n    : Color.dynamic(new Color(bg[0]), new Color(bg[1]));\n  return w;\n}\n// A message needs you to act in Scriptable (sign in, see the error), so a tap runs the script there.\nfunction messageWidget(size, title, body) {\n  const w = newWidget(size, URLScheme.forRunningScript());\n  text(w, title, Font.boldSystemFont(14), null, 2);\n  if (size !== 'accessoryInline' && size !== 'accessoryCircular')\n    text(w, body, Font.systemFont(12), null, 4);\n  return w;\n}\nfunction planWidget(size, st) {\n  const a = agenda();\n  const w = newWidget(size, orbitLink());\n  (SIZES[size] || SIZES.large)(w, a, st);\n  // Ask iOS to redraw when the current block changes, or in 15 minutes so the time line keeps up. iOS decides the exact moment.\n  const turn = a.now ? Math.min(a.now.end, a.next[0]?.at ?? Infinity) : (a.next[0]?.at ?? Infinity);\n  w.refreshAfterDate = new Date(Math.min(turn, Date.now() + 15 * 60000));\n  return w;\n}\n\n// Runs the widget: draws it on the Home or Lock Screen, or signs you in and shows the whole day when you open it.\n\nasync function say(title, message) {\n  const a = new Alert();\n  a.title = title;\n  a.message = message;\n  a.addAction('OK');\n  await a.presentAlert();\n}\n// Asks for your Orbit sign-in until it works. Returns false if you cancel.\nasync function askSignIn() {\n  let email = CONF.email || '',\n    note = 'Use the same email and password as Sync in Orbit. The password is not saved.';\n  for (;;) {\n    const a = new Alert();\n    a.title = 'Sign in to Orbit';\n    a.message = note;\n    a.addTextField('Email', email);\n    a.addSecureTextField('Password', '');\n    a.addAction('Sign in');\n    a.addCancelAction('Cancel');\n    if ((await a.presentAlert()) < 0) return false;\n    email = a.textFieldValue(0).trim();\n    try {\n      await signIn(email, a.textFieldValue(1));\n      return true;\n    } catch (e) {\n      note = 'That didn’t work: ' + e.message;\n    }\n  }\n}\nasync function openInApp() {\n  let first = false,\n    st = await loadPlan();\n  if (st.signIn) {\n    if (!(await askSignIn())) return;\n    first = true;\n    st = await loadPlan();\n  }\n  if (!st.at) return say('Couldn’t load your plan', st.problem || 'Try again in a moment.');\n  if (first)\n    await say(\n      'Signed in',\n      'Now add the widget: hold your Home Screen, tap Edit, Add Widget, Scriptable, pick a size. Then hold the new widget, tap Edit Widget and choose this script.',\n    );\n  const w = planWidget('large', st);\n  Script.setWidget(w);\n  await w.presentLarge();\n}\nasync function showWidget() {\n  const size = config.widgetFamily || 'medium';\n  let w;\n  try {\n    const st = await loadPlan();\n    if (st.signIn) w = messageWidget(size, 'Sign in to Orbit', 'Tap here to sign in.');\n    else if (!st.at) w = messageWidget(size, 'Can’t load your plan', st.problem);\n    else w = planWidget(size, st);\n  } catch (e) {\n    w = messageWidget(size, 'Orbit widget error', String(e.message || e));\n  }\n  Script.setWidget(w);\n}\nif (!CONF.url) await say('Copy the code from Orbit', 'Open Orbit, go to Settings, iPhone widget, and copy the code from there.');\nelse if (config.runsInWidget || args.widgetAction) await showWidget(); // widgetAction: ↻ was tapped\nelse await openInApp();\nScript.complete();\n\n}\n";
 
 // Subjects and chapters: lookups, status names, time estimates and the queue of what to study next.
 
@@ -1243,6 +1272,213 @@ function everySecond(f) {
   stopTick();
   tickH = setInterval(f, 1000);
   f();
+}
+
+// The places the focus timer can fly to, and how far apart they are.
+
+// n: name in a sentence, s: short name, what: one line about it.
+// In the solar system, au is the distance from the Sun (Earth = 1) and moon is how far a moon is from its planet, in millions of km.
+// Outside it, sky is where the place is: [right ascension in hours, declination in degrees, light-years from Earth].
+// wide: 1 means it is too big to orbit, so you stop at it.
+// Saved logs use the id, so never change one. To add a place, add it here and give it a look in components/space-looks.js.
+const PLACES = {
+  earth: { s: 'Earth', what: 'Home', au: 1 },
+  moon: { n: 'the Moon', s: 'Moon', what: 'Earth’s only moon', au: 1, moon: 0.384 },
+  mercury: { s: 'Mercury', what: 'The closest planet to the Sun', au: 0.387 },
+  venus: { s: 'Venus', what: 'The hottest planet in the solar system', au: 0.723 },
+  mars: { s: 'Mars', what: 'The red planet', au: 1.524 },
+  jupiter: { s: 'Jupiter', what: 'The largest planet in the solar system', au: 5.203 },
+  io: { s: 'Io', what: 'A moon of Jupiter covered in volcanoes', au: 5.203, moon: 0.422 },
+  europa: { s: 'Europa', what: 'A moon of Jupiter covered in ice', au: 5.203, moon: 0.671 },
+  saturn: { s: 'Saturn', what: 'The planet with the brightest rings', au: 9.537 },
+  titan: { s: 'Titan', what: 'Saturn’s largest moon, wrapped in orange haze', au: 9.537, moon: 1.222 },
+  uranus: { s: 'Uranus', what: 'A planet that spins on its side', au: 19.19 },
+  neptune: { s: 'Neptune', what: 'The farthest planet from the Sun', au: 30.07 },
+  pluto: { s: 'Pluto', what: 'A dwarf planet with a heart of ice', au: 39.48 },
+  proximab: { s: 'Proxima b', what: 'It orbits the closest star to the Sun', sky: [14.495, -62.68, 4.24] },
+  peg51b: { s: '51 Pegasi b', what: 'The first planet found around a star like the Sun', sky: [22.958, 20.77, 50.6] },
+  hd189733b: { s: 'HD 189733 b', what: 'A deep blue planet where it may rain glass', sky: [20.012, 22.71, 64.5] },
+  cancri55e: { s: '55 Cancri e', what: 'A planet hot enough to melt rock', sky: [8.877, 28.33, 41] },
+  trappist1e: { s: 'TRAPPIST-1e', what: 'One of seven rocky planets around one star', sky: [23.108, -5.04, 40.7] },
+  kepler16b: { s: 'Kepler-16b', what: 'A planet with two suns', sky: [19.272, 51.76, 245] },
+  kepler186f: { s: 'Kepler-186f', what: 'An Earth-size planet around a red star', sky: [19.91, 43.95, 579] },
+  betelgeuse: { s: 'Betelgeuse', what: 'A red supergiant star in Orion', sky: [5.92, 7.41, 550] },
+  orion: { n: 'the Orion Nebula', s: 'Orion Nebula', what: 'A cloud of gas where stars are born', sky: [5.588, -5.39, 1500], wide: 1 },
+  blackhole: { n: 'Sagittarius A*', s: 'Sagittarius A*', what: 'The black hole at the centre of our galaxy', sky: [17.761, -29.01, 27000] },
+  andromeda: { n: 'the Andromeda Galaxy', s: 'Andromeda', what: 'The closest large galaxy to ours', sky: [0.712, 41.27, 2500000], wide: 1 },
+};
+const placeName = id => PLACES[id].n || PLACES[id].s;
+const parked = id => `${PLACES[id].wide ? 'at' : 'in orbit around'} ${placeName(id)}`;
+
+const AU = 149.6; // millions of km
+// The average distance between two planets, taken over their whole orbits (as circles).
+function orbitGap(a, b) {
+  let t = 0;
+  for (let i = 0; i < 90; i++) {
+    const x = (i / 90) * 2 * Math.PI;
+    t += Math.hypot(a - b * Math.cos(x), b * Math.sin(x));
+  }
+  return (t / 90) * AU;
+}
+const inSpace = p => {
+  if (!p.sky) return [0, 0, 0]; // from this far out, the whole solar system is one point
+  const [h, d, ly] = p.sky,
+    a = (h / 12) * Math.PI,
+    b = (d / 180) * Math.PI;
+  return [ly * Math.cos(b) * Math.cos(a), ly * Math.cos(b) * Math.sin(a), ly * Math.sin(b)];
+};
+// How far it is from one place to another: { km } in millions, or { ly }.
+function placeGap(from, to) {
+  const a = PLACES[from],
+    b = PLACES[to];
+  if (a.sky || b.sky) {
+    const p = inSpace(a),
+      q = inSpace(b);
+    return { ly: Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) };
+  }
+  return { km: a.au === b.au ? Math.max(a.moon || 0, b.moon || 0) : orbitGap(a.au, b.au) };
+}
+// That distance in words, with this part of it (0 to 1) still to go.
+function gapText(gap, part) {
+  const big = (v, unit) => `${Number(v.toPrecision(3)).toLocaleString('en')} ${unit}`;
+  if (gap.ly) {
+    const v = gap.ly * part;
+    return v >= 1e6 ? big(v / 1e6, 'million light-years') : big(v, 'light-years');
+  }
+  const v = gap.km * part;
+  return v >= 1000 ? big(v / 1000, 'billion km') : v >= 1 ? big(v, 'million km') : big(v * 1e6, 'km');
+}
+
+// The focus timer's trip: where it starts, where it goes next, how far along it is, and the log of places reached.
+
+const LEG = 3600; // the stopwatch reaches a new place every hour (seconds)
+
+// The log is a list of { id, k: place, t: when }. Each arrival has its own id, so two devices never count one twice.
+const reachedLog = () => (S.logs.places || []).filter(x => PLACES[x.k]).sort((a, b) => a.t - b.t);
+// Where you are now: the last place you reached, or Earth at the very start.
+const hereNow = () => reachedLog().at(-1)?.k || 'earth';
+const placesReached = () => new Set(reachedLog().map(x => x.k));
+function reachedText() {
+  const all = Object.keys(PLACES).length,
+    n = placesReached().size;
+  return n === all ? `All ${all} places reached · ${reachedLog().length} trips` : `${n} of ${all} places reached`;
+}
+
+const shuffled = xs => {
+  const a = xs.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+// A random route from where you are. Every place comes up once before any comes up again.
+// A session with an end uses the first stop. The stopwatch uses one more each hour.
+function newTrip() {
+  const all = Object.keys(PLACES),
+    from = hereNow(),
+    log = reachedLog();
+  const round = new Set(log.slice(log.length - (log.length % all.length)).map(x => x.k));
+  let next = shuffled(all.filter(k => k !== from && !round.has(k)));
+  if (!next.length) next = shuffled(all.filter(k => k !== from));
+  const later = shuffled(all.filter(k => k !== next.at(-1)));
+  return { id: uid(), from, route: next.concat(later) };
+}
+// Timers started before v2.8 have no trip. They fly from Earth to Mars, and that isn't logged.
+const tripOf = T => T.trip || { from: 'earth', route: ['mars'] };
+const stopAt = (trip, i) => (i < 0 ? trip.from : trip.route[i % trip.route.length]);
+
+// Where the ship is. at: ready, flying or orbit. t: seconds since this leg began. left: seconds until it ends. part: 0 to 1.
+// leg: which hour of the stopwatch, from 0.
+function tripNow(T) {
+  if (!T) return { at: 'ready', from: hereNow(), to: null, leg: 0, t: 0, left: 0, part: 0 };
+  const trip = tripOf(T),
+    el = Math.max(0, elapsed(T)); // another device's clock can be a little ahead of this one
+  if (T.phase === 'break') {
+    const here = stopAt(trip, 0);
+    return { at: 'orbit', from: here, to: here, leg: 0, t: el, left: 0, part: Math.min(1, el / (T.brk * 60 || 1)) };
+  }
+  const len = T.len ? T.len * 60 : LEG,
+    leg = T.len ? 0 : Math.floor(el / LEG),
+    t = Math.min(len, el - leg * LEG);
+  return { at: 'flying', from: stopAt(trip, leg - 1), to: stopAt(trip, leg), leg, t, left: len - t, part: t / len };
+}
+// One line about the trip, for the top of the timer.
+function tripText(T) {
+  const w = tripNow(T);
+  if (w.at === 'ready') return `Ready ${parked(w.from)}`;
+  if (w.at === 'orbit') return `Break ${parked(w.to)}${T.paused ? ' · paused' : ''}`;
+  if (T.paused) return 'Paused · engines off';
+  if (w.t < LAUNCH) return `Leaving ${placeName(w.from)}`;
+  if (w.left <= LANDING) return `Slowing down for ${placeName(w.to)}`;
+  return `${gapText(placeGap(w.from, w.to), 1 - w.part)} to go`;
+}
+
+// Call this when a focus timer ends, before it is cleared: adds the places it reached to the log. The caller saves.
+// A session with an end counts only if it ran to the end.
+function logArrivals(T) {
+  if (T.phase !== 'focus' || !T.trip) return;
+  const el = elapsed(T) + 0.5; // the clock shows 0:00 for the last half second
+  const n = T.len ? +(el >= T.len * 60) : Math.floor(el / LEG);
+  const log = (S.logs.places = S.logs.places || []);
+  for (let i = 0; i < n; i++) {
+    const id = `${T.trip.id}-${i}`;
+    if (!log.some(x => x.id === id)) log.push({ id, k: stopAt(T.trip, i), t: Date.now() + i });
+  }
+}
+
+// How a launch and a landing move, second by second. The picture and the sound both follow these times.
+
+const LAUNCH = 10, // a launch takes this many seconds
+  BLAST = 2.2; // the engines build up until here, then the ship goes
+const LANDING = 14, // a landing takes the last seconds of the trip
+  RETRO = 4, // it falls towards the place, then fires the engines to slow down
+  CUTOFF = 11, // the engines stop: it is in orbit
+  PUFFS = [11.9, 12.9]; // two small thruster puffs straighten it up
+
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const smooth = x => x * x * (3 - 2 * x);
+
+// drop: how far the old place has fallen away. near: how far the new one has grown into the horizon. Both 0 to 1.
+// zoom: 1 is normal. shake: in pixels. rush: how fast the stars streak past (1 is cruising). burn: engine glow. roll: in radians.
+const STEADY = { drop: 1, near: 0, zoom: 1, shake: 0, rush: 1, burn: 0, roll: 0 };
+function launchAt(t) {
+  if (t < BLAST) {
+    const x = t / BLAST;
+    return { ...STEADY, drop: 0, zoom: 1 - 0.012 * x, shake: 2.4 * x * x, rush: 0, burn: 0.5 * x };
+  }
+  const s = t - BLAST;
+  const kick = (1 - Math.exp(-s * 5)) * Math.exp(-s / 2.2) * clamp01((LAUNCH - t) / 2);
+  return {
+    ...STEADY,
+    drop: Math.pow(clamp01(s / 5), 2),
+    zoom: 1 + 0.42 * kick,
+    shake: 7 * Math.exp(-s / 1.7) * clamp01(8.8 - t),
+    rush: (1 - Math.exp(-s * 1.6)) * (1 + 3.2 * Math.exp(-s / 2.4)),
+    burn: clamp01((8.8 - t) / 1.4),
+  };
+}
+// left: seconds until it is in orbit.
+function landingAt(left) {
+  const u = LANDING - left;
+  const firing = u >= RETRO && u < CUTOFF;
+  const done = clamp01((u - RETRO) / (CUTOFF - RETRO)); // how much of the braking is over
+  return {
+    ...STEADY,
+    near: 1 - Math.pow(1 - Math.pow(clamp01(u / 11.5), 1.6), 2.4), // rushes up, then slows as the engines fire
+    zoom: 1 + 0.06 * smooth(clamp01((u - RETRO) / 0.8)) * (1 - smooth(clamp01((u - CUTOFF) / 0.7))),
+    shake: firing ? 3.4 * clamp01((u - RETRO) * 4) * (1 - 0.45 * done) : 0,
+    rush: u < RETRO ? 1 + 0.15 * u : 1.6 * Math.pow(1 - done, 1.5),
+    burn: firing ? clamp01((u - RETRO) * 3) * (1 - 0.4 * done) : 0,
+    roll: 0.016 * (smooth(clamp01(u - PUFFS[0])) - smooth(clamp01(u - PUFFS[1]))),
+  };
+}
+// w: what tripNow gives.
+function flightAt(w) {
+  if (w.at === 'ready') return { ...STEADY, drop: 0, rush: 0 };
+  if (w.at === 'orbit') return { ...STEADY, near: 1, rush: 0 };
+  if (w.t < LAUNCH) return launchAt(w.t);
+  return w.left <= LANDING ? landingAt(w.left) : STEADY;
 }
 
 // Sounds and notifications before and at the start of each block, plus the menu-bar clock.
@@ -3052,7 +3288,7 @@ function backupObj() {
     app: 'gy-planner',
     schemaVersion: SCHEMA_VERSION,
     version: SCHEMA_VERSION,
-    appVersion: '2.7.1',
+    appVersion: '2.8',
     exported: new Date().toISOString(),
     data: Object.fromEntries(SECS.map(k => [k, S[k]])),
   };
@@ -4282,6 +4518,10 @@ const IC = {
   play: 'M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z',
   pause: 'M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z',
   check: 'M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z',
+  sound: 'M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z',
+  mute: 'M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm101.66-61.3a8,8,0,0,1-11.32,11.32L216,139.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L204.69,128l-18.35-18.34a8,8,0,0,1,11.32-11.32L216,116.69l18.34-18.35a8,8,0,0,1,11.32,11.32L227.31,128Z',
+  expand: 'M216,48V96a8,8,0,0,1-16,0V67.31l-50.34,50.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM106.34,138.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l50.35-50.34a8,8,0,0,0-11.32-11.32Z',
+  shrink: 'M144,104V64a8,8,0,0,1,16,0V84.69l42.34-42.35a8,8,0,0,1,11.32,11.32L171.31,96H192a8,8,0,0,1,0,16H152A8,8,0,0,1,144,104Zm-40,40H64a8,8,0,0,0,0,16H84.69L42.34,202.34a8,8,0,0,0,11.32,11.32L96,171.31V192a8,8,0,0,0,16,0V152A8,8,0,0,0,104,144Z',
 };
 // Filled versions: the page you are on, and play/pause.
 const IC_FILL = {
@@ -4485,7 +4725,726 @@ CHG.chStat = el => {
   save('study');
 };
 
-// Orbit's dial: your day drawn as an orbit (24 hours, midnight at the bottom, noon at the top), and the ring of the focus timer.
+// How each place in the focus timer looks: its ground, colours, air and sun.
+
+// kind (globes): rock, cloud, rust, bands, ice, io, cracks, seas, lava, star. Not globes: hole, nebula, galaxy.
+// a, b: its two main colours. air: the glow around it. star: the colour of its sun.
+// ring, spot, city, twin: Saturn's rings, Jupiter's red spot, Earth's lights at night, two suns.
+// Nobody has seen planets around other stars up close, so those colours are a guess from what is known about them.
+const GROUNDS = ['rock', 'cloud', 'rust', 'bands', 'ice', 'io', 'cracks', 'seas', 'lava', 'star'];
+const DEEP = ['hole', 'nebula', 'galaxy'];
+const SUN = '#ffe14a',
+  RED_SUN = '#ff9d5c';
+const LOOKS = {
+  earth: { kind: 'seas', a: '#0b3a78', b: '#3f6b3a', air: '#4a78ff', city: 1 },
+  moon: { kind: 'rock', a: '#6f6f76', b: '#d9d9dd', air: '#1c1c22' },
+  mercury: { kind: 'rock', a: '#5e554c', b: '#c9b8a4', air: '#26221e' },
+  venus: { kind: 'cloud', a: '#b87833', b: '#ffe0a0', air: '#ffcc73' },
+  mars: { kind: 'rust', a: '#732b17', b: '#ed8547', air: '#ff804d' },
+  jupiter: { kind: 'bands', a: '#995433', b: '#f7e6cc', air: '#ffb880', spot: 1 },
+  io: { kind: 'io', a: '#c98a1e', b: '#fff0a0', air: '#5a4a1c' },
+  europa: { kind: 'cracks', a: '#8a5a3c', b: '#eef2f5', air: '#3a4654' },
+  saturn: { kind: 'bands', a: '#b88f5c', b: '#fae0ad', air: '#ffd68c', ring: 1 },
+  titan: { kind: 'cloud', a: '#c27a1c', b: '#f2b654', air: '#ff9f3a' },
+  uranus: { kind: 'ice', a: '#85ccdb', b: '#c2f2f5', air: '#80f2ff' },
+  neptune: { kind: 'ice', a: '#1a33a8', b: '#4580fa', air: '#4d80ff' },
+  pluto: { kind: 'rock', a: '#7a4d34', b: '#f3dfc6', air: '#33405c' },
+  proximab: { kind: 'rust', a: '#4a2530', b: '#c98a72', air: '#c46a5a', star: RED_SUN },
+  peg51b: { kind: 'bands', a: '#7a2f1a', b: '#f0a860', air: '#ff9a50' },
+  hd189733b: { kind: 'ice', a: '#0a2a8c', b: '#3f7dff', air: '#4a8cff', star: '#ffc46b' },
+  cancri55e: { kind: 'lava', a: '#1c100d', b: '#ff6a1c', air: '#ff6a2a' },
+  trappist1e: { kind: 'seas', a: '#1f4a5c', b: '#8a6a4c', air: '#7aa8c8', star: RED_SUN },
+  kepler16b: { kind: 'bands', a: '#6f7f92', b: '#e2dccb', air: '#a8c0e0', twin: 1 },
+  kepler186f: { kind: 'seas', a: '#123f52', b: '#8c5030', air: '#5aa0a8', star: RED_SUN },
+  betelgeuse: { kind: 'star', a: '#a82208', b: '#ffb04a', air: '#ff5a1c' },
+  orion: { kind: 'nebula', a: '#e0508c', b: '#3aa8c8', air: '#000000' },
+  blackhole: { kind: 'hole', a: '#ff7a1c', b: '#fff0c8', air: '#000000' },
+  andromeda: { kind: 'galaxy', a: '#5a7cff', b: '#ffe0b0', air: '#000000' },
+};
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+// The focus timer's sky, as shader code for the graphics chip: the still stars behind everything, and the ones that rush past.
+
+// Shared by every drawing: random numbers, clouds of noise, and where on the card a pixel is after the zoom, roll and shake.
+const GLSL_BASE = `
+precision highp float;
+uniform vec2 uR,uV,uShake; uniform float uS,uZoom,uRoll;
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h3(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+vec3(7.1,3.3,1.7);a*=.5;}return s;}
+vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+vec3 tint(float h){return h<.6?mix(vec3(.7,.8,1.),vec3(1.),h/.6):mix(vec3(1.),vec3(1.,.8,.58),(h-.6)/.4);}
+
+vec2 card(){return vec2(gl_FragCoord.x,uR.y*uS-gl_FragCoord.y)/uS;}
+vec2 seen(){return rot(card()-uV,uRoll)/uZoom+uV+uShake;}
+`;
+const SKY_EDGE = 48; // the still sky is drawn this much bigger than the card on every side, so it can shake and drift (pixels)
+
+// The still sky. It is slow to draw, so it is drawn once and kept as a picture.
+const GLSL_SKY = `
+vec3 stars(vec2 px,float cell,float size,float dens,float gain){
+ vec2 id=floor(px/cell),f=fract(px/cell)-.5;if(h2(id+3.7)>dens)return vec3(0);
+ vec2 o=vec2(h2(id+11.3),h2(id+27.9))-.5;float d=length(f-o*.7)*cell,b=h2(id+51.1),s=size*(.6+.6*b);
+ return tint(h2(id+77.))*(smoothstep(s,s*.15,d)+exp(-d/(s*1.3))*.22*step(1.5,size))*(.3+.9*b)*gain;}
+void main(){
+ vec2 px=card();
+ vec2 m=(px-uR*.5)/clamp(uR.y,420.,900.);float ax=dot(m,normalize(vec2(-.42,1.)))+.08;
+ float n=fbm(vec3(px*.0055,1.3)),band=exp(-ax*ax*7.),dust=smoothstep(.36,.7,fbm(vec3(px*.012+9.,3.)));
+ vec3 c=vec3(.003,.003,.009)+mix(vec3(.05,.06,.13),vec3(.1,.065,.1),n)*band*n*(.35+.9*dust)*.95;
+ c+=stars(px,7.,.62,.16+.5*band*dust,.85)+stars(px+31.,15.,.95,.5,1.)+stars(px+91.,34.,1.45,.55,1.4);
+ c+=stars(px+37.,84.,1.9,.6,1.7)+stars(px+140.,210.,2.7,.65,2.1);
+ gl_FragColor=vec4(c+(h2(gl_FragCoord.xy)-.5)/220.,1.);}
+`;
+
+// The still sky as a picture, the stars that rush past, and the glow of the engines at the bottom.
+const GLSL_RUSH = `
+uniform sampler2D uSky; uniform float uT,uGo,uBurn,uDrift;
+void main(){
+ vec2 px=seen(),v=px-uV,dir=normalize(v+.001),q=px+vec2(uDrift,0.);
+ vec3 c=texture2D(uSky,vec2(q.x+${SKY_EDGE}.,uR.y+${SKY_EDGE}.-q.y)/(uR+${2 * SKY_EDGE}.)).rgb;
+ for(int i=0;i<9;i++){
+  float fi=float(i),k=fi/9.+uT*.011,z=fract(k),sc=.35+3.8*z*z;
+  vec2 u=v/(sc*82.)+vec2(fi*13.7+floor(k)*5.1,fi*7.9),id=floor(u),f=fract(u)-.5;float rn=h2(id+fi);
+  if(rn<.62){vec2 e=(f-(vec2(h2(id+11.),h2(id+23.))-.5)*.7)*sc*82.;
+   float al=dot(e,dir),ac=dot(e,vec2(-dir.y,dir.x)),len=1.+z*z*11.*uGo,s=.95+1.25*z;
+   c+=tint(h2(id+61.))*smoothstep(s,s*.1,length(vec2(al/len,ac)))*smoothstep(0.,.2,z)*smoothstep(1.,.88,z)*(.65+.7*rn);}
+ }
+ float up=uR.y-card().y,x=abs(card().x-uV.x)/uR.x;
+ c+=(vec3(1.,.55,.22)*exp(-up/46.)*.55+vec3(.45,.5,1.)*exp(-up/120.)*.2)*exp(-x*x*7.)*uBurn;
+ gl_FragColor=vec4(c,1.);}
+`;
+
+// The planets, moons and stars of the focus timer, as shader code: one lit globe that can grow until it is the horizon you orbit.
+
+// uC: centre and radius. uG: 0 = a globe in the distance, 1 = you are in orbit above it. The colours come from space-looks.js.
+// Every layer keeps its see-through part in the fourth number: mixIn covers what is behind, dim darkens it, and adding to rgb glows.
+const GLSL_GLOBE = `
+uniform vec3 uC,uA,uB,uAir,uStar; uniform vec2 uSun;
+uniform float uG,uK,uAx,uAy,uW,uSunOn,uRing,uSpot,uCity,uTwin;
+void mixIn(inout vec4 o,vec3 c,float m){o=o*(1.-m)+vec4(c,1.)*m;}
+void dim(inout vec4 o,float f){o.rgb*=f;o.a=1.-(1.-o.a)*f;}
+vec3 turn(vec3 n){n.yz=rot(n.yz,-uAx);n.xz=rot(n.xz,uAy);return n;}
+
+// The ground at a point on the globe. rgb is its colour; the fourth number is how much it glows by itself.
+vec4 ground(vec3 n){
+ float f=fbm(n*2.6+5.),h=fbm(n*8.+1.),x=mix(.5,fbm(n*26.),uG);
+ if(uK<.5){ // rock: craters
+  float cr=smoothstep(.56,.62,ns(n*6.))*.3+smoothstep(.62,.68,ns(n*14.))*.24+smoothstep(.62,.7,ns(n*40.))*.3*uG;
+  return vec4(mix(uA,uB,clamp(smoothstep(.36,.62,f)*.7+h*.5-cr,0.,1.))*(.62+.5*h+.2*x),0.);}
+ if(uK<1.5){float w=fbm(n*vec3(1.6,4.2,1.6)+f*2.2);return vec4(mix(uA,uB,smoothstep(.25,.72,w))*(.82+.36*x),0.);} // cloud
+ if(uK<2.5)return vec4(mix(uA,uB,smoothstep(.3,.68,f))*(.5+.55*h+.5*x),0.); // rust
+ if(uK<3.5){ // bands
+  float w=f*.5+h*.28+x*.22*uG,y=n.y+(w-.5)*.09;
+  float b=ns(vec3(y*7.,2.,3.))*.6+ns(vec3(y*20.,5.,1.))*.28+ns(vec3(y*52.,3.,w*5.))*.12;
+  vec3 c=mix(uA,uB,smoothstep(.26,.66,b));
+  float s=length((n-normalize(vec3(.32,.36,.88)))*vec3(1.,1.9,1.));
+  return vec4(mix(c,vec3(.78,.29,.16)*(.8+.4*h),smoothstep(.2,.15,s)*uSpot),0.);}
+ if(uK<4.5){ // ice: smooth, with a few thin white clouds
+  float w=fbm(n*vec3(2.,9.,2.)+f);
+  return vec4(mix(uA,uB,smoothstep(.3,.7,ns(vec3(n.y*5.+f,1.,4.))*.7+.3*f))+vec3(.5)*smoothstep(.6,.8,w)*.6,0.);}
+ if(uK<5.5){ // io: sulphur with dark and red spots
+  float v=mix(ns(n*7.+3.),ns(n*17.+3.),uG),s=smoothstep(.68,.76,v),r=smoothstep(.56,.76,v);
+  return vec4(mix(mix(uA,uB,smoothstep(.32,.6,f)),vec3(.75,.25,.08),r*.6)*(.75+.4*h)*(1.-.8*s),0.);}
+ if(uK<6.5){ // cracks: ice with long brown lines
+  float l=min(abs(ns(n*3.+f*1.4)-.5),min(abs(ns(n*5.3+9.)-.5),abs(ns(n*9.+4.)-.5)*1.6));
+  return vec4(mix(uA,uB,smoothstep(.0,.045,l)*(.8+.2*f))*(.8+.3*h),0.);}
+ if(uK<7.5){ // seas, land and clouds
+  float isl=smoothstep(.49,.55,fbm(n*mix(2.2,5.,uG)+3.)),cl=smoothstep(.46,.78,fbm(n*vec3(4.,7.,4.)*(1.+uG)+8.));
+  float city=isl*smoothstep(.52,.74,fbm(n*17.+2.))*pow(ns(n*150.),3.)*(1.-.8*cl)*uCity*uG;
+  return vec4(mix(mix(uA,uB*(.7+.6*h),isl),vec3(.86,.9,.96),cl*.85),city);}
+ if(uK<8.5){ // lava: dark crust, bright cracks
+  float l=min(abs(ns(n*4.+f*2.)-.5),abs(ns(n*9.+h)-.5)*1.3);
+  return vec4(mix(uB*1.25,uA*(.6+.8*h),smoothstep(.0,.085,l)),smoothstep(.11,.0,l)*1.2);}
+ float g=fbm(n*9.+uW*.03),e=fbm(n*3.-uW*.015);return vec4(mix(uA,uB,smoothstep(.3,.72,g*.6+e*.5)),1.); // star: it only glows
+}
+float rings(float r){return smoothstep(1.28,1.34,r)*smoothstep(1.86,1.8,r)*(.5+.5*ns(vec3(r*42.,1.,3.)))*(1.-.8*smoothstep(.024,.01,abs(r-1.67)));}
+// A sun sitting on the horizon. d: height above the ground.
+void sun(inout vec4 o,vec2 px,vec2 s,float d,float size,float a){
+ vec2 e=abs(px-s);float ds=length(px-s)/size,k=d<0.?.3:1.;vec3 warm=mix(uStar,vec3(1.,.66,.4),.55);
+ o.rgb+=(warm*(exp(-ds/20.)*.95+exp(-ds/78.)*.36)+mix(warm,vec3(1.),.4)*exp(-e.y/1.3)*exp(-e.x/(100.*size))*.55)*k*a;
+ mixIn(o,max(min(o.rgb,1.),mix(uStar,vec3(1.,.98,.9),.5+.5*smoothstep(9.,3.,ds))),smoothstep(9.8,7.,ds)*a);}
+void main(){
+ vec2 px=seen(),v=px-uC.xy;float R=uC.z,d=length(v)-R;vec4 o=vec4(0.);
+ vec2 q=rot(v,.32*uRing*(1.-uG))/R;float r=length(q),rr=length(vec2(q.x,q.y/.3));
+ bool self=uK>8.5;float glow=self?1.:0.;
+ float ds=length(px-uSun),near=exp(-ds/(.24*uR.x))*uSunOn,hot=exp(-ds/(.09*uR.x))*uSunOn,up=max(d,0.),den=rings(rr)*uRing;
+ vec3 rc=uB*(.5+.5*ns(vec3(rr*30.,1.,1.)))*mix(.9,.5,uG);
+ float thin=clamp(max(uAir.r,max(uAir.g,uAir.b))*1.6-.2,0.,1.);
+ dim(o,mix(1.,smoothstep(-2.,30.,d),.75*uG));
+ o.rgb+=uAir*exp(-up/(4.+min(R,60.)*(.26+.5*glow)))*(.3+.5*glow)*(1.-uG)*step(-1.,d);
+ o.rgb+=mix(uAir,mix(uStar,vec3(1.,.7,.5),.6),hot*.8)*smoothstep(-2.,.5,d)*(exp(-up/6.)*.85+exp(-up/30.)*.32)*(.26+1.2*near+.9*glow)*uG*thin;
+ if(q.y<0.)mixIn(o,rc,den*.85);
+ if(d<1.5){
+  vec3 n=vec3(q,sqrt(max(0.,1.-dot(q,q))));vec4 g=ground(turn(n));
+  float face=.015+1.1*smoothstep(-.06,.8,dot(n,normalize(vec3(.62,-.34,.7))));
+  float low=mix(.1+.14*exp(d/110.),.035,uCity)+(near*.62+hot*.5)*exp(d/58.);
+  vec3 s=g.rgb*mix(face,low,uG);
+  s+=uCity>.5?vec3(1.,.66,.3)*g.a*1.9*(1.-hot):g.rgb*g.a*mix(.95,self?.2+.55*exp(d/46.):.42,uG)*(self?.55+.5*n.z:1.);
+  s+=uAir*exp(d/14.)*(.16+.75*near)*uG*thin;
+  mixIn(o,s,smoothstep(1.,-1.,d));
+ }
+ if(q.y>=0.)mixIn(o,rc,den*.88);
+ if(uSunOn>.01){
+  if(uTwin>.5)sun(o,px,uSun+vec2(34.,-20.),1.,.62,uSunOn);
+  sun(o,px,uSun,d,1.,uSunOn);
+ }
+ gl_FragColor=vec4(min(o.rgb,1.),o.a);}
+`;
+
+// The focus timer's deep-space places, as shader code: a black hole, a nebula and a galaxy.
+
+// uC: centre and size. uG: 0 = far away, 1 = you have arrived. uShow fades it out as you leave.
+const GLSL_DEEP_TOP = `
+uniform vec3 uC,uA,uB; uniform float uG,uW,uShow; uniform sampler2D uSky;
+vec3 skyAt(vec2 q){return texture2D(uSky,vec2(q.x+${SKY_EDGE}.,uR.y+${SKY_EDGE}.-q.y)/(uR+${2 * SKY_EDGE}.)).rgb;}
+`;
+// The disc is seen almost edge-on. Gravity bends the light from its far side up and over the hole, and bends the stars behind it.
+const GLSL_HOLE = `
+vec3 heat(float x){return mix(uA*vec3(.8,.45,.3),mix(uA,uB,smoothstep(.35,1.,x)),smoothstep(0.,.45,x));}
+void main(){
+ vec2 px=seen(),v=rot(px-uC.xy,.16);float R=uC.z,r=length(v)/R;
+ float lens=smoothstep(7.,1.6,r)*uShow;vec2 bent=v*(1.-1.9/max(r*r,1.));
+ vec3 c=skyAt(rot(bent,-.16)+uC.xy);
+ float a=atan(v.y,v.x),side=1.-.62*(v.x/R)/max(r,.8); // the side turning towards you is brighter
+ vec3 e=vec3(0.);
+ float st=fbm(vec3(cos(a+uW*.12)*3.,sin(a+uW*.12)*3.,r*5.));
+ float halo=smoothstep(1.06,1.2,r)*exp(-max(r-1.2,0.)*(v.y<0.?2.3:4.6))*(.55+.8*st);
+ e+=heat(clamp(1.35-r*.42,0.,1.))*halo*side*1.15;
+ e+=vec3(1.,.93,.8)*exp(-abs(r-1.07)*34.)*.95*side;
+ c*=smoothstep(1.,1.09,r);e*=smoothstep(.98,1.05,r);
+ vec2 k=vec2(v.x,v.y/.115)/R;float kr=length(k),ka=atan(k.y,k.x);
+ float sw=fbm(vec3(cos(ka+uW*.2-kr*.5)*kr*1.6,sin(ka+uW*.2-kr*.5)*kr*1.6,kr*2.));
+ float disc=smoothstep(1.35,1.75,kr)*exp(-max(kr-1.8,0.)*.62)*smoothstep(6.4,4.,kr)*(.35+1.1*sw);
+ float shown=v.y>-.02*R?1.:smoothstep(1.,1.1,r);
+ vec3 dc=heat(clamp(1.5-kr*.24,0.,1.))*side*1.5;float da=clamp(disc*1.5,0.,1.)*shown;
+ c=(c+e)*(1.-da)+dc*da;
+ float al=max(lens,clamp(max(da,max(e.r,e.g))*uShow,0.,1.));
+ gl_FragColor=vec4(min(c,1.)*al,al);}
+`;
+const GLSL_NEBULA = `
+void main(){
+ vec2 px=seen(),v=px-uC.xy;float R=uC.z,r=length(v*vec2(.72,1.))/R;
+ vec3 p=vec3(v/max(R,60.)*1.25+4.,uW*.01);
+ vec3 bend=vec3(fbm(p+1.7),fbm(p+vec3(5.2,1.3,0.)),0.);
+ float n=fbm(p*1.5+bend*3.2),m=fbm(p*1.1-bend*2.+8.),fine=fbm(p*5.+bend*4.);
+ float body=smoothstep(1.15,.15,r+(m-.5)*1.1),gas=smoothstep(.3,.72,n)*body;
+ vec3 c=mix(uB,uA,smoothstep(.38,.6,m))*gas*(.55+1.1*fine)*1.5;
+ c+=mix(uA,vec3(1.,.8,.7),.55)*pow(max(0.,1.-r*1.15),2.5)*(.2+1.1*n)*1.1; // the bright heart, lit by young stars
+ c+=vec3(1.,.75,.6)*pow(1.-abs(2.*n-1.),14.)*body*.32; // glowing edges
+ c*=1.-.8*smoothstep(.5,.66,fbm(p*2.2+bend*2.+20.))*body; // dark dust in front
+ vec2 id=floor(px/23.);if(h2(id+5.)<.3*body){float d=length(fract(px/23.)-.5-(vec2(h2(id+1.),h2(id+2.))-.5)*.7)*23.;c+=vec3(.85,.92,1.)*(smoothstep(1.5,.2,d)+.25*exp(-d/2.6));}
+ c*=mix(1.,.46,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(body*.75*uShow,0.,1.));}
+`;
+const GLSL_GALAXY = `
+void main(){
+ vec2 px=seen(),v=rot(px-uC.xy,.42)/uC.z;vec2 k=vec2(v.x,v.y/.36);float r=length(k),a=atan(k.y,k.x);
+ float w=fbm(vec3(k*3.2,2.)),arm=.5+.5*cos(2.*a-log(max(r,.02))*5.4+uW*.02+(w-.5)*2.2);
+ float body=1.5*exp(-r*2.4)*smoothstep(1.08,.55,r),dust=smoothstep(.46,.7,fbm(vec3(k*7.,5.)));
+ vec3 c=mix(uB,uA,smoothstep(.05,.5,r))*body*(.28+1.7*pow(arm,2.2))*(1.-.6*dust*smoothstep(.1,.3,r));
+ float core=length(vec2(v.x,v.y/.62));c+=uB*(exp(-core*17.)*1.25+exp(-core*6.)*.4);
+ vec2 id=floor(px/5.);c+=vec3(.8,.88,1.)*step(h2(id+9.),.3*body*(.3+arm))*smoothstep(1.3,.2,length(fract(px/5.)-.5)*5.)*.7;
+ c+=vec3(1.,.45,.6)*step(.86,ns(vec3(k*26.,1.)))*body*arm*.55; // pink clouds where stars form
+ c*=mix(1.,.72,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+
+// Draws one picture of the focus timer's space scene with the device's graphics chip (WebGL).
+
+// One canvas is kept for the whole time Orbit is open and moved into whichever card shows it, because setting it up is slow.
+const Space = { cv: null, gl: null, progs: {}, sky: null, skyKey: '', failed: false };
+
+function spaceSetup() {
+  if (Space.gl || Space.failed) return !!Space.gl;
+  const cv = document.createElement('canvas');
+  cv.className = 'sky';
+  cv.setAttribute('aria-hidden', 'true');
+  const gl = cv.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+  if (!gl) {
+    Space.failed = true; // the card keeps its plain night colours
+    return false;
+  }
+  // The device can take the graphics chip away, for example when a phone app sleeps. Then everything is set up again.
+  cv.addEventListener('webglcontextlost', () => {
+    Object.assign(Space, { cv: null, gl: null, progs: {}, sky: null, skyKey: '' });
+    cv.remove();
+  });
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  Object.assign(Space, { cv, gl });
+  return true;
+}
+const SPACE_CODE = {
+  sky: () => GLSL_SKY,
+  rush: () => GLSL_RUSH,
+  globe: () => GLSL_GLOBE,
+  hole: () => GLSL_DEEP_TOP + GLSL_HOLE,
+  nebula: () => GLSL_DEEP_TOP + GLSL_NEBULA,
+  galaxy: () => GLSL_DEEP_TOP + GLSL_GALAXY,
+};
+// Each drawing program is made the first time it is needed.
+function spaceProgram(name) {
+  const { gl, progs } = Space;
+  if (progs[name]) return progs[name];
+  const part = (type, code) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, code);
+    gl.compileShader(s);
+    return s;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, part(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));
+  gl.attachShader(p, part(gl.FRAGMENT_SHADER, GLSL_BASE + SPACE_CODE[name]()));
+  gl.bindAttribLocation(p, 0, 'a');
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+    console.error('space', name, gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join('\n'));
+  const at = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
+  for (let i = 0; i < n; i++) {
+    const u = gl.getActiveUniform(p, i);
+    at[u.name] = gl.getUniformLocation(p, u.name);
+  }
+  return (progs[name] = { p, at });
+}
+// Runs one program over the whole card. vals: its settings, each a number or a list of 2 or 3 numbers.
+function spacePass(name, vals) {
+  const { gl } = Space,
+    { p, at } = spaceProgram(name);
+  gl.useProgram(p);
+  for (const k in vals) {
+    if (!at[k]) continue;
+    const v = vals[k];
+    if (!Array.isArray(v)) gl.uniform1f(at[k], +v);
+    else if (v.length === 2) gl.uniform2f(at[k], ...v);
+    else gl.uniform3f(at[k], ...v);
+  }
+  if (at.uSky) gl.uniform1i(at.uSky, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+// Draws the still sky into a picture, only when the card's size has changed.
+function drawStillSky(w, h, s) {
+  const key = [w, h, s].join();
+  if (Space.skyKey === key) return;
+  const { gl } = Space,
+    W = Math.round((w + 2 * SKY_EDGE) * s),
+    H = Math.round((h + 2 * SKY_EDGE) * s);
+  if (Space.sky) gl.deleteTexture(Space.sky);
+  Space.sky = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, Space.sky);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const k of ['WRAP_S', 'WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.CLAMP_TO_EDGE);
+  for (const k of ['MIN_FILTER', 'MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.LINEAR);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, Space.sky, 0);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+  spacePass('sky', { uR: [w + 2 * SKY_EDGE, h + 2 * SKY_EDGE], uS: s, uV: [0, 0], uShake: [0, 0], uZoom: 1, uRoll: 0 });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb);
+  Space.skyKey = key;
+}
+// One place, as a layer over the sky. it: { id, c: [x, y, radius], g, sun, sunOn, show }.
+function drawPlace(it, base, spin) {
+  const L = LOOKS[it.id],
+    kind = GROUNDS.indexOf(L.kind);
+  const common = { ...base, uC: it.c, uG: it.g, uA: rgb(L.a), uB: rgb(L.b), uW: spin.clock };
+  if (kind < 0) return spacePass(L.kind, { ...common, uShow: it.show });
+  spacePass('globe', {
+    ...common,
+    uK: kind,
+    uAir: rgb(L.air),
+    uStar: rgb(L.star || SUN),
+    uSun: it.sun,
+    uSunOn: L.kind === 'star' ? 0 : it.sunOn,
+    uRing: L.ring || 0,
+    uSpot: L.spot || 0,
+    uCity: L.city || 0,
+    uTwin: L.twin || 0,
+    uAx: spin.roll + it.g * 0.8,
+    uAy: spin.turn,
+  });
+}
+// scene: { w, h, scale, look: [x, y], f: a moment from logic/flight.js, shake: [x, y], places, spin, travel, streak }
+function drawSpace(sc) {
+  if (!spaceSetup()) return false;
+  const { gl, cv } = Space,
+    W = Math.round(sc.w * sc.scale),
+    H = Math.round(sc.h * sc.scale);
+  if (cv.width !== W || cv.height !== H) Object.assign(cv, { width: W, height: H });
+  drawStillSky(sc.w, sc.h, sc.scale);
+  gl.bindTexture(gl.TEXTURE_2D, Space.sky);
+  gl.viewport(0, 0, W, H);
+  const base = { uR: [sc.w, sc.h], uS: sc.scale, uV: sc.look, uZoom: sc.f.zoom, uRoll: sc.f.roll, uShake: sc.shake };
+  gl.disable(gl.BLEND);
+  spacePass('rush', { ...base, uT: sc.travel, uGo: sc.streak, uBurn: sc.f.burn, uDrift: Math.sin(sc.spin.clock * 0.02) * 26 });
+  gl.enable(gl.BLEND);
+  for (const it of sc.places) drawPlace(it, base, sc.spin);
+  return true;
+}
+
+// The focus timer's moving space scene: works out where everything is, and keeps drawing it while its card is on the screen.
+
+const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true };
+const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const spaceStill = () => lessMotion.matches || document.documentElement.classList.contains('nomotion');
+
+// The moment to draw. With animations off there is no shaking or zooming: one place simply replaces the other.
+function viewMoment(w) {
+  const f = flightAt(w);
+  if (!spaceStill() || w.at !== 'flying') return f;
+  return { ...STEADY, drop: +(w.t >= BLAST), near: +(w.left <= LANDING - CUTOFF), rush: 0 };
+}
+// How big each place in deep space is, compared with a planet: in the distance, and once you are there.
+const DEEP_SIZE = { hole: [0.62, 0.2], nebula: [1.7, 1.5], galaxy: [2.4, 1.3] };
+
+// Where each place is on this card. box: { w, h, hero, top, D, mid, floor } in pixels: the card's size, whether it is Today's card,
+// the clock's circle (its top, its size and its middle), and where the horizon would be on a phone's Today card.
+function spacePlaces(w, f, box) {
+  const { w: W, h: H, hero, top, D } = box,
+    wide = W > 560;
+  const R = hero ? Math.max(W * 1.45, 620) : Math.max(W * 1.02, 430);
+  const horizon = !hero ? top + D * 0.68 : wide ? H * 0.72 : box.floor;
+  const onRim = (c, x) => [x, c[1] - Math.sqrt(Math.max(0, c[2] * c[2] - (x - c[0]) ** 2))];
+  const deepOf = id => DEEP_SIZE[LOOKS[id].kind];
+  const deepMid = [W / 2, hero ? H * 0.5 : top + D * 0.76];
+  const out = [];
+  // The place you are leaving: its horizon falls out of the picture.
+  if (w.from && f.drop < 1 && w.at !== 'orbit') {
+    const fall = (H - horizon + R * 0.05 + 140) * f.drop,
+      big = deepOf(w.from),
+      r = R * (1 - 0.35 * f.drop);
+    const c = big ? [deepMid[0], deepMid[1] + H * 0.9 * f.drop, D * big[1] * (1 - 0.3 * f.drop)] : [W / 2, horizon + fall + r, r];
+    out.push({ id: w.from, c, g: 1, sun: onRim(c, W * (w.leg ? 0.12 : 0.7)), sunOn: 1, show: 1 - f.drop });
+  }
+  // The place you are going to: a dot that grows below the clock, then becomes the horizon you orbit.
+  if (w.to) {
+    const grown = Math.pow(w.at === 'orbit' ? 1 : w.part, 1.1),
+      big = deepOf(w.to),
+      far = hero ? H * 0.19 : D * 0.225,
+      hidden = hero && !wide; // no room beside the words on a phone, so it only comes up at the end
+    const at = [hero ? box.mid - D / 2 - far - 16 : W / 2, hero ? H * 0.47 : top + D * 0.69],
+      n = f.near,
+      g = smooth(clamp01((n - 0.35) / 0.65));
+    let c;
+    if (big) {
+      const r = (far * big[0] * grown + 2.5) * Math.pow((D * big[1]) / (far * big[0] * grown + 2.5), n);
+      c = [at[0] + (deepMid[0] - at[0]) * n, at[1] + (deepMid[1] - at[1]) * n, r];
+    } else {
+      const r0 = far * grown + 2.5,
+        r = r0 * Math.pow(R / r0, n);
+      const rim = hidden ? H + 30 + (horizon - H - 30) * n : at[1] - r0 + (horizon - at[1] + r0) * n;
+      c = [at[0] + (W / 2 - at[0]) * n, rim + r, r];
+    }
+    const x = w.at === 'orbit' ? 0.12 + 0.58 * w.part : 0.12; // the sun crosses the horizon during the break
+    // It goes behind the place you are leaving, so it only comes into view above that horizon.
+    if (!hidden || n > 0) out.unshift({ id: w.to, c, g, sun: onRim(c, W * x), sunOn: g, show: hidden && big ? n : 1 });
+  }
+  return out;
+}
+function measure(card) {
+  const a = card.getBoundingClientRect(),
+    b = card.querySelector('.dial').getBoundingClientRect(),
+    acts = card.querySelector('.acts');
+  const box = { w: a.width, h: a.height, hero: !!acts, top: b.top - a.top, D: b.width, mid: b.left - a.left + b.width / 2 };
+  box.floor = acts ? acts.getBoundingClientRect().top - a.top - 13 : 0;
+  return box;
+}
+function spaceDraw(card, T, w) {
+  const V = SpaceView,
+    f = viewMoment(w),
+    box = measure(card);
+  if (!box.w || !box.h) return;
+  const jolt = a => (Math.sin(V.clock * a) + Math.sin(V.clock * a * 1.7 + 1)) * 0.5 * f.shake;
+  const dots = Math.min(devicePixelRatio || 1, 2) * (box.w * box.h > 9e5 ? 0.8 : 1);
+  const ok = drawSpace({
+    w: box.w,
+    h: box.h,
+    scale: dots * V.quality,
+    look: [box.hero ? box.mid : box.w / 2, box.top + box.D * (box.hero ? 0.5 : 0.69)],
+    f,
+    shake: [jolt(61), jolt(47)],
+    places: spacePlaces(w, f, box),
+    spin: V,
+    travel: V.travel,
+    streak: f.rush,
+  });
+  if (ok && Space.cv.parentNode !== card) card.prepend(Space.cv);
+  return ok;
+}
+function spaceFrame(now) {
+  const V = SpaceView,
+    gap = now - V.last;
+  V.raf = 0;
+  if (!V.card?.isConnected) return (V.card = null);
+  V.raf = requestAnimationFrame(spaceFrame);
+  if (gap < V.wait && !V.again) return;
+  V.last = now;
+  const T = S.logs.timer,
+    w = tripNow(T),
+    still = spaceStill(),
+    s = still ? 0 : Math.min(gap, 250) / 1000;
+  // A paused ship stands still, so there is nothing new to draw until something changes.
+  const frozen = !!T?.paused;
+  if (frozen && !V.again) return;
+  if (!frozen) {
+    V.clock += s;
+    V.turn += s * 0.03;
+    if (w.at === 'orbit') V.roll += s * 0.016;
+    V.travel += s * (0.35 + 3.65 * viewMoment(w).rush);
+  }
+  V.again = false;
+  V.wait = still ? 1000 : 29; // about 30 pictures a second, or one a second with animations off
+  const t0 = performance.now();
+  if (!spaceDraw(V.card, T, w) && Space.failed) V.card = null;
+  // On a slow device the scene is drawn a little softer, so it stays smooth.
+  if (still || frozen) return;
+  V.cost = V.cost * 0.92 + (performance.now() - t0 + Math.max(0, Math.min(gap, 250) - 40)) * 0.08;
+  if (V.cost > 24 && V.quality > 0.65) Object.assign(V, { quality: V.quality - 0.1, cost: 8 });
+}
+const spaceResize = new ResizeObserver(() => (SpaceView.again = true));
+// Shows the scene behind this card until the card is gone. Does nothing on a device that can't draw it.
+function showSpace(card) {
+  if (!card || Space.failed) return;
+  const V = SpaceView;
+  if (V.card !== card) {
+    spaceResize.disconnect();
+    spaceResize.observe(card);
+  }
+  Object.assign(V, { card, again: true });
+  // The first picture is drawn right away, so the card never flashes empty when the page is redrawn.
+  spaceDraw(card, S.logs.timer, tripNow(S.logs.timer));
+  if (!V.raf && !Space.failed) V.raf = requestAnimationFrame(spaceFrame);
+}
+
+// Makes the focus timer's sounds from scratch: the launch, the landing and the hum. There are no sound files.
+
+// Each sound is worked out once and kept, then played from the right second. The times come from logic/flight.js.
+// Small speakers can't play deep bass, so every sound has a higher layer too.
+const RATE = 44100;
+// Noise that is stronger in the bass, like an engine. White noise is even, like steam.
+function noise(ctx, secs, white) {
+  const b = ctx.createBuffer(2, Math.ceil(secs * RATE), RATE);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    let y = 0;
+    for (let i = 0; i < d.length; i++) {
+      const r = Math.random() * 2 - 1;
+      y = (y + 0.02 * r) / 1.02;
+      d[i] = white ? r : y * 3.2;
+    }
+  }
+  return b;
+}
+// Moves a setting through a list of [second, value].
+function along(param, points) {
+  param.setValueAtTime(points[0][1], 0);
+  for (const [t, v] of points) param.linearRampToValueAtTime(v, t);
+}
+// A small mixer: each call adds one layer to the sound. vol, freq and pan are lists of [second, value].
+function mixer(ctx) {
+  const out = ctx.createDynamicsCompressor();
+  Object.assign(out.threshold, { value: -14 });
+  Object.assign(out.ratio, { value: 5 });
+  out.connect(ctx.destination);
+  const finish = (node, vol, pan) => {
+    const g = ctx.createGain();
+    along(g.gain, vol);
+    node.connect(g);
+    if (!pan) return g.connect(out);
+    const p = ctx.createStereoPanner();
+    along(p.pan, pan);
+    g.connect(p);
+    p.connect(out);
+  };
+  return {
+    // Noise through a filter. rough adds the tearing edge of a rocket.
+    air({ white, type = 'lowpass', freq, q = 0.7, vol, pan, rough }) {
+      const src = ctx.createBufferSource(),
+        f = ctx.createBiquadFilter();
+      src.buffer = noise(ctx, ctx.length / RATE, white);
+      f.type = type;
+      f.Q.value = q;
+      along(f.frequency, freq);
+      src.connect(f);
+      src.start();
+      if (!rough) return finish(f, vol, pan);
+      const w = ctx.createWaveShaper();
+      w.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * rough));
+      f.connect(w);
+      finish(w, vol, pan);
+    },
+    tone({ type = 'sine', freq, vol, pan }) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      along(o.frequency, freq);
+      o.start();
+      finish(o, vol, pan);
+    },
+    // Hundreds of tiny random cracks, like a rocket heard from close by.
+    crackle(from, to, vol) {
+      const b = ctx.createBuffer(2, ctx.length, RATE);
+      for (let c = 0; c < 2; c++) {
+        const d = b.getChannelData(c);
+        for (let t = from; t < to; t += Math.random() * 0.05 * (1 + (2 * (t - from)) / (to - from))) {
+          const a = (0.3 + 0.7 * Math.random()) * (1 - (t - from) / (to - from));
+          for (let i = 0, k = Math.floor(t * RATE); i < 380 && k + i < d.length; i++) d[k + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / 70);
+        }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = b;
+      src.start();
+      finish(src, [[0, vol]]);
+    },
+  };
+}
+const SOUNDS = {
+  // The engines build up, then the blast: a crack, a deep boom, a long tearing roar and a rush of air past you.
+  launch: {
+    secs: LAUNCH + 1,
+    make(m) {
+      const B = BLAST;
+      m.air({ freq: [[0, 90], [B, 420]], vol: [[0, 0], [B, 0.9], [B + 0.05, 0]] });
+      m.air({ white: 1, type: 'bandpass', freq: [[0, 220], [B, 1100]], q: 2, vol: [[0, 0], [B, 0.3], [B + 0.05, 0]] });
+      m.tone({ type: 'triangle', freq: [[0, 38], [B, 96]], vol: [[0, 0], [B - 0.1, 0.16], [B, 0]] });
+      m.air({ white: 1, type: 'highpass', freq: [[0, 700]], vol: [[B, 0], [B + 0.008, 1.8], [B + 0.1, 0.7], [B + 0.9, 0.22], [6, 0.06], [8.6, 0]] });
+      m.tone({ freq: [[B, 120], [B + 0.35, 52], [B + 1.6, 28]], vol: [[B, 0], [B + 0.015, 1.5], [B + 0.5, 1], [B + 2.4, 0]] });
+      m.air({ freq: [[B, 1500], [B + 0.8, 950], [8.6, 300]], rough: 6, vol: [[B, 0], [B + 0.03, 1.15], [B + 1.4, 0.85], [5.5, 0.5], [7.4, 0.3], [8.9, 0]] });
+      m.air({ white: 1, type: 'bandpass', freq: [[B, 260], [B + 1.5, 2300], [B + 3.4, 300]], q: 1.1, vol: [[B + 0.2, 0], [B + 1.4, 0.5], [B + 3.4, 0]], pan: [[B, -0.8], [B + 3, 0.8]] });
+      m.crackle(B, 7.6, 0.9);
+    },
+  },
+  // Falling in, the braking burn, engines off, two puffs from the small thrusters, the hull ticking as it cools, and a soft signal.
+  landing: {
+    secs: LANDING + 1,
+    make(m) {
+      const on = RETRO,
+        off = CUTOFF;
+      m.air({ white: 1, type: 'bandpass', freq: [[0, 180], [on, 900], [on + 0.6, 400]], q: 1.4, vol: [[0, 0], [on - 0.2, 0.62], [on + 0.6, 0]], pan: [[0, 0.5], [on, -0.3]] });
+      m.tone({ type: 'triangle', freq: [[0, 58], [on, 116]], vol: [[0, 0], [on, 0.2], [on + 0.3, 0]] });
+      m.air({ white: 1, type: 'highpass', freq: [[0, 900]], vol: [[on, 0], [on + 0.01, 0.6], [on + 0.3, 0.12], [off - 0.1, 0.06], [off, 0]] });
+      m.tone({ freq: [[on, 92], [on + 0.5, 38]], vol: [[on, 0], [on + 0.02, 1], [on + 1.1, 0]] });
+      m.air({ freq: [[on, 1050], [on + 2, 720], [off, 380]], rough: 4, vol: [[on, 0], [on + 0.08, 0.8], [on + 2, 0.62], [off - 0.1, 0.4], [off + 0.12, 0]] });
+      m.tone({ type: 'triangle', freq: [[on, 74], [off, 52], [off + 0.9, 24]], vol: [[on, 0], [on + 0.5, 0.2], [off, 0.16], [off + 0.9, 0]] });
+      m.crackle(on, off - 0.6, 0.35);
+      PUFFS.forEach((t, i) => m.air({ white: 1, type: 'bandpass', freq: [[t, 2600], [t + 0.35, 1500]], q: 0.6, vol: [[t, 0], [t + 0.02, 0.3], [t + 0.2, 0.2], [t + 0.42, 0]], pan: [[0, i ? 0.6 : -0.6]] }));
+      [[0.25, 2900], [0.6, 2100], [1.35, 3300], [2.4, 2450]].forEach(([t, hz], i) => m.tone({ freq: [[0, hz]], vol: [[off + t, 0], [off + t + 0.002, 0.07], [off + t + 0.05, 0]], pan: [[0, i % 2 ? 0.4 : -0.4]] }));
+      [[LANDING - 0.4, 659], [LANDING - 0.12, 988]].forEach(([t, hz]) => m.tone({ freq: [[0, hz]], vol: [[t, 0], [t + 0.02, 0.2], [t + 0.7, 0]] }));
+    },
+  },
+  // The ship at cruising speed. It repeats without a gap.
+  hum: {
+    secs: 9,
+    make(m) {
+      m.air({ freq: [[0, 230]], vol: [[0, 0.5]] });
+      m.air({ type: 'bandpass', freq: [[0, 620]], vol: [[0, 0.08]] });
+      [[55, 0.1], [82.5, 0.05], [110, 0.035]].forEach(([hz, v]) => m.tone({ freq: [[0, hz]], vol: [[0, v]] }));
+    },
+  },
+};
+async function makeSound(name) {
+  const { secs, make } = SOUNDS[name];
+  const ctx = new OfflineAudioContext(2, secs * RATE, RATE);
+  make(mixer(ctx));
+  const b = await ctx.startRendering();
+  // Rounds off the loudest peaks, so the blast is as loud as it can be without crackling. This leaves room for the hum.
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < d.length; i++) d[i] = 0.8 * Math.tanh(d[i] * 1.3);
+  }
+  return b;
+}
+
+// Plays the focus timer's spaceship sounds in time with the trip, on whichever page you are.
+
+const Ship = { ctx: null, out: null, hum: null, made: {}, now: null, tick: 0 };
+
+function shipSetup() {
+  if (Ship.ctx) return;
+  // On iPhone this lets your own music keep playing, and the silent switch works.
+  if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const out = ctx.createGain(),
+    hum = ctx.createGain();
+  hum.gain.value = 0;
+  hum.connect(out);
+  out.connect(ctx.destination);
+  Object.assign(Ship, { ctx, out, hum });
+  for (const name in SOUNDS) makeSound(name).then(b => ((Ship.made[name] = b), name === 'hum' && playHum(b)));
+}
+function playHum(b) {
+  // The end fades into the start, so you can't hear where it repeats.
+  const n = RATE;
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = d[i] * Math.sqrt(i / n) + d[d.length - n + i] * Math.sqrt(1 - i / n);
+  }
+  const src = Ship.ctx.createBufferSource();
+  Object.assign(src, { buffer: b, loop: true, loopEnd: b.duration - 1 });
+  src.connect(Ship.hum);
+  src.start();
+}
+function stopShip() {
+  const s = Ship.now;
+  if (!s) return;
+  s.vol.gain.setTargetAtTime(0, Ship.ctx.currentTime, 0.12);
+  s.src.stop(Ship.ctx.currentTime + 0.8);
+  Ship.now = null;
+}
+// What should be heard now: { name, key, from } with from in seconds into the sound, or null.
+function shipCue(T) {
+  if (!T || T.paused) return null;
+  const w = tripNow(T);
+  if (w.at !== 'flying') return null;
+  const key = `${T.trip?.id}-${w.leg}`;
+  if (w.t < LAUNCH) return { name: 'launch', key: key + 'up', from: w.t };
+  if (w.left <= LANDING) return { name: 'landing', key: key + 'down', from: LANDING - w.left };
+  return null;
+}
+function shipSound() {
+  if (!Ship.ctx || Ship.ctx.state !== 'running') return;
+  const T = S.logs.timer,
+    cue = shipCue(T),
+    on = T && !T.paused && !focusClock(T).over;
+  Ship.hum.gain.setTargetAtTime(!on ? 0 : T.phase === 'break' ? 0.2 : 0.42, Ship.ctx.currentTime, on ? 1.2 : 0.25);
+  if (cue?.key === Ship.now?.key) return;
+  // A landing that has just reached its end plays out its last second.
+  if (Ship.now && (cue || !on) && !(T && focusClock(T).over)) stopShip();
+  if (!cue || !Ship.made[cue.name]) return;
+  const src = Ship.ctx.createBufferSource(),
+    vol = Ship.ctx.createGain();
+  src.buffer = Ship.made[cue.name];
+  src.connect(vol);
+  vol.connect(Ship.out);
+  src.start(0, cue.from);
+  Ship.now = { key: cue.key, src, vol };
+}
+// Turns the sound on or off to match this device's setting. A browser only allows sound after a tap, so taps call this too.
+function syncShip() {
+  clearInterval(Ship.tick);
+  if (!spaceSoundOn()) {
+    if (Ship.ctx) {
+      stopShip();
+      Ship.hum.gain.setTargetAtTime(0, Ship.ctx.currentTime, 0.12);
+    }
+    return;
+  }
+  if (!S.logs.timer && !Ship.ctx && route() !== 'focus') return; // nothing to hear yet
+  shipSetup();
+  if (Ship.ctx.state !== 'running') Ship.ctx.resume().then(shipSound);
+  Ship.tick = setInterval(shipSound, 250);
+  shipSound();
+}
+document.addEventListener('click', () => spaceSoundOn() && Ship.ctx?.state !== 'running' && syncShip());
+
+// Orbit's dial: your day drawn as an orbit (24 hours, midnight at the bottom, noon at the top).
 
 const RING = (r, more) =>
   `<circle cx="100" cy="100" r="${r}" fill="none" pathLength="1440" transform="rotate(90 100 100)" ${more}/>`;
@@ -4515,21 +5474,11 @@ function dayDial(d, bl, mid, part) {
   const label = `Your day as a ring: ${done} of ${bl.length} blocks done${isT ? ', now ' + fT(clockNow()) : ''}`;
   return `<div class="dial${arrive ? ' arrive' : ''}" style="--at:${((nowMin() % 1440) / 1440) * 360}deg"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(label)}">${RING(87, 'stroke="#fff" stroke-opacity=".1" stroke-width="1.5"')}${arcs}<circle cx="100" cy="100" r="52" fill="var(--planet)"/>${part == null ? '' : RING(60, 'stroke="#fff" stroke-opacity=".14" stroke-width="4"') + RING(60, `stroke="var(--now)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${Math.max(1, part * 1440)} 1440"`)}${isT ? satellite : ''}</svg><div class="mid" aria-hidden="true"><b class="${mid[0].length > 5 ? 'long' : ''}">${esc(mid[0])}</b>${esc(mid[1])}</div></div>`;
 }
-// The focus timer's ring. setRing moves it: 0 = just started, 1 = finished.
-const timerRing = inner =>
-  `<div class="dial" id="tring"><svg viewBox="0 0 200 200" aria-hidden="true">${RING(87, 'stroke="#fff" stroke-opacity=".14" stroke-width="5"')}${RING(87, 'id="tarc" stroke="var(--now)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.01 1440"')}${satellite}</svg><div class="mid">${inner}</div></div>`;
-function setRing(p) {
-  const el = document.getElementById('tring');
-  if (!el) return;
-  p = Math.max(0, Math.min(1, p));
-  el.style.setProperty('--at', p * 360 + 'deg');
-  document.getElementById('tarc').setAttribute('stroke-dasharray', `${Math.max(0.01, p * 1440)} 1440`);
-}
 
 // The night card at the top of Today: what is on now, or the focus timer while it runs, with the day drawn as an orbit beside it.
 
-const nightCard = (d, bl, small, big, more, acts, mid, part) =>
-  `<div class="hero night"><div><div class="small">${small}</div><div class="big">${big}</div>${more ? `<div class="small mute">${more}</div>` : ''}</div>${dayDial(d, bl, mid, part)}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+const nightCard = (d, bl, small, big, more, acts, mid, part, look = '') =>
+  `<div class="hero night${look}"><div><div class="small">${small}</div><div class="big">${big}</div>${more ? `<div class="small mute">${more}</div>` : ''}</div>${dayDial(d, bl, mid, part)}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
 
 // Mark done, for the block that is on now. Once done it says so, and pressing it again takes the tick back.
 const isTicked = (d, id) => !!(peekDay(d).ticks || {})[id];
@@ -4574,6 +5523,7 @@ function focusCard(d, bl, cur, after) {
     `<button class="btn pri" data-act="tStop">${T.phase === 'break' ? 'End break' : 'Stop & log'}</button>${pause}<a class="btn" href="#focus">Open timer</a>${after}`,
     [c.text, T.len || T.phase === 'break' ? 'left' : 'focused'],
     Math.min(1, c.part),
+    ' space',
   );
 }
 // Today only shows the timer. Finishing a block and moving on to a break stay on the Focus page,
@@ -4581,6 +5531,7 @@ function focusCard(d, bl, cur, after) {
 MOUNT.today = () => {
   const card = document.querySelector('#main .hero.night');
   if (!S.logs.timer || (tView && tView !== today()) || !card) return stopTick();
+  showSpace(card);
   const el = card.querySelector('.dial .mid b');
   const wasOver = focusClock(S.logs.timer).over;
   everySecond(() => {
@@ -4702,6 +5653,7 @@ ACT.focusBlock = ds => {
     fStart: clockNow(),
     paused: false,
     segs: [],
+    trip: newTrip(),
   };
   save('logs', 1);
   location.hash = 'focus';
@@ -7525,6 +8477,47 @@ STUDY.errors = () => {
  <div class="list">${list.map(e => `<div><div class="row"><span class="dot" style="background:${scol(e.subj)}"></span><span style="flex:1"><b>${esc(e.topic)}</b> <span class="small mute">· ${esc(sname(e.subj))}${e.ch ? ' Ch ' + esc(e.ch) : ''}${e.skill ? ' · ' + esc(skName(e.skill)) : ''}${e.paper && pName(e.paper) ? ' · ' + esc(pName(e.paper)) : ''}</span></span><span class="pill">${errState(e)}</span><button class="btn sm ghost danger" data-act="errDel" data-id="${e.id}" aria-label="Delete mistake">✕</button></div><div class="small">${esc(e.mistake)}</div>${e.tries && e.tries.length ? `<div class="small mute">Re-tests: ${e.tries.map(x => (x.ok ? '✓' : '✗')).join(' ')}</div>` : ''}</div>`).join('') || '<div class="mute">No mistakes match.</div>'}</div></div></div>`;
 };
 
+// The two buttons in the corner of the focus timer: spaceship sound on or off, and fill the screen.
+
+let timerFull = false; // the timer fills the screen; kept while the page is redrawn
+
+function timerCorner() {
+  const on = spaceSoundOn(),
+    say = on ? 'Turn spaceship sound off' : 'Turn spaceship sound on',
+    full = timerFull ? 'Leave full screen' : 'Fill the screen';
+  return `<div class="corner"><button class="btn icon" data-act="timerSound" aria-label="${say}" title="${say}">${ico(on ? 'sound' : 'mute')}</button><button class="btn icon" data-act="timerFull" aria-label="${full}" title="${full}">${ico(timerFull ? 'shrink' : 'expand')}</button></div>`;
+}
+ACT.timerSound = () => {
+  setSpaceSound(!spaceSoundOn());
+  syncShip();
+  render();
+  $('#main [data-act=timerSound]')?.focus();
+};
+ACT.timerFull = () => {
+  setTimerFull(!timerFull);
+  render();
+  $('#main [data-act=timerFull]')?.focus();
+};
+// The browser's own full screen is used where there is one. An iPhone has none, so there the timer just covers the page.
+function setTimerFull(on) {
+  timerFull = on;
+  document.documentElement.classList.toggle('timerfull', on);
+  try {
+    const p = on ? document.documentElement.requestFullscreen?.() : document.fullscreenElement && document.exitFullscreen();
+    p?.catch?.(() => {});
+  } catch (e) {}
+}
+const leaveTimerFull = () => {
+  if (!timerFull) return;
+  setTimerFull(false);
+  if (route() === 'focus') render();
+};
+document.addEventListener('fullscreenchange', () => !document.fullscreenElement && leaveTimerFull());
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#modal').classList.contains('on')) leaveTimerFull();
+});
+window.addEventListener('hashchange', () => route() !== 'focus' && leaveTimerFull());
+
 // Focus page: the study timer with pauses and pause reasons.
 
 // ---------- Focus timer ----------
@@ -7545,19 +8538,27 @@ VIEWS.focus = () => {
   const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
   return (
     top('Focus timer', 'Runs on every device: start on your Mac, check it on your phone') +
-    `<div class="grid g2"><div class="night timer">
- ${timerRing(`<span class="mute" id="tphase">${T ? (T.phase === 'break' ? 'Break' : 'Focus') + (T.paused ? ' · paused' : '') : 'Ready'}</span><span class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</span>`)}
- <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
+    `<div class="grid g2"><div class="night space timer${timerFull ? ' full' : ''}">
+ <div class="dial"><div class="mid"><span id="tphase">${tripText(T)}</span><span class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</span></div></div>
+ <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2><div id="troute">${routeLine(T)}</div>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
  ${
    T
      ? `<div class="row" style="justify-content:center">${T.paused ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>` : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`}<button class="btn pri" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
      : `<div class="set">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="seg">${PRESETS.map(p => `<button class="${p[0] === mode ? 'on' : ''}" aria-pressed="${p[0] === mode}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn pri" data-act="tStart">${ico('play', 1)} Start</button></div>`
- }</div>
+ }${timerCorner()}</div>
  <div class="card" style="align-self:start"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
- <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div></div>`
+ <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div><div class="small mute" style="margin-top:12px">${reachedText()}</div></div></div>`
   );
 };
+// From here to there: the two places and how far along the ship is. During a break, one line about the place you reached.
+function routeLine(T) {
+  const w = tripNow(T);
+  if (w.at === 'orbit') return `<div class="small">${PLACES[w.to].what}</div>`;
+  const to = w.to ? PLACES[w.to].s : '?';
+  return `<div class="route"><span>${PLACES[w.from].s}</span><i style="--p:${(w.part * 100).toFixed(1)}%"></i><span${w.to ? '' : ' role="img" aria-label="A surprise"'}>${to}</span></div>`;
+}
 MOUNT.focus = () => {
+  showSpace($('#main .timer'));
   everySecond(() => {
     const T = S.logs.timer,
       el = document.getElementById('tclock');
@@ -7565,6 +8566,7 @@ MOUNT.focus = () => {
     if (!T) return;
     const c = focusClock(T);
     if (c.over) {
+      logArrivals(T);
       if (T.phase === 'focus' && T.mode === 'block') {
         notify('Block finished — log what you got through');
         const p = fromTimer(T);
@@ -7585,6 +8587,7 @@ MOUNT.focus = () => {
       } else {
         notify('Break over — back to it');
         T.phase = 'focus';
+        T.trip = newTrip();
         T.at = Date.now();
         T.acc = 0;
         T.fStart = clockNow();
@@ -7599,8 +8602,10 @@ MOUNT.focus = () => {
       if (T.paused && g.length) g.push([Date.now(), Date.now()]);
       sg.innerHTML = g.length ? segBar({ segs: g }) : '';
     }
-    setRing(c.part);
+    document.getElementById('tphase').textContent = tripText(T);
+    document.getElementById('troute').innerHTML = routeLine(T);
     el.textContent = c.text;
+    el.classList.toggle('long', c.text.length > 5);
   });
 };
 // Timeline bar: focused stretches filled, pauses as gaps, between the sitting's start and end
@@ -7656,8 +8661,9 @@ ACT.tStart = () => {
     fStart: clockNow(),
     paused: false,
     segs: [],
+    trip: newTrip(),
   };
-  chime();
+  if (!spaceSoundOn()) chime(); // the ship's engines say it instead
   save('logs');
 };
 ACT.tPause = () => {
@@ -7679,6 +8685,7 @@ ACT.tResume = () => {
 ACT.tStop = () => {
   const T = S.logs.timer;
   const p = fromTimer(T);
+  logArrivals(T);
   S.logs.timer = null;
   save('logs');
   if (T.phase === 'focus') openLog(p, true);
@@ -8254,7 +9261,7 @@ MOUNT.settings = async () => {
     const u = await PlannerSB.user();
     const D = PlannerSB.diag;
     sbs.innerHTML = u
-      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 2.7.1 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
+      ? `<div style="width:100%"><div class="row"><span class="small b okc">Signed in as ${esc(u.email)}</span><span class="sp"></span><button class="btn sm hi" data-act="syncNow">Sync now</button><button class="btn sm" data-act="sbOut">Sign out</button></div><div class="small" style="margin-top:6px">App version 2.8 · Status: ${esc(sync.state)}${sync.msg ? ' — ' + esc(sync.msg) : ''}${
           pendingSecs().length
             ? `<br>Waiting to upload: ${esc(
                 pendingSecs()
@@ -8965,7 +9972,7 @@ function glance() {
     if (tView && tView !== today()) return h;
     const g = glance();
     const strip = `<nav class="glance" aria-label="Needs attention">${g.length ? g.map(([l, href, c, extra]) => `<a class="pill ${c}" href="${href}" ${extra || ''}>${esc(l)}</a>`).join('') : '<span class="pill">✓ Nothing needs attention</span>'}</nav>`;
-    const i = h.indexOf('<div class="hero night">');
+    const i = h.indexOf('<div class="hero night');
     return i < 0 ? h : h.slice(0, i) + strip + h.slice(i);
   };
 }

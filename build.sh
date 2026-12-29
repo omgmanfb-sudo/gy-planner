@@ -12,12 +12,16 @@ FILES="
   app/standalone.js
   data/store.js
   data/text-size.js
+  data/timer-sound.js
   data/sync.js
   data/push-source.js
   data/widget-source.js
   logic/study.js
   logic/day-plan.js
   logic/focus-clock.js
+  logic/places.js
+  logic/trip.js
+  logic/flight.js
   logic/alerts.js
   logic/palettes.js
   logic/theme.js
@@ -47,6 +51,14 @@ FILES="
   components/sidebar.js
   components/edge-bar.js
   components/layout.js
+  components/space-looks.js
+  components/space-sky-shader.js
+  components/space-globe-shader.js
+  components/space-deep-shader.js
+  components/space-canvas.js
+  components/space-view.js
+  components/space-sound-recipe.js
+  components/space-sound.js
   components/day-dial.js
   components/night-card.js
   components/block-row.js
@@ -81,6 +93,7 @@ FILES="
   pages/study/time.js
   pages/study/papers.js
   pages/study/errors.js
+  components/timer-corner.js
   pages/focus.js
   pages/review.js
   pages/todo.js
@@ -102,7 +115,7 @@ FILES="
 "
 
 # The look: these files are joined into one <style> in the page's head, in this order (later files can adjust earlier ones).
-STYLES="tokens base controls nav content sheet day pages"
+STYLES="tokens base controls nav content sheet day space pages"
 HEAD=$(mktemp)
 node -e 'const fs=require("fs"),css=process.argv.slice(1).map(f=>fs.readFileSync("src/styles/"+f+".css","utf8")).join("");process.stdout.write(fs.readFileSync("src/head.html","utf8").replace("/*STYLES*/\n",()=>css))' $STYLES > "$HEAD"
 

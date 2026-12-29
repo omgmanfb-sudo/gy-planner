@@ -103,6 +103,7 @@ ACT.focusBlock = ds => {
     fStart: clockNow(),
     paused: false,
     segs: [],
+    trip: newTrip(),
   };
   save('logs', 1);
   location.hash = 'focus';
