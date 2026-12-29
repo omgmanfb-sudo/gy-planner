@@ -18,6 +18,9 @@
 --ok:light-dark(#0f7a53,#3ccf91);--bad:light-dark(#c8352f,#ff7a72);--warn:light-dark(#8f5400,#ffb547);
 --now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
 --night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
+/* the space scene: its sky, words, buttons and lines */
+--space:#02020a;--spaceink:#e4e2f0;--spacemute:#cbc9dc;--spacebtn:rgba(46,45,62,.88);--spacebtn2:rgba(12,12,22,.55);--spaceline:rgba(255,255,255,.26);
+--spaceglow:0 0 3px #000,0 0 7px #000,0 0 14px #000;
 --chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--other:#7b7d85;
 /* glass, for bars and other floating controls only */
 --glass:light-dark(rgba(255,255,255,.72),rgba(38,38,44,.72));--glassline:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.12));
@@ -325,23 +328,23 @@ td.r,th.r{text-align:right}td.w{min-width:220px}
 .timer .mid{font-size:var(--t-sub)}
 .clock{font-size:calc(58*var(--pt));font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
 .timer .set{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(440px,100%)}.timer .seg{width:100%}.timer .seg button.on{background:rgba(255,255,255,.2)}
-.timer .tbar{height:4px}.timer .tbar i{background:rgba(255,255,255,.6)}
+.timer .tbar{height:4px}.timer .tbar i{background:var(--spacemute)}
 /* The space scene behind the focus timer and behind Today's card while the timer runs. */
-.space{position:relative;isolation:isolate;overflow:hidden;background:#02020a;--mute:#cbc9dc;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.space{position:relative;isolation:isolate;overflow:hidden;background:var(--space);--mute:var(--spacemute);box-shadow:inset 0 0 0 1px var(--line)}
 .space>.sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
-.space .btn:not(.pri):not(.ghost){background:rgba(46,45,62,.88)}.space .btn.ghost{background:rgba(12,12,22,.55)}
-.space>:is(div:not(.dial):not(.set):not(.corner),h2),.timer .mid{text-shadow:0 0 3px #000,0 0 7px #000,0 0 14px #000}
+.space .btn:not(.pri):not(.ghost){background:var(--spacebtn)}.space .btn.ghost{background:var(--spacebtn2)}
+.space>:is(div:not(.dial):not(.set):not(.corner),h2),.timer .mid{text-shadow:var(--spaceglow)}
 .space .btn{text-shadow:none}
 /* the timer */
 .timer{gap:14px;padding-top:64px}
-.timer .dial{width:min(290px,74vw)}.timer .mid{place-content:start center;padding-top:4px;color:#e4e2f0}
+.timer .dial{width:min(290px,74vw)}.timer .mid{place-content:start center;padding-top:4px;color:var(--spaceink)}
 .timer .clock{font-size:calc(68*var(--pt))}.timer .clock.long{font-size:calc(56*var(--pt))}
-.timer .set :is(.seg,select){background-color:rgba(40,39,56,.88)}
+.timer .set :is(.seg,select){background-color:var(--spacebtn)}
 .timer .corner{position:absolute;top:12px;right:12px;display:flex;gap:8px}.timer .corner .btn{width:max(40px,var(--ctl));height:max(40px,var(--ctl));min-height:0;padding:0}
 /* the way from one place to the next: a line that fills up */
-.route{display:flex;align-items:center;gap:12px;font-size:var(--t-foot);color:#e4e2f0}
+.route{display:flex;align-items:center;gap:12px;font-size:var(--t-foot);color:var(--spaceink)}
 #troute{width:min(420px,100%)}
-.route i{flex:1 1 60px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--now) var(--p),rgba(255,255,255,.26) var(--p));position:relative}
+.route i{flex:1 1 60px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--now) var(--p),var(--spaceline) var(--p));position:relative}
 .route i::after{content:"";position:absolute;left:var(--p);top:50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--now)}
 /* filling the screen */
 .timer.full{position:fixed;inset:0;z-index:45;border-radius:0;align-content:center;box-shadow:none;overflow:auto;padding:calc(64px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
@@ -1354,7 +1357,7 @@ function gapText(gap, part) {
 const LEG = 3600; // the stopwatch reaches a new place every hour (seconds)
 
 // The log is a list of { id, k: place, t: when }. Each arrival has its own id, so two devices never count one twice.
-const reachedLog = () => (S.logs.places || []).filter(x => PLACES[x.k]).sort((a, b) => a.t - b.t);
+const reachedLog = () => (S.logs.places || []).filter(x => Object.hasOwn(PLACES, x.k)).sort((a, b) => a.t - b.t);
 // Where you are now: the last place you reached, or Earth at the very start.
 const hereNow = () => reachedLog().at(-1)?.k || 'earth';
 const placesReached = () => new Set(reachedLog().map(x => x.k));
@@ -1385,8 +1388,13 @@ function newTrip() {
   return { id: uid(), from, route: next.concat(later) };
 }
 // Timers started before v2.8 have no trip. They fly from Earth to Mars, and that isn't logged.
-const tripOf = T => T.trip || { from: 'earth', route: ['mars'] };
-const stopAt = (trip, i) => (i < 0 ? trip.from : trip.route[i % trip.route.length]);
+const tripOf = T => (T.trip?.route?.length ? T.trip : { from: 'earth', route: ['mars'] });
+const stopId = (trip, i) => (i < 0 ? trip.from : trip.route[i % trip.route.length]);
+// A newer version on another device may know places this one doesn't. Those are shown as Earth or Mars here.
+const stopAt = (trip, i) => {
+  const k = stopId(trip, i);
+  return Object.hasOwn(PLACES, k) ? k : i < 0 ? 'earth' : 'mars';
+};
 
 // Where the ship is. at: ready, flying or orbit. t: seconds since this leg began. left: seconds until it ends. part: 0 to 1.
 // leg: which hour of the stopwatch, from 0.
@@ -1417,13 +1425,13 @@ function tripText(T) {
 // Call this when a focus timer ends, before it is cleared: adds the places it reached to the log. The caller saves.
 // A session with an end counts only if it ran to the end.
 function logArrivals(T) {
-  if (T.phase !== 'focus' || !T.trip) return;
+  if (T.phase !== 'focus' || !T.trip?.route?.length) return;
   const el = elapsed(T) + 0.5; // the clock shows 0:00 for the last half second
   const n = T.len ? +(el >= T.len * 60) : Math.floor(el / LEG);
   const log = (S.logs.places = S.logs.places || []);
   for (let i = 0; i < n; i++) {
     const id = `${T.trip.id}-${i}`;
-    if (!log.some(x => x.id === id)) log.push({ id, k: stopAt(T.trip, i), t: Date.now() + i });
+    if (!log.some(x => x.id === id)) log.push({ id, k: stopId(T.trip, i), t: Date.now() + i });
   }
 }
 
@@ -5092,7 +5100,7 @@ function drawSpace(sc) {
 
 // The focus timer's moving space scene: works out where everything is, and keeps drawing it while its card is on the screen.
 
-const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true };
+const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null };
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const spaceStill = () => lessMotion.matches || document.documentElement.classList.contains('nomotion');
 
@@ -5103,10 +5111,12 @@ function viewMoment(w) {
   return { ...STEADY, drop: +(w.t >= BLAST), near: +(w.left <= LANDING - CUTOFF), rush: 0 };
 }
 // How big each place in deep space is, compared with a planet: in the distance, and once you are there.
+// reach: how far it spreads sideways, with its rings or disc.
 const DEEP_SIZE = { hole: [0.62, 0.2], nebula: [1.7, 1.5], galaxy: [2.4, 1.3] };
+const reach = L => (L.ring ? 1.9 : { hole: 2.4, nebula: 1.9, galaxy: 2.1 }[L.kind] || 1.15);
 
 // Where each place is on this card. box: { w, h, hero, top, D, mid, floor } in pixels: the card's size, whether it is Today's card,
-// the clock's circle (its top, its size and its middle), and where the horizon would be on a phone's Today card.
+// the clock's circle (its top, its size and its middle), where Today's words and buttons end on the right, and where the horizon would be on a phone's Today card.
 function spacePlaces(w, f, box) {
   const { w: W, h: H, hero, top, D } = box,
     wide = W > 560;
@@ -5128,17 +5138,20 @@ function spacePlaces(w, f, box) {
   if (w.to) {
     const grown = Math.pow(w.at === 'orbit' ? 1 : w.part, 1.1),
       big = deepOf(w.to),
-      far = hero ? H * 0.19 : D * 0.225,
-      hidden = hero && !wide; // no room beside the words on a phone, so it only comes up at the end
-    const at = [hero ? box.mid - D / 2 - far - 16 : W / 2, hero ? H * 0.47 : top + D * 0.69],
+      spread = reach(LOOKS[w.to]),
+      edge = box.mid - D / 2 - 16; // on Today's card it sits between the words and the dial
+    const far = hero ? Math.min(H * 0.19, (edge - box.words - 16) / (2 * spread)) : D * 0.225,
+      hidden = hero && far < H * 0.09; // no room there, so it only comes up at the end
+    const at = [hero ? edge - far * spread : W / 2, hero ? H * 0.47 : top + D * 0.69],
       n = f.near,
       g = smooth(clamp01((n - 0.35) / 0.65));
     let c;
     if (big) {
-      const r = (far * big[0] * grown + 2.5) * Math.pow((D * big[1]) / (far * big[0] * grown + 2.5), n);
+      const r0 = Math.max(0, far) * big[0] * grown + 2.5,
+        r = r0 * Math.pow((D * big[1]) / r0, n);
       c = [at[0] + (deepMid[0] - at[0]) * n, at[1] + (deepMid[1] - at[1]) * n, r];
     } else {
-      const r0 = far * grown + 2.5,
+      const r0 = Math.max(0, far) * grown + 2.5,
         r = r0 * Math.pow(R / r0, n);
       const rim = hidden ? H + 30 + (horizon - H - 30) * n : at[1] - r0 + (horizon - at[1] + r0) * n;
       c = [at[0] + (W / 2 - at[0]) * n, rim + r, r];
@@ -5155,7 +5168,20 @@ function measure(card) {
     acts = card.querySelector('.acts');
   const box = { w: a.width, h: a.height, hero: !!acts, top: b.top - a.top, D: b.width, mid: b.left - a.left + b.width / 2 };
   box.floor = acts ? acts.getBoundingClientRect().top - a.top - 13 : 0;
+  if (acts) box.words = SpaceView.words ??= wordsEnd(card) - a.left;
   return box;
+}
+// Where the words and buttons beside the dial end, on the right. Measured again only when the card is redrawn or resized.
+function wordsEnd(card) {
+  const ends = [...card.querySelectorAll('.btn')].map(b => b.getBoundingClientRect().right);
+  const texts = document.createTreeWalker(card, NodeFilter.SHOW_TEXT),
+    r = document.createRange();
+  for (let t; (t = texts.nextNode()); ) {
+    if (t.parentNode.closest('.dial') || !t.data.trim()) continue;
+    r.selectNodeContents(t);
+    ends.push(...[...r.getClientRects()].map(x => x.right));
+  }
+  return Math.max(...ends);
 }
 function spaceDraw(card, T, w) {
   const V = SpaceView,
@@ -5201,7 +5227,8 @@ function spaceFrame(now) {
     V.travel += s * (0.35 + 3.65 * viewMoment(w).rush);
   }
   V.again = false;
-  V.wait = still ? 1000 : 29; // about 30 pictures a second, or one a second with animations off
+  // About 30 pictures a second. Half that while you wait to start, to save battery, and one a second with animations off.
+  V.wait = still ? 1000 : w.at === 'ready' ? 62 : 29;
   const t0 = performance.now();
   if (!spaceDraw(V.card, T, w) && Space.failed) V.card = null;
   // On a slow device the scene is drawn a little softer, so it stays smooth.
@@ -5209,7 +5236,7 @@ function spaceFrame(now) {
   V.cost = V.cost * 0.92 + (performance.now() - t0 + Math.max(0, Math.min(gap, 250) - 40)) * 0.08;
   if (V.cost > 24 && V.quality > 0.65) Object.assign(V, { quality: V.quality - 0.1, cost: 8 });
 }
-const spaceResize = new ResizeObserver(() => (SpaceView.again = true));
+const spaceResize = new ResizeObserver(() => Object.assign(SpaceView, { again: true, words: null }));
 // Shows the scene behind this card until the card is gone. Does nothing on a device that can't draw it.
 function showSpace(card) {
   if (!card || Space.failed) return;
@@ -5218,7 +5245,7 @@ function showSpace(card) {
     spaceResize.disconnect();
     spaceResize.observe(card);
   }
-  Object.assign(V, { card, again: true });
+  Object.assign(V, { card, again: true, words: null });
   // The first picture is drawn right away, so the card never flashes empty when the page is redrawn.
   spaceDraw(card, S.logs.timer, tripNow(S.logs.timer));
   if (!V.raf && !Space.failed) V.raf = requestAnimationFrame(spaceFrame);
@@ -5305,43 +5332,48 @@ function mixer(ctx) {
     },
   };
 }
+// loud: how loud each one plays, up to 1. gy found the first versions (0.8, with sharp cracks) too loud, so these are
+// about half as loud and nothing starts with a crack.
 const SOUNDS = {
-  // The engines build up, then the blast: a crack, a deep boom, a long tearing roar and a rush of air past you.
+  // The engines start up and swell into the blast: a deep boom, a long tearing roar and a rush of air past you.
   launch: {
     secs: LAUNCH + 1,
+    loud: 0.3,
     make(m) {
       const B = BLAST;
-      m.air({ freq: [[0, 90], [B, 420]], vol: [[0, 0], [B, 0.9], [B + 0.05, 0]] });
-      m.air({ white: 1, type: 'bandpass', freq: [[0, 220], [B, 1100]], q: 2, vol: [[0, 0], [B, 0.3], [B + 0.05, 0]] });
-      m.tone({ type: 'triangle', freq: [[0, 38], [B, 96]], vol: [[0, 0], [B - 0.1, 0.16], [B, 0]] });
-      m.air({ white: 1, type: 'highpass', freq: [[0, 700]], vol: [[B, 0], [B + 0.008, 1.8], [B + 0.1, 0.7], [B + 0.9, 0.22], [6, 0.06], [8.6, 0]] });
-      m.tone({ freq: [[B, 120], [B + 0.35, 52], [B + 1.6, 28]], vol: [[B, 0], [B + 0.015, 1.5], [B + 0.5, 1], [B + 2.4, 0]] });
-      m.air({ freq: [[B, 1500], [B + 0.8, 950], [8.6, 300]], rough: 6, vol: [[B, 0], [B + 0.03, 1.15], [B + 1.4, 0.85], [5.5, 0.5], [7.4, 0.3], [8.9, 0]] });
+      m.air({ freq: [[0, 90], [B, 420]], vol: [[0, 0], [0.4, 1.3], [B, 2.4], [B + 0.8, 0]] });
+      m.air({ white: 1, type: 'bandpass', freq: [[0, 220], [B, 1100]], q: 2, vol: [[0, 0], [0.4, 0.35], [B, 0.9], [B + 0.6, 0]] });
+      m.tone({ type: 'triangle', freq: [[0, 38], [B, 96]], vol: [[0, 0], [0.3, 0.2], [B, 0.4], [B + 0.5, 0]] });
+      m.air({ white: 1, type: 'highpass', freq: [[0, 700]], vol: [[B - 0.3, 0], [B + 0.7, 0.24], [B + 1.4, 0.2], [6, 0.06], [8.6, 0]] });
+      m.tone({ freq: [[B, 120], [B + 0.35, 52], [B + 1.6, 28]], vol: [[B, 0], [B + 0.2, 1.1], [B + 0.6, 0.9], [B + 2.4, 0]] });
+      m.air({ freq: [[B, 1500], [B + 0.8, 950], [8.6, 300]], rough: 6, vol: [[B - 0.2, 0], [B + 0.4, 1.05], [B + 1.4, 0.85], [5.5, 0.5], [7.4, 0.3], [8.9, 0]] });
       m.air({ white: 1, type: 'bandpass', freq: [[B, 260], [B + 1.5, 2300], [B + 3.4, 300]], q: 1.1, vol: [[B + 0.2, 0], [B + 1.4, 0.5], [B + 3.4, 0]], pan: [[B, -0.8], [B + 3, 0.8]] });
-      m.crackle(B, 7.6, 0.9);
+      m.crackle(B + 0.5, 7.6, 0.15);
     },
   },
   // Falling in, the braking burn, engines off, two puffs from the small thrusters, the hull ticking as it cools, and a soft signal.
   landing: {
     secs: LANDING + 1,
+    loud: 0.25,
     make(m) {
       const on = RETRO,
         off = CUTOFF;
       m.air({ white: 1, type: 'bandpass', freq: [[0, 180], [on, 900], [on + 0.6, 400]], q: 1.4, vol: [[0, 0], [on - 0.2, 0.62], [on + 0.6, 0]], pan: [[0, 0.5], [on, -0.3]] });
       m.tone({ type: 'triangle', freq: [[0, 58], [on, 116]], vol: [[0, 0], [on, 0.2], [on + 0.3, 0]] });
-      m.air({ white: 1, type: 'highpass', freq: [[0, 900]], vol: [[on, 0], [on + 0.01, 0.6], [on + 0.3, 0.12], [off - 0.1, 0.06], [off, 0]] });
-      m.tone({ freq: [[on, 92], [on + 0.5, 38]], vol: [[on, 0], [on + 0.02, 1], [on + 1.1, 0]] });
-      m.air({ freq: [[on, 1050], [on + 2, 720], [off, 380]], rough: 4, vol: [[on, 0], [on + 0.08, 0.8], [on + 2, 0.62], [off - 0.1, 0.4], [off + 0.12, 0]] });
+      m.air({ white: 1, type: 'highpass', freq: [[0, 900]], vol: [[on, 0], [on + 0.6, 0.14], [on + 1.5, 0.12], [off - 0.1, 0.06], [off, 0]] });
+      m.tone({ freq: [[on, 92], [on + 0.5, 38]], vol: [[on, 0], [on + 0.25, 0.45], [on + 1.2, 0]] });
+      m.air({ freq: [[on, 1050], [on + 2, 720], [off, 380]], rough: 4, vol: [[on, 0], [on + 0.7, 0.7], [on + 2, 0.62], [off - 0.1, 0.4], [off + 0.12, 0]] });
       m.tone({ type: 'triangle', freq: [[on, 74], [off, 52], [off + 0.9, 24]], vol: [[on, 0], [on + 0.5, 0.2], [off, 0.16], [off + 0.9, 0]] });
-      m.crackle(on, off - 0.6, 0.35);
-      PUFFS.forEach((t, i) => m.air({ white: 1, type: 'bandpass', freq: [[t, 2600], [t + 0.35, 1500]], q: 0.6, vol: [[t, 0], [t + 0.02, 0.3], [t + 0.2, 0.2], [t + 0.42, 0]], pan: [[0, i ? 0.6 : -0.6]] }));
-      [[0.25, 2900], [0.6, 2100], [1.35, 3300], [2.4, 2450]].forEach(([t, hz], i) => m.tone({ freq: [[0, hz]], vol: [[off + t, 0], [off + t + 0.002, 0.07], [off + t + 0.05, 0]], pan: [[0, i % 2 ? 0.4 : -0.4]] }));
-      [[LANDING - 0.4, 659], [LANDING - 0.12, 988]].forEach(([t, hz]) => m.tone({ freq: [[0, hz]], vol: [[t, 0], [t + 0.02, 0.2], [t + 0.7, 0]] }));
+      m.crackle(on + 0.6, off - 0.6, 0.08);
+      PUFFS.forEach((t, i) => m.air({ white: 1, type: 'bandpass', freq: [[t, 2600], [t + 0.35, 1500]], q: 0.6, vol: [[t, 0], [t + 0.02, 0.55], [t + 0.2, 0.36], [t + 0.42, 0]], pan: [[0, i ? 0.6 : -0.6]] }));
+      [[0.25, 2900], [0.6, 2100], [1.35, 3300], [2.4, 2450]].forEach(([t, hz], i) => m.tone({ freq: [[0, hz]], vol: [[off + t, 0], [off + t + 0.002, 0.16], [off + t + 0.05, 0]], pan: [[0, i % 2 ? 0.4 : -0.4]] }));
+      [[LANDING - 0.4, 659], [LANDING - 0.12, 988]].forEach(([t, hz]) => m.tone({ freq: [[0, hz]], vol: [[t, 0], [t + 0.02, 0.4], [t + 0.7, 0]] }));
     },
   },
   // The ship at cruising speed. It repeats without a gap.
   hum: {
     secs: 9,
+    loud: 0.8,
     make(m) {
       m.air({ freq: [[0, 230]], vol: [[0, 0.5]] });
       m.air({ type: 'bandpass', freq: [[0, 620]], vol: [[0, 0.08]] });
@@ -5350,14 +5382,14 @@ const SOUNDS = {
   },
 };
 async function makeSound(name) {
-  const { secs, make } = SOUNDS[name];
+  const { secs, loud, make } = SOUNDS[name];
   const ctx = new OfflineAudioContext(2, secs * RATE, RATE);
   make(mixer(ctx));
   const b = await ctx.startRendering();
-  // Rounds off the loudest peaks, so the blast is as loud as it can be without crackling. This leaves room for the hum.
+  // Rounds off the loudest peaks, so nothing crackles.
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c);
-    for (let i = 0; i < d.length; i++) d[i] = 0.8 * Math.tanh(d[i] * 1.3);
+    for (let i = 0; i < d.length; i++) d[i] = loud * Math.tanh(d[i] * 1.3);
   }
   return b;
 }
@@ -8513,9 +8545,14 @@ const leaveTimerFull = () => {
   if (route() === 'focus') render();
 };
 document.addEventListener('fullscreenchange', () => !document.fullscreenElement && leaveTimerFull());
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#modal').classList.contains('on')) leaveTimerFull();
-});
+// Checked before the dialog's own Escape (true at the end), so one press closes only the dialog when one is open.
+document.addEventListener(
+  'keydown',
+  e => {
+    if (e.key === 'Escape' && !$('#modal').classList.contains('on')) leaveTimerFull();
+  },
+  true,
+);
 window.addEventListener('hashchange', () => route() !== 'focus' && leaveTimerFull());
 
 // Focus page: the study timer with pauses and pause reasons.

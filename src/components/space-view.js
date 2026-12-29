@@ -1,6 +1,6 @@
 // The focus timer's moving space scene: works out where everything is, and keeps drawing it while its card is on the screen.
 
-const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true };
+const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null };
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const spaceStill = () => lessMotion.matches || document.documentElement.classList.contains('nomotion');
 
@@ -11,10 +11,12 @@ function viewMoment(w) {
   return { ...STEADY, drop: +(w.t >= BLAST), near: +(w.left <= LANDING - CUTOFF), rush: 0 };
 }
 // How big each place in deep space is, compared with a planet: in the distance, and once you are there.
+// reach: how far it spreads sideways, with its rings or disc.
 const DEEP_SIZE = { hole: [0.62, 0.2], nebula: [1.7, 1.5], galaxy: [2.4, 1.3] };
+const reach = L => (L.ring ? 1.9 : { hole: 2.4, nebula: 1.9, galaxy: 2.1 }[L.kind] || 1.15);
 
 // Where each place is on this card. box: { w, h, hero, top, D, mid, floor } in pixels: the card's size, whether it is Today's card,
-// the clock's circle (its top, its size and its middle), and where the horizon would be on a phone's Today card.
+// the clock's circle (its top, its size and its middle), where Today's words and buttons end on the right, and where the horizon would be on a phone's Today card.
 function spacePlaces(w, f, box) {
   const { w: W, h: H, hero, top, D } = box,
     wide = W > 560;
@@ -36,17 +38,20 @@ function spacePlaces(w, f, box) {
   if (w.to) {
     const grown = Math.pow(w.at === 'orbit' ? 1 : w.part, 1.1),
       big = deepOf(w.to),
-      far = hero ? H * 0.19 : D * 0.225,
-      hidden = hero && !wide; // no room beside the words on a phone, so it only comes up at the end
-    const at = [hero ? box.mid - D / 2 - far - 16 : W / 2, hero ? H * 0.47 : top + D * 0.69],
+      spread = reach(LOOKS[w.to]),
+      edge = box.mid - D / 2 - 16; // on Today's card it sits between the words and the dial
+    const far = hero ? Math.min(H * 0.19, (edge - box.words - 16) / (2 * spread)) : D * 0.225,
+      hidden = hero && far < H * 0.09; // no room there, so it only comes up at the end
+    const at = [hero ? edge - far * spread : W / 2, hero ? H * 0.47 : top + D * 0.69],
       n = f.near,
       g = smooth(clamp01((n - 0.35) / 0.65));
     let c;
     if (big) {
-      const r = (far * big[0] * grown + 2.5) * Math.pow((D * big[1]) / (far * big[0] * grown + 2.5), n);
+      const r0 = Math.max(0, far) * big[0] * grown + 2.5,
+        r = r0 * Math.pow((D * big[1]) / r0, n);
       c = [at[0] + (deepMid[0] - at[0]) * n, at[1] + (deepMid[1] - at[1]) * n, r];
     } else {
-      const r0 = far * grown + 2.5,
+      const r0 = Math.max(0, far) * grown + 2.5,
         r = r0 * Math.pow(R / r0, n);
       const rim = hidden ? H + 30 + (horizon - H - 30) * n : at[1] - r0 + (horizon - at[1] + r0) * n;
       c = [at[0] + (W / 2 - at[0]) * n, rim + r, r];
@@ -63,7 +68,20 @@ function measure(card) {
     acts = card.querySelector('.acts');
   const box = { w: a.width, h: a.height, hero: !!acts, top: b.top - a.top, D: b.width, mid: b.left - a.left + b.width / 2 };
   box.floor = acts ? acts.getBoundingClientRect().top - a.top - 13 : 0;
+  if (acts) box.words = SpaceView.words ??= wordsEnd(card) - a.left;
   return box;
+}
+// Where the words and buttons beside the dial end, on the right. Measured again only when the card is redrawn or resized.
+function wordsEnd(card) {
+  const ends = [...card.querySelectorAll('.btn')].map(b => b.getBoundingClientRect().right);
+  const texts = document.createTreeWalker(card, NodeFilter.SHOW_TEXT),
+    r = document.createRange();
+  for (let t; (t = texts.nextNode()); ) {
+    if (t.parentNode.closest('.dial') || !t.data.trim()) continue;
+    r.selectNodeContents(t);
+    ends.push(...[...r.getClientRects()].map(x => x.right));
+  }
+  return Math.max(...ends);
 }
 function spaceDraw(card, T, w) {
   const V = SpaceView,
@@ -109,7 +127,8 @@ function spaceFrame(now) {
     V.travel += s * (0.35 + 3.65 * viewMoment(w).rush);
   }
   V.again = false;
-  V.wait = still ? 1000 : 29; // about 30 pictures a second, or one a second with animations off
+  // About 30 pictures a second. Half that while you wait to start, to save battery, and one a second with animations off.
+  V.wait = still ? 1000 : w.at === 'ready' ? 62 : 29;
   const t0 = performance.now();
   if (!spaceDraw(V.card, T, w) && Space.failed) V.card = null;
   // On a slow device the scene is drawn a little softer, so it stays smooth.
@@ -117,7 +136,7 @@ function spaceFrame(now) {
   V.cost = V.cost * 0.92 + (performance.now() - t0 + Math.max(0, Math.min(gap, 250) - 40)) * 0.08;
   if (V.cost > 24 && V.quality > 0.65) Object.assign(V, { quality: V.quality - 0.1, cost: 8 });
 }
-const spaceResize = new ResizeObserver(() => (SpaceView.again = true));
+const spaceResize = new ResizeObserver(() => Object.assign(SpaceView, { again: true, words: null }));
 // Shows the scene behind this card until the card is gone. Does nothing on a device that can't draw it.
 function showSpace(card) {
   if (!card || Space.failed) return;
@@ -126,7 +145,7 @@ function showSpace(card) {
     spaceResize.disconnect();
     spaceResize.observe(card);
   }
-  Object.assign(V, { card, again: true });
+  Object.assign(V, { card, again: true, words: null });
   // The first picture is drawn right away, so the card never flashes empty when the page is redrawn.
   spaceDraw(card, S.logs.timer, tripNow(S.logs.timer));
   if (!V.raf && !Space.failed) V.raf = requestAnimationFrame(spaceFrame);

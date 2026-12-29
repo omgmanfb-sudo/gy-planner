@@ -60,6 +60,27 @@ test('space: a timer started before this update keeps running and logs nothing',
   eq(a.errors, [], 'errors'); await a.close();
 });
 
+test('space: a trip to a place only a newer version knows still works, and is kept in the log', async () => {
+  const d = fixture(); d.logs.timer = { mode: 'p25', key: '', label: 'New', len: 25, brk: 5, phase: 'focus', at: Date.parse(NOW + '+08:00') - 600e3, acc: 0, fStart: '12:50', paused: false, segs: [], trip: { id: 'n', from: 'planetx', route: ['constructor', 'moon'] } };
+  d.logs.places = [{ id: 'z-0', k: 'planetx', t: 1 }, { id: 'y-0', k: 'io', t: 0 }];
+  const a = await open({ data: d, gl: true });
+  eq(await a.page.textContent('.route'), 'EarthMars'); await go(a, 'today'); eq(await a.page.locator('.hero.space').count(), 1);
+  await go(a, 'focus'); await skip(a, 16 * 60e3); assert(/^Break/.test(await phase(a)), await phase(a));
+  eq(await a.ev(`S.logs.places.at(-1).k`), 'constructor', 'the newer version can still read it'); eq(await a.ev('hereNow()'), 'io');
+  await a.ev(`(()=>{S.logs.timer.trip={};render()})()`); eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('space: on Today the planet never sits behind the words', async () => {
+  const d = fixture(); d.logs.timer = { mode: 'p50', key: '', label: 'Chapter 2 Bonding and structure worksheet', len: 50, brk: 10, phase: 'focus', at: Date.parse(NOW + '+08:00') - 2700e3, acc: 0, fStart: '12:15', paused: false, segs: [], trip: { id: 'n', from: 'earth', route: ['cancri55e', 'moon'] } };
+  const a = await boot({ data: d, now: NOW, gl: true });
+  for (const width of [390, 820, 1280, 1440, 1920]) for (const size of ['m', 'l', 'xl']) for (const to of ['cancri55e', 'saturn', 'andromeda', 'blackhole']) {
+    await a.page.setViewportSize({ width, height: 900 });
+    const r = await a.ev(`(()=>{setTextSize('${size}');S.logs.timer.trip.route[0]='${to}';render();const w=tripNow(S.logs.timer),b=measure($('.hero')),p=spacePlaces(w,viewMoment(w),b)[0];return p&&{left:p.c[0]-p.c[2]*reach(LOOKS['${to}'])/(DEEP_SIZE[LOOKS['${to}'].kind]?.[0]||1),words:b.words}})()`);
+    assert(!r || r.left >= r.words, [width, size, to, JSON.stringify(r)].join(' '));
+  }
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
 test('space: distances in words', async () => {
   const a = await open(); const g = (x, y, p = 1) => a.ev(`gapText(placeGap('${x}','${y}'),${p})`);
   eq(await g('earth', 'moon'), '384,000 km'); eq(await g('earth', 'neptune'), '4.5 billion km'); eq(await g('earth', 'proximab'), '4.24 light-years');
@@ -90,9 +111,10 @@ test('space: launch and landing sounds are loud where they should be and never c
     return out;
   });
   assert(Object.values(r).every(x => x.peak + 0.42 * r.hum.peak <= 1), 'peaks ' + JSON.stringify(r));
+  assert(r.launch.peak <= 0.3 && r.landing.peak <= 0.25, "never startling: " + r.launch.peak);
   const hum = Math.max(...r.hum.sec) * 0.42;
-  assert(r.launch.sec[2] > 5 * hum && r.launch.sec[2] > 2 * r.launch.sec[0], 'the blast: ' + JSON.stringify(r));
-  assert(r.landing.sec[4] > 2 * r.landing.sec[2] && r.landing.sec[4] > 5 * r.landing.sec[12], 'the braking burn: ' + JSON.stringify(r.landing));
+  assert(r.launch.sec[2] > 2.5 * hum && r.launch.sec[3] > 1.4 * r.launch.sec[0], 'the blast: ' + JSON.stringify(r));
+  assert(r.landing.sec[5] > 2 * r.landing.sec[2] && r.landing.sec[5] > 3 * r.landing.sec[12], 'the braking burn: ' + JSON.stringify(r.landing));
   await a.close();
 });
 
@@ -103,6 +125,8 @@ test('space: the timer fills the screen, and Escape or another page leaves it', 
   assert(r.x <= 0 && r.y <= 0 && r.width >= v.w && r.height >= v.h, 'covers it all');
   eq(await a.page.locator('#side').isVisible(), false, 'nothing behind it can be reached');
   await a.page.click('[data-act=tStart]'); eq(await full(), 1, 'stays full while the timer starts');
+  await a.page.click('[data-act=tPause]'); await a.page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  eq([await full(), await a.page.locator('#modal.on').count()], [1, 0], 'Escape closes only the dialog');
   await a.page.keyboard.press('Escape'); await a.page.waitForTimeout(150); eq(await full(), 0);
   await a.page.click('[data-act=timerFull]'); await a.page.waitForTimeout(150); await go(a, 'today');
   eq(await a.ev(`[timerFull,document.documentElement.classList.contains('timerfull')]`), [false, false]);

@@ -3,7 +3,7 @@
 const LEG = 3600; // the stopwatch reaches a new place every hour (seconds)
 
 // The log is a list of { id, k: place, t: when }. Each arrival has its own id, so two devices never count one twice.
-const reachedLog = () => (S.logs.places || []).filter(x => PLACES[x.k]).sort((a, b) => a.t - b.t);
+const reachedLog = () => (S.logs.places || []).filter(x => Object.hasOwn(PLACES, x.k)).sort((a, b) => a.t - b.t);
 // Where you are now: the last place you reached, or Earth at the very start.
 const hereNow = () => reachedLog().at(-1)?.k || 'earth';
 const placesReached = () => new Set(reachedLog().map(x => x.k));
@@ -34,8 +34,13 @@ function newTrip() {
   return { id: uid(), from, route: next.concat(later) };
 }
 // Timers started before v2.8 have no trip. They fly from Earth to Mars, and that isn't logged.
-const tripOf = T => T.trip || { from: 'earth', route: ['mars'] };
-const stopAt = (trip, i) => (i < 0 ? trip.from : trip.route[i % trip.route.length]);
+const tripOf = T => (T.trip?.route?.length ? T.trip : { from: 'earth', route: ['mars'] });
+const stopId = (trip, i) => (i < 0 ? trip.from : trip.route[i % trip.route.length]);
+// A newer version on another device may know places this one doesn't. Those are shown as Earth or Mars here.
+const stopAt = (trip, i) => {
+  const k = stopId(trip, i);
+  return Object.hasOwn(PLACES, k) ? k : i < 0 ? 'earth' : 'mars';
+};
 
 // Where the ship is. at: ready, flying or orbit. t: seconds since this leg began. left: seconds until it ends. part: 0 to 1.
 // leg: which hour of the stopwatch, from 0.
@@ -66,12 +71,12 @@ function tripText(T) {
 // Call this when a focus timer ends, before it is cleared: adds the places it reached to the log. The caller saves.
 // A session with an end counts only if it ran to the end.
 function logArrivals(T) {
-  if (T.phase !== 'focus' || !T.trip) return;
+  if (T.phase !== 'focus' || !T.trip?.route?.length) return;
   const el = elapsed(T) + 0.5; // the clock shows 0:00 for the last half second
   const n = T.len ? +(el >= T.len * 60) : Math.floor(el / LEG);
   const log = (S.logs.places = S.logs.places || []);
   for (let i = 0; i < n; i++) {
     const id = `${T.trip.id}-${i}`;
-    if (!log.some(x => x.id === id)) log.push({ id, k: stopAt(T.trip, i), t: Date.now() + i });
+    if (!log.some(x => x.id === id)) log.push({ id, k: stopId(T.trip, i), t: Date.now() + i });
   }
 }

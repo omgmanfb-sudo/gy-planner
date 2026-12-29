@@ -34,7 +34,12 @@ const leaveTimerFull = () => {
   if (route() === 'focus') render();
 };
 document.addEventListener('fullscreenchange', () => !document.fullscreenElement && leaveTimerFull());
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#modal').classList.contains('on')) leaveTimerFull();
-});
+// Checked before the dialog's own Escape (true at the end), so one press closes only the dialog when one is open.
+document.addEventListener(
+  'keydown',
+  e => {
+    if (e.key === 'Escape' && !$('#modal').classList.contains('on')) leaveTimerFull();
+  },
+  true,
+);
 window.addEventListener('hashchange', () => route() !== 'focus' && leaveTimerFull());
