@@ -14,9 +14,13 @@ for (const [list, names] of [[ACT, EARNS.ACT], [CHG, EARNS.CHG], [FORM, EARNS.FO
     list[name] = (a, b) => {
       if (playing || rewardLevel() === 'none') return act(a, b);
       const el = b instanceof Element ? b : a instanceof Element ? a : null,
-        from = pressedAt(el),
+        from = pressedAt(el);
+      let r, was;
+      try {
         was = winSnapshot();
-      let r;
+      } catch (e) {
+        console.error('reward', e); // a reward must never get in the way of saving
+      }
       playing = true;
       try {
         r = act(a, b);
@@ -24,9 +28,9 @@ for (const [list, names] of [[ACT, EARNS.ACT], [CHG, EARNS.CHG], [FORM, EARNS.FO
         playing = false;
       }
       try {
-        playWins(winsSince(was), from, el);
+        if (was) playWins(winsSince(was), from, el);
       } catch (e) {
-        console.error('reward', e); // a reward must never get in the way of saving
+        console.error('reward', e);
       }
       return r;
     };
@@ -45,7 +49,8 @@ function playWins(w, from, el) {
   if (full && w.big.length) return playBig(w, { still, late });
   if (full && w.sitting) return playSitting(w, from, { still, late });
   if (full && w.habit) return playHabit(w, from, { still, late });
-  if (tick && !still) sparkAt(el);
+  // Not when the tick opened a dialog, because the spark would fly over what you are about to fill in.
+  if (tick && !still && !$('#modal').classList.contains('on')) sparkAt(el);
 }
 // Saving redraws the page, so the tick you pressed is looked up again.
 function sparkAt(el) {
@@ -94,6 +99,7 @@ function playSitting(w, from, { still, late }) {
   const page = route();
   setTimeout(() => {
     if (Big.box || route() !== page || $('#modal').classList.contains('on')) return;
+    if (!keepSight(sight)) return;
     sightReward(sight, sightsSeen().size, { still });
     if (!still) rewardSound(sight);
   }, 2100);
@@ -108,14 +114,18 @@ function playHabit(w, from, { still, late }) {
 
 // ---------- rare sights ----------
 const sightsSeen = () => new Set((S.logs.sights || []).map(x => x.k).filter(k => SIGHTS[k]));
-// One id a day, so two devices can never both have one. The ones you haven't seen come first.
+const sightToday = () => (S.logs.sights || []).some(x => x.id === 'sight-' + today());
+// Whether this session gets one, and which. The ones you haven't seen come first.
 function rollSight(mins) {
-  const id = 'sight-' + today();
-  if (mins < 25 || (S.logs.sights || []).some(x => x.id === id) || Math.random() >= SIGHT_ODDS) return null;
+  if (mins < 25 || sightToday() || Math.random() >= SIGHT_ODDS) return null;
   const all = Object.keys(SIGHTS),
     left = all.filter(k => !sightsSeen().has(k));
-  const k = shuffled(left.length ? left : all)[0];
-  (S.logs.sights ??= []).push({ id, k, t: Date.now() });
+  return shuffled(left.length ? left : all)[0];
+}
+// Remembers it at the moment it opens, so one that never got to play isn't used up. One id a day, so two devices can't both have one.
+function keepSight(k) {
+  if (sightToday()) return false;
+  (S.logs.sights ??= []).push({ id: 'sight-' + today(), k, t: Date.now() });
   save('logs', 1);
-  return k;
+  return true;
 }

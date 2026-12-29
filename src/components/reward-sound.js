@@ -25,9 +25,10 @@ const REWARD_SOUNDS = {
     m.crackle(1, 3.4, 0.03);
     [[1.9, 294, 0.2], [2.05, 440, 0.19], [2.2, 587, 0.16], [2.45, 740, 0.12], [2.8, 1175, 0.05]].forEach(([t, hz, v], i) => m.tone({ freq: [[0, hz]], vol: [[t, 0], [t + 0.6, v], [t + 1.8, v * 0.6], [5.9, 0]], pan: [[0, (i - 2) * 0.25]] }));
   } },
-  // Rare sights: rushes of air and a deep boom for the fireball, about 3.4 seconds in.
+  // Rare sights: meteors rushing past you, and a deep boom for the fireball, about 3.4 seconds in.
   meteors: { secs: 6.6, loud: 0.34, make(m) {
-    for (let i = 0; i < 9; i++) { const t = 0.3 + i * 0.52, side = i % 2 ? 0.8 : -0.8; m.air({ white: 1, type: 'bandpass', freq: [[t, 3800], [t + 0.55, 900]], q: 2.2, vol: [[t, 0], [t + 0.12, 0.2], [t + 0.6, 0]], pan: [[t, side], [t + 0.6, -side * 0.4]] }); }
+    // Each one grows louder as it comes, drops in pitch as it passes, and goes by on the left or the right.
+    for (let i = 0; i < 20; i++) { const t = 0.15 + i * 0.29 - i * i * 0.002, side = (i % 2 ? 1 : -1) * (0.5 + (i % 3) * 0.25), hi = 2400 + (i % 5) * 420; m.air({ white: 1, type: 'bandpass', freq: [[t, hi], [t + 0.36, hi * 1.25], [t + 0.46, hi * 0.45], [t + 0.75, hi * 0.3]], q: 2.4, vol: [[t, 0], [t + 0.38, 0.26], [t + 0.5, 0.14], [t + 0.78, 0]], pan: [[t, 0], [t + 0.4, side]] }); }
     m.air({ freq: [[2.3, 300], [3.4, 1500], [5.6, 180]], rough: 3, vol: [[2.3, 0], [3.35, 0.8], [3.7, 0.7], [6.2, 0]], pan: [[2.3, -0.7], [3.4, 0.5]] });
     m.tone({ freq: [[3.4, 110], [3.9, 42], [6, 30]], vol: [[3.38, 0], [3.46, 0.9], [4.2, 0.4], [6, 0]] });
     chord(m, 1.3, [220, 330, 494, 659], 6.4);

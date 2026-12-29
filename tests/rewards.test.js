@@ -98,7 +98,7 @@ test('rewards: a rare sight can follow 25 minutes or more, at most once a day, n
   await log(a, '12:30', '13:00'); eq(await big(a), null, 'the comet lands first'); await a.page.clock.runFor(2300);
   const s = await big(a); eq([s[0], s[2]], ['Rare sight', '1 of 5 seen']); await shut(a);
   await log(a, '13:10', '13:40'); await a.page.clock.runFor(2500); eq(await big(a), null, 'one a day');
-  const seen = await a.ev(`(()=>{for(let i=1;i<5;i++){S.logs.sights[i-1].id='x'+i;rollSight(30)}return S.logs.sights.map(x=>x.k)})()`);
+  const seen = await a.ev(`(()=>{for(let i=1;i<5;i++){S.logs.sights[i-1].id='x'+i;keepSight(rollSight(30))}return S.logs.sights.map(x=>x.k)})()`);
   eq(new Set(seen).size, 5, 'all five before a repeat'); eq(a.errors, [], 'errors'); await a.close();
 });
 
@@ -145,4 +145,28 @@ test('rewards: with reduced motion the same words come with a still picture; eve
   await a.page.clock.runFor(9000); eq(await big(a), null, 'closes by itself');
   const blank = await a.ev(`(()=>{const out=[];for(const [k,s] of Object.entries({...REWARD_SCENES,...SIGHTS})){const c=document.createElement('canvas');c.style='position:fixed;width:160px;height:120px';document.body.append(c);bigScene(c,s,1)(s.still);const g=c.getContext('webgl'),p=new Uint8Array(4*c.width*c.height);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,p);if(p.filter((v,i)=>i%4<3&&v>90).length<40)out.push(k);c.remove()}return out})()`);
   eq(blank, [], 'scenes with nothing in them'); eq(bad, [], 'drawing errors'); eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('rewards: a rare sight that never got to open isn’t used up, and no spark flies over a dialog', async () => {
+  const a = await open(d => { d.sched.days[DAY] = { assign: { b1: { key: 'chem:2:ws', label: 'Chemistry Ch 2', subj: 'chem' } }, ticks: {} }; }, { dice: 0.1 });
+  await a.ev(`ACT.tick({d:'${DAY}',b:'b1'},{checked:true}) && null`); assert(await a.page.$('#modal.on'), 'it asks for the time'); assert(!(await a.page.$('.overfx')), 'no spark on top');
+  await a.ev(`closeModal() || ACT.tick({d:'${DAY}',b:'b1'},{checked:false}) || null`); await a.page.clock.runFor(1200);
+  await log(a, '12:00', '13:00'); await a.page.evaluate(() => { location.hash = 'review'; }); await a.page.clock.runFor(3000);
+  eq([await big(a), await a.ev('S.logs.sights||[]')], [null, []], 'you left the page first'); await a.page.evaluate(() => { location.hash = 'today'; }); await a.page.clock.runFor(6000);
+  await log(a, '13:00', '13:40'); await a.page.clock.runFor(2300); eq((await big(a))[0], 'Rare sight', 'the next session can still have it');
+  await a.page.clock.runFor(9000); await a.ev(`void (studyStreak=()=>{throw new Error('x')})`); await log(a, '13:40', '13:55'); eq(await a.ev('S.study.sessions.length'), 3, 'an error in the reward never stops the save');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('rewards: long titles, the phrase and a second win always stay on the screen, above the hint', async () => {
+  const a = await open();
+  for (const [w, h, size] of [[1440, 900, 'xl'], [1440, 800, 'l'], [1280, 620, 'normal'], [430, 932, 'xl'], [360, 640, 'xl']]) {
+    await a.page.setViewportSize({ width: w, height: h }); await a.ev(`lsSet('textsize','${size}') && null`); await a.ev('render()');
+    for (const title of ['Ch 13 Currents and D.C. circuits', 'Ch 13 Currents, D.C. circuits and practical electricity in everyday life']) {
+      await a.ev(`bigReward(REWARD_SCENES.supernova,{over:'Physics worksheet finished',title:${JSON.stringify(title)},to:200,say:n=>n+' minutes over 12 sessions',praise:'That chapter took a while and you stayed with it to the very end.',also:'Today’s hours reached: You’re done for today'},{still:true}) && null`);
+      const p = await a.page.evaluate(() => { const b = [...document.querySelectorAll('.bigwin .words>*')].map(x => x.getBoundingClientRect()); return { top: b[0].top, end: Math.max(...b.map(r => r.bottom)), hint: document.querySelector('.bigwin .hint').getBoundingClientRect().top }; });
+      assert(p.top >= 0 && p.end <= p.hint, `${w}x${h} ${size}: ${JSON.stringify(p)}`);
+    }
+  }
+  await a.close();
 });

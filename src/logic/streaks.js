@@ -19,6 +19,10 @@ function studyStreak() {
   const ticked = Object.keys(S.sched.days || {}).filter(d => d < first && Object.values(S.sched.days[d].ticks || {}).some(Boolean));
   let d = ticked.reduce((m, x) => (x < m ? x : m), first);
   if (diffDays(d, t) > 800) d = addDays(t, -800);
+  // Adding up the sessions once is much faster than searching them all for every day.
+  const logged = {};
+  for (const x of S.study.sessions) logged[x.date] = (logged[x.date] || 0) + sitMins(x);
+  const enough = (d, mins) => (logged[d] || 0) >= mins || (Object.values(peekDay(d).ticks || {}).some(Boolean) && actualStudy(d) >= mins);
   let now = 0,
     best = 0,
     from = '',
@@ -26,7 +30,7 @@ function studyStreak() {
   for (; d <= t; d = addDays(d, 1)) {
     const p = plannedStudy(d);
     if (!p) continue;
-    if (actualStudy(d) >= p * 0.8) {
+    if (enough(d, p * 0.8)) {
       if (!now) from = d;
       best = Math.max(best, ++now);
     } else if (d < t && now) {

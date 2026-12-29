@@ -1,6 +1,6 @@
 // The big win: a full-screen scene with what you finished, your real numbers and a phrase. A tap or any key closes it.
 
-const Big = { box: null, back: null, raf: 0, end: 0 };
+const Big = { box: null, back: null, raf: 0, end: 0, at: 0 };
 const BIG_SECS = 5.2,
   STILL_SECS = 8; // a still picture stays a little longer, because nothing moves while you read
 
@@ -78,7 +78,7 @@ function bigReward(scene, w, { still = false, late = false } = {}) {
   say('.stat', w.say(w.to));
   say('.praise', w.praise);
   say('.also', w.also || '');
-  Object.assign(Big, { box, back: document.activeElement });
+  Object.assign(Big, { box, back: document.activeElement, at: performance.now() });
   document.body.append(box);
   box.querySelector('.words').focus({ preventScroll: true });
   const draw = bigScene(box.querySelector('canvas'), scene, late ? 0.62 : 1);
@@ -127,7 +127,8 @@ function closeBig(now) {
   box.classList.remove('on');
   setTimeout(gone, 320);
 }
-document.addEventListener('pointerdown', e => Big.box?.contains(e.target) && closeBig());
+// The second press of a double-click on Save doesn't count.
+document.addEventListener('pointerdown', e => Big.box?.contains(e.target) && performance.now() - Big.at > 450 && closeBig());
 document.addEventListener(
   'keydown',
   e => {

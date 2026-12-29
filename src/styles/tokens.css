@@ -12,6 +12,7 @@
 --night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
 /* the space scene: its sky, words, buttons and lines */
 --space:#02020a;--spaceink:#e4e2f0;--spacemute:#cbc9dc;--spacebtn:rgba(46,45,62,.88);--spacebtn2:rgba(12,12,22,.55);--spaceline:rgba(255,255,255,.26);
+--spacewhite:#f6f3ea;--spacepill:rgba(30,29,42,.92);
 --spaceglow:0 0 3px #000,0 0 7px #000,0 0 14px #000;
 --chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--other:#7b7d85;
 /* glass, for bars and other floating controls only */
@@ -21,6 +22,8 @@
 /* 1pt of text. On iPhone and iPad it follows the text size set in iOS (below), up to half as big again. */
 --pt:.0625rem;
 --t-h1:calc(34*var(--pt));--t-h2:calc(20*var(--pt));--t-h3:calc(17*var(--pt));--t-body:calc(17*var(--pt));--t-sub:calc(15*var(--pt));--t-foot:calc(13*var(--pt));--t-cap:calc(11*var(--pt));
+/* the words of a reward: the same on a phone and a computer, because the picture is as big as the screen */
+--t-win:clamp(calc(32*var(--pt)),5.2vw,calc(54*var(--pt)));--t-winstat:calc(19*var(--pt));--t-winsub:calc(17*var(--pt));--t-pill:calc(15*var(--pt));
 /* touch sizes */
 --ctl:44px;--ctlsm:36px;--r:22px;--rc:12px;--pad:16px;--gap:16px;--side:264px;
 --ease:cubic-bezier(.32,.72,0,1);--zoom:1;--edge:calc(env(safe-area-inset-top) + 48px);

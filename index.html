@@ -20,6 +20,7 @@
 --night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
 /* the space scene: its sky, words, buttons and lines */
 --space:#02020a;--spaceink:#e4e2f0;--spacemute:#cbc9dc;--spacebtn:rgba(46,45,62,.88);--spacebtn2:rgba(12,12,22,.55);--spaceline:rgba(255,255,255,.26);
+--spacewhite:#f6f3ea;--spacepill:rgba(30,29,42,.92);
 --spaceglow:0 0 3px #000,0 0 7px #000,0 0 14px #000;
 --chem:#0f9d77;--phys:#2f6bff;--math:#8b5cf6;--econ:#e07a2e;--gp:#e5484d;--other:#7b7d85;
 /* glass, for bars and other floating controls only */
@@ -29,6 +30,8 @@
 /* 1pt of text. On iPhone and iPad it follows the text size set in iOS (below), up to half as big again. */
 --pt:.0625rem;
 --t-h1:calc(34*var(--pt));--t-h2:calc(20*var(--pt));--t-h3:calc(17*var(--pt));--t-body:calc(17*var(--pt));--t-sub:calc(15*var(--pt));--t-foot:calc(13*var(--pt));--t-cap:calc(11*var(--pt));
+/* the words of a reward: the same on a phone and a computer, because the picture is as big as the screen */
+--t-win:clamp(calc(32*var(--pt)),5.2vw,calc(54*var(--pt)));--t-winstat:calc(19*var(--pt));--t-winsub:calc(17*var(--pt));--t-pill:calc(15*var(--pt));
 /* touch sizes */
 --ctl:44px;--ctlsm:36px;--r:22px;--rc:12px;--pad:16px;--gap:16px;--side:264px;
 --ease:cubic-bezier(.32,.72,0,1);--zoom:1;--edge:calc(env(safe-area-inset-top) + 48px);
@@ -355,35 +358,38 @@ td.r,th.r{text-align:right}td.w{min-width:220px}
 @media(min-width:760px){.timer:not(.full){padding-top:40px}}
 @media(max-height:460px){.timer.full{padding-block:12px;gap:8px}.timer.full .dial{width:46vh}}
 /* Reward animations: the full-screen scene, the message with the small ring, and the tick's little bounce. */
-.bigwin{position:fixed;inset:0;z-index:70;background:#02020a;color:#f6f3ea;opacity:0;transition:opacity .28s ease;cursor:pointer;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bigwin{position:fixed;inset:0;z-index:70;background:var(--space);color:var(--spacewhite);opacity:0;transition:opacity .28s ease;cursor:pointer;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .bigwin.on{opacity:1}
 .bigwin canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bigwin::after{content:"";position:absolute;inset:52% 0 0;background:linear-gradient(transparent,rgba(2,2,10,.62) 45%,rgba(2,2,10,.8))}
-.bigwin .words{position:absolute;z-index:1;left:24px;right:24px;top:68%;text-align:center;outline:0}
-.bigwin p{margin:0}.bigwin .over{font-size:calc(17*var(--pt));color:#d8d5e6;font-weight:500}
-.bigwin h2{font-size:clamp(calc(32*var(--pt)),5.2vw,calc(54*var(--pt)));font-weight:700;letter-spacing:-.025em;line-height:1.08;margin:4px auto 10px;max-width:20ch;text-wrap:balance}
-.bigwin .stat{font-size:calc(19*var(--pt));font-weight:600;color:var(--now);font-variant-numeric:tabular-nums}
-.bigwin .praise{font-size:calc(17*var(--pt));color:#d8d5e6;margin:8px auto 0;max-width:36ch;text-wrap:balance}
+/* the words sit above the hint: in the middle of the lower third when they are short, and growing upwards when they are long */
+.bigwin{--hint:calc(20px + env(safe-area-inset-bottom))}
+.bigwin .words{position:absolute;z-index:1;left:24px;right:24px;bottom:calc(var(--hint) + 2.4*var(--t-foot));min-height:32%;display:flex;flex-direction:column;justify-content:center;text-align:center;outline:0}
+.bigwin p{margin:0}.bigwin .over{font-size:var(--t-winsub);color:var(--spaceink);font-weight:500}
+.bigwin h2{font-size:var(--t-win);font-weight:700;letter-spacing:-.025em;line-height:1.08;margin:4px auto 10px;max-width:20ch;text-wrap:balance}
+.bigwin .stat{font-size:var(--t-winstat);font-weight:600;color:var(--now);font-variant-numeric:tabular-nums}
+.bigwin .praise{font-size:var(--t-winsub);color:var(--spaceink);margin:8px auto 0;max-width:36ch;text-wrap:balance}
 .bigwin .words>*{animation:wordin .62s var(--spring) both;animation-delay:var(--in)}
 .bigwin .words>:nth-child(2){animation-delay:calc(var(--in) + .07s)}.bigwin .words>:nth-child(3){animation-delay:calc(var(--in) + .16s)}.bigwin .words>:nth-child(4){animation-delay:calc(var(--in) + .3s)}
-.bigwin .also{font-size:calc(15*var(--pt));color:var(--now);margin-top:10px}.bigwin .words>:nth-child(5){animation-delay:calc(var(--in) + .5s)}
-.bigwin .hint{position:absolute;z-index:1;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:calc(13*var(--pt));color:#aeabc2;animation:fade .5s both;animation-delay:var(--in)}
+.bigwin .also{font-size:var(--t-pill);color:var(--now);margin-top:10px}.bigwin .words>:nth-child(5){animation-delay:calc(var(--in) + .5s)}
+.bigwin .hint{position:absolute;z-index:1;left:0;right:0;bottom:var(--hint);text-align:center;font-size:var(--t-foot);line-height:1.4;color:var(--spacemute);animation:fade .5s both;animation-delay:var(--in)}
 @keyframes wordin{from{transform:translateY(18px) scale(.965);opacity:0}}
-@media(max-height:640px){.bigwin .words{top:56%}}
 /* a soft spring with about 15% bounce, like Apple's own */
 :root{--spring:cubic-bezier(.22,1.12,.36,1)}
 @supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.052 22.6%,1.057 25.4%,1.05 29%,1.014 38.9%,1.001 46%,.997 54%,1)}}
 .overfx{position:fixed;inset:0;width:100%;height:100%;z-index:65;pointer-events:none}
 .popped{animation:tickpop .5s var(--spring)}@keyframes tickpop{0%{transform:scale(.72)}}
-.rpill{position:fixed;z-index:60;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));translate:-50% 0;width:max-content;max-width:min(440px,calc(100vw - 24px));display:flex;gap:14px;align-items:center;padding:12px 22px 12px 14px;border-radius:30px;color:#f3f1ea;background:rgba(30,29,42,.9);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13),0 10px 36px rgba(0,0,0,.4);animation:pillin .6s var(--spring)}
+.rpill{position:fixed;z-index:60;left:12px;right:12px;margin-inline:auto;bottom:calc(84px + env(safe-area-inset-bottom));width:fit-content;max-width:440px;display:flex;gap:14px;align-items:center;padding:12px 22px 12px 14px;border-radius:30px;color:var(--spacewhite);background:var(--spacepill);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--spaceline),var(--lift);animation:pillin .6s var(--spring)}
 @media(min-width:760px){.rpill{bottom:28px}}
+/* a message such as Undo stays free: this one moves above it */
+body:has(#toast:not(:empty)) .rpill{margin-bottom:68px}
 @keyframes pillin{from{transform:translateY(28px) scale(.9);opacity:0}}
 .rpill.bye{opacity:0;transform:translateY(12px) scale(.97);transition:.28s var(--ease)}
 .rpill svg{width:52px;height:52px;flex:none;overflow:visible}.rpill circle{fill:none;stroke-width:4.5;stroke-linecap:round}
-.rpill .rt{stroke:rgba(255,255,255,.15)}.rpill .rv{stroke:var(--now);stroke-dasharray:100;stroke-dashoffset:var(--from);transition:stroke-dashoffset .9s var(--spring)}.rpill.full .rv{stroke-dashoffset:var(--to)}.rpill .rp{fill:#f3efe6;stroke:none}
-.rpill div{display:grid;gap:1px;line-height:1.3}.rpill b{font-size:calc(17*var(--pt))}.rpill .n{font-size:calc(15*var(--pt));font-variant-numeric:tabular-nums;color:var(--now);white-space:normal}.rpill i{font-style:normal;font-size:calc(15*var(--pt));color:#cfccdd;text-wrap:pretty}
+.rpill .rt{stroke:var(--spaceline)}.rpill .rv{stroke:var(--now);stroke-dasharray:100;stroke-dashoffset:var(--from);transition:stroke-dashoffset .9s var(--spring)}.rpill.full .rv{stroke-dashoffset:var(--to)}.rpill .rp{fill:var(--planet);stroke:none}
+.rpill div{display:grid;gap:1px;line-height:1.3}.rpill b{font-size:var(--t-winsub)}.rpill .n{font-size:var(--t-pill);font-variant-numeric:tabular-nums;color:var(--now);white-space:normal}.rpill i{font-style:normal;font-size:var(--t-pill);color:var(--spacemute);text-wrap:pretty}
 .still *,.rpill.still,.rpill.still .rv{animation:none!important;transition:none!important}
-.rpill .x:empty{display:none}.rpill .x{color:#f3f1ea}
+.rpill .x:empty{display:none}.rpill .x{color:var(--spacewhite)}
 .timerfull :is(.bigwin,.rpill,.overfx){visibility:visible}
 /* the list of phrases */
 .praise-list .row{flex-wrap:nowrap}.praise-list .off{color:var(--mute);text-decoration:line-through}
@@ -2860,6 +2866,10 @@ function studyStreak() {
   const ticked = Object.keys(S.sched.days || {}).filter(d => d < first && Object.values(S.sched.days[d].ticks || {}).some(Boolean));
   let d = ticked.reduce((m, x) => (x < m ? x : m), first);
   if (diffDays(d, t) > 800) d = addDays(t, -800);
+  // Adding up the sessions once is much faster than searching them all for every day.
+  const logged = {};
+  for (const x of S.study.sessions) logged[x.date] = (logged[x.date] || 0) + sitMins(x);
+  const enough = (d, mins) => (logged[d] || 0) >= mins || (Object.values(peekDay(d).ticks || {}).some(Boolean) && actualStudy(d) >= mins);
   let now = 0,
     best = 0,
     from = '',
@@ -2867,7 +2877,7 @@ function studyStreak() {
   for (; d <= t; d = addDays(d, 1)) {
     const p = plannedStudy(d);
     if (!p) continue;
-    if (actualStudy(d) >= p * 0.8) {
+    if (enough(d, p * 0.8)) {
       if (!now) from = d;
       best = Math.max(best, ++now);
     } else if (d < t && now) {
@@ -6248,9 +6258,10 @@ const REWARD_SOUNDS = {
     m.crackle(1, 3.4, 0.03);
     [[1.9, 294, 0.2], [2.05, 440, 0.19], [2.2, 587, 0.16], [2.45, 740, 0.12], [2.8, 1175, 0.05]].forEach(([t, hz, v], i) => m.tone({ freq: [[0, hz]], vol: [[t, 0], [t + 0.6, v], [t + 1.8, v * 0.6], [5.9, 0]], pan: [[0, (i - 2) * 0.25]] }));
   } },
-  // Rare sights: rushes of air and a deep boom for the fireball, about 3.4 seconds in.
+  // Rare sights: meteors rushing past you, and a deep boom for the fireball, about 3.4 seconds in.
   meteors: { secs: 6.6, loud: 0.34, make(m) {
-    for (let i = 0; i < 9; i++) { const t = 0.3 + i * 0.52, side = i % 2 ? 0.8 : -0.8; m.air({ white: 1, type: 'bandpass', freq: [[t, 3800], [t + 0.55, 900]], q: 2.2, vol: [[t, 0], [t + 0.12, 0.2], [t + 0.6, 0]], pan: [[t, side], [t + 0.6, -side * 0.4]] }); }
+    // Each one grows louder as it comes, drops in pitch as it passes, and goes by on the left or the right.
+    for (let i = 0; i < 20; i++) { const t = 0.15 + i * 0.29 - i * i * 0.002, side = (i % 2 ? 1 : -1) * (0.5 + (i % 3) * 0.25), hi = 2400 + (i % 5) * 420; m.air({ white: 1, type: 'bandpass', freq: [[t, hi], [t + 0.36, hi * 1.25], [t + 0.46, hi * 0.45], [t + 0.75, hi * 0.3]], q: 2.4, vol: [[t, 0], [t + 0.38, 0.26], [t + 0.5, 0.14], [t + 0.78, 0]], pan: [[t, 0], [t + 0.4, side]] }); }
     m.air({ freq: [[2.3, 300], [3.4, 1500], [5.6, 180]], rough: 3, vol: [[2.3, 0], [3.35, 0.8], [3.7, 0.7], [6.2, 0]], pan: [[2.3, -0.7], [3.4, 0.5]] });
     m.tone({ freq: [[3.4, 110], [3.9, 42], [6, 30]], vol: [[3.38, 0], [3.46, 0.9], [4.2, 0.4], [6, 0]] });
     chord(m, 1.3, [220, 330, 494, 659], 6.4);
@@ -6313,7 +6324,7 @@ function hushReward() {
 
 // The big win: a full-screen scene with what you finished, your real numbers and a phrase. A tap or any key closes it.
 
-const Big = { box: null, back: null, raf: 0, end: 0 };
+const Big = { box: null, back: null, raf: 0, end: 0, at: 0 };
 const BIG_SECS = 5.2,
   STILL_SECS = 8; // a still picture stays a little longer, because nothing moves while you read
 
@@ -6391,7 +6402,7 @@ function bigReward(scene, w, { still = false, late = false } = {}) {
   say('.stat', w.say(w.to));
   say('.praise', w.praise);
   say('.also', w.also || '');
-  Object.assign(Big, { box, back: document.activeElement });
+  Object.assign(Big, { box, back: document.activeElement, at: performance.now() });
   document.body.append(box);
   box.querySelector('.words').focus({ preventScroll: true });
   const draw = bigScene(box.querySelector('canvas'), scene, late ? 0.62 : 1);
@@ -6440,7 +6451,8 @@ function closeBig(now) {
   box.classList.remove('on');
   setTimeout(gone, 320);
 }
-document.addEventListener('pointerdown', e => Big.box?.contains(e.target) && closeBig());
+// The second press of a double-click on Save doesn't count.
+document.addEventListener('pointerdown', e => Big.box?.contains(e.target) && performance.now() - Big.at > 450 && closeBig());
 document.addEventListener(
   'keydown',
   e => {
@@ -6641,38 +6653,66 @@ vec3 land(vec3 c,float u,float vv,vec3 lit){float e=smoothstep(.0015,-.0015,vv-h
 vec2 mirror(float u,float v){if(v>=0.)return vec2(u,v);float a=-v;
  return vec2(u+(ns(vec3(u*28.,a*200./(1.+8.*a),uT*1.1))-.5)*.05*(.2+a*2.)+(ns(vec3(u*70.,a*420./(1.+6.*a),uT*1.9))-.5)*.022*a*2.,a+(ns(vec3(u*9.,a*90.,uT*.8))-.5)*.012);}
 `;
-// Dozens of meteors from one point in the sky, then a fireball that lights up the land and leaves a glowing trail.
+// Hundreds of meteors fly out of one point in the sky, straight at you: each has a place in depth, so it starts as a speck,
+// speeds up, grows and rushes past. Then a fireball comes so close that it lights up the land.
 const GLSL_METEORS = GLSL_GROUND + `
-vec3 streak(vec2 p,vec2 a,vec2 b,float w,vec3 hot,vec3 tail){
- vec2 ab=b-a;float L=length(ab)+1e-5,k=clamp(dot(p-a,ab)/(L*L),0.,1.),d=length(p-a-ab*k);
- float th=w*(.15+.85*k);return mix(tail,hot,k*k)*(exp(-d*d/(th*th))*k*1.6+.25*exp(-d/(th*5.))*k*k);}
-vec3 sky(vec2 p,float flash){
- vec2 R=vec2(.04,.47);vec3 c=vec3(0);
- for(int i=0;i<54;i++){
-  float f=float(i),r1=h2(vec2(f,1.7)),r2=h2(vec2(f,8.3)),r3=h2(vec2(f,4.1)),t0=.15+f*.092+r3*.25,life=.5+.45*r2,k=(uT-t0)/life;
-  if(k<0.||k>1.7)continue;
-  float an=6.2832*fract(f*.618+r1*.12);vec2 dir=vec2(cos(an),sin(an));
-  float near=.05+.2*r2,far=near+(.3+.55*r3)*pow(min(k,1.),1.2),back=mix(near,far,clamp(k*.3-.12+max(0.,k-1.)*1.2,0.,1.));
-  float a=smoothstep(0.,.15,k)*(1.-smoothstep(1.,1.7,k)),w=(.0013+.0021*r1*r1)*(.6+far*1.9);
-  c+=streak(p,R+dir*back,R+dir*far,w,vec3(1.,.98,.94),mix(vec3(.25,1.,.66),vec3(.75,.45,1.),r1))*a*(1.+1.4*r1);
+const vec2 R=vec2(.0,.33);
+// p: seen from the point they come from. Every slice of the circle has its own meteors, one after another. some: how many slices are busy.
+vec3 storm(vec2 p,float some,float front){
+ float r=length(p),turn=atan(p.y,p.x)/6.28318+.5;vec3 c=vec3(0);
+ for(int i=0;i<7;i++){
+  float f=float(i),N=11.+9.*f;
+  for(int j=-1;j<2;j++){
+   float id=mod(floor(turn*N)+float(j),N),s1=h2(vec2(id+.5,f*7.1+2.3)),go=uT*(.62+.5*s1)+s1*9.,n=floor(go),q=fract(go);
+   float r1=h2(vec2(id+n*3.7,f+11.3)),r2=h2(vec2(id+n*5.1,f+29.7)),r3=h2(vec2(id+n*2.3,f+47.1));
+   if(r1>some)continue;
+   float da=turn-(id+.5+(r2-.5)*.8)/N;da=(da-floor(da+.5))*6.28318;float edge=smoothstep(1.05,.3,abs(da)*N/6.28318);if(edge<=0.||abs(da)>1.2)continue; // a glow ends before the next slice
+   // depth: 1 is far away, 0 is where you stand. Things twice as near look twice as big and move twice as far.
+   float z=1.12*(1.-q)+.012,b=.022+.15*r3*r3+.03*r2,head=b/z,tail=b/(z+.12+.24*r2);
+   if(front>.5&&z>.3)continue;
+   float along=r*cos(da),across=r*sin(da),k=clamp((along-tail)/(head-tail),0.,1.);
+   float size=(.00055+.0011*r1/max(some,.2))/z,w=min(size,.02)*(.12+.88*k)+.0004;
+   float body=exp(-across*across/(w*w))*k*k*smoothstep(head+w*.9,head-w*1.6,along);
+   float dh=length(vec2(along-head,across)),big=min(size,.02);
+   float glow=big*big*1.5/(dh*dh+big*big*.9)+exp(-dh/(big*6.))*.12;
+   float a=smoothstep(1.12,.72,z)*(.55+.5/(z+.35));
+   vec3 col=r2<.45?mix(vec3(.35,1.,.72),vec3(.5,.75,1.),r2*2.2):mix(vec3(.72,.55,1.),vec3(1.,.68,.36),(r2-.45)*1.8);
+   c+=(mix(col,vec3(1.,.98,.94),k*k*k)*body*1.5+mix(col,vec3(1.),.55)*glow)*a*edge;
+  }
  }
- float k=(uT-2.35)/1.05;vec2 A=vec2(-.42,.56),B=vec2(.36,.2);
- if(k>0.){float q=min(k,1.);vec2 H=mix(A,B,q);
-  c+=streak(p,mix(A,B,max(0.,q-.55)),H,.0085*(.4+q),vec3(1.4,1.35,1.2),vec3(.3,1.,.65))*2.2*(1.-smoothstep(1.,1.12,k));
-  float hd=length(p-H);c+=(vec3(.8,1.,.9)*.0016/(hd*hd+.0007)+vec3(.3,.9,.6)*exp(-hd*9.)*.5)*(1.-smoothstep(.97,1.1,k));
-  vec2 ab=B-A;float s=clamp(dot(p-A,ab)/dot(ab,ab),0.,q),age=max(0.,uT-2.35-s*1.05);
-  vec2 off=p-A-ab*s;off+=(vec2(fbm(vec3(p*7.,age*.35)),fbm(vec3(p*7.+4.,age*.35)))-.5)*.05*age;
-  float w=.004+.008*age;c+=mix(vec3(.35,1.,.7),vec3(1.,.62,.36),smoothstep(0.,1.5,age))*exp(-dot(off,off)/(w*w))*.75*exp(-age*.5)*smoothstep(0.,.12,s)*step(s,q*.999);
- }
- return c+vec3(.12,.32,.26)*flash*exp(-length(p-B)*1.6);}
+ return c;}
+// The fireball: from the same point, a little to the right, and past you 3.4 seconds in.
+vec3 fireball(vec2 p){
+ float k=(uT-1.7)/1.72;if(k<0.)return vec3(0);
+ float z=max(1.-k*.955,.02),fade=1.-smoothstep(1.,1.16,k);vec2 way=normalize(vec2(.86,.36));
+ float head=.034/z,tail=.034/(z+.3),x=dot(p,way),y=dot(p,vec2(-way.y,way.x)),q=clamp((x-tail)/(head-tail),0.,1.),big=min(.0032/z,.1);
+ float rough=fbm(vec3(x*9.-uT*7.,y*26.,uT*2.)),w=big*(.1+.95*q)*(.65+.8*rough)+.001;
+ vec3 c=mix(vec3(.2,1.,.6),vec3(1.4,1.35,1.15),q*q)*exp(-y*y/(w*w))*q*1.7*smoothstep(head+w*.8,head-w,x);
+ float d=length(vec2(x-head,y));c+=(vec3(1.,1.,.94)*big*big*1.5/(d*d+big*big*.35)+vec3(.3,.95,.62)*exp(-d/(big*5.+.03))*.7);
+ // Sparks that break off and fall behind.
+ for(int i=0;i<7;i++){float f=float(i),r1=h2(vec2(f,3.1)),r2=h2(vec2(f,9.4)),zz=z+.05+.2*r1;vec2 at=way*.034/zz+vec2(-way.y,way.x)*(r2-.5)*.022/zz*(1.-z);float e=length(p-at),g=min(.0009/zz,.02);c+=mix(vec3(1.,.8,.5),vec3(.5,1.,.75),r1)*g*g*2./(e*e+g*g)*smoothstep(.1,.4,k);}
+ return c*fade;}
+// The train it leaves: a glowing line that the high winds slowly bend.
+vec3 train(vec2 p){
+ float age=max(0.,uT-3.2);if(age<=0.)return vec3(0);vec2 way=normalize(vec2(.86,.36));
+ vec2 q=p+(vec2(fbm(vec3(p*6.,age*.3)),fbm(vec3(p*6.+4.,age*.3)))-.5)*.09*age;float x=dot(q,way),y=dot(q,vec2(-way.y,way.x)),w=.0035+x*.018+.007*age;
+ return mix(vec3(.35,1.,.7),vec3(1.,.6,.34),smoothstep(0.,1.6,age))*exp(-y*y/(w*w))*smoothstep(.03,.12,x)*step(x,.034/max(1.-(uT-1.7)/1.72*.955,.02))*exp(-age*.55)*.75*min(1.,age*4.);}
 void main(){
- vec2 px=card();float u=(px.x-uC.x)/uR.y,v=(uC.y-px.y)/uR.y;vec2 m=mirror(u,v);
- float narrow=clamp(uR.x/uR.y*1.25,.55,1.),flash=smoothstep(2.4,3.25,uT)*(1.-smoothstep(3.3,3.75,uT));
+ float hit=smoothstep(2.9,3.38,uT)*(1.-smoothstep(3.42,4.,uT)),jolt=hit*.006;
+ vec2 px=card()+vec2(sin(uT*71.),sin(uT*57.+1.))*jolt*uR.y;float u=(px.x-uC.x)/uR.y,v=(uC.y-px.y)/uR.y;vec2 m=mirror(u,v);
+ float narrow=clamp(uR.x/uR.y*1.15,.62,1.),some=.1+.62*smoothstep(.1,1.9,uT)+.1*smoothstep(3.6,4.4,uT);
+ vec2 p=(m-R)/narrow;
  vec3 c=vec3(.007,.012,.032)+vec3(.05,.05,.1)*exp(-m.y*5.);
- float band=dot(vec2(m.x,m.y-.32),normalize(vec2(-.5,.86)));c+=vec3(.05,.055,.1)*exp(-band*band*40.)*fbm(vec3(m*7.,2.))*1.5;
- if(v>0.)c+=starry(px)*.95;
- c+=sky(vec2(m.x/narrow,m.y),flash);
- c=land(c,m.x,m.y,vec3(.03,.075,.06)*flash);if(v<0.)c*=.5*(1.-.4*smoothstep(0.,.36,-v));show(c);}
+ float band=dot(p,normalize(vec2(-.5,.86)));c+=vec3(.05,.055,.1)*exp(-band*band*40.)*fbm(vec3(m*7.,2.))*1.5;
+ // You move towards them too: the far stars drift outwards very slowly.
+ if(v>0.)c+=starry((px-vec2(uC.x,uC.y-R.y*uR.y))/(1.+uT*.016)+uR)*.9;
+ c+=vec3(.16,.3,.3)*exp(-length(p)*9.)*some*.8;
+ c+=storm(p,some,0.)+train(p)+(v>0.?vec3(0):fireball(p));
+ c+=vec3(.14,.4,.3)*hit*exp(-length(p-vec2(.4,.17))*1.3);
+ c=land(c,m.x,m.y,vec3(.03,.085,.065)*hit+vec3(.008,.014,.016)*some);if(v<0.)c*=.55*(1.-.4*smoothstep(0.,.36,-v));
+ // The nearest ones pass in front of the land.
+ vec2 o=(vec2(u,v)-R)/narrow;if(v<.09)c+=storm(o,some,1.)*.9*smoothstep(.09,.02,v);
+ c+=v>0.?fireball(o):fireball(o)*.6;show(c);}
 `;
 // The space station glides past above the night side of Earth, and the sun comes up behind it.
 const GLSL_STATION = `
@@ -6810,7 +6850,7 @@ void main(){
 // The rare sights that now and then follow a logged session: their names, scenes and one true line about each.
 
 const SIGHTS = {
-  meteors: { name: 'Meteor storm', code: GLSL_METEORS, words: 1.5, still: 3.3, mid: 0.62, size: 0.3, fact: 'Most shooting stars are no bigger than a grain of sand.' },
+  meteors: { name: 'Meteor storm', code: GLSL_METEORS, words: 1.7, still: 3.2, mid: 0.66, size: 0.3, fact: 'Most shooting stars are no bigger than a grain of sand.' },
   station: { name: 'Space station', code: GLSL_STATION, words: 1.7, still: 3.6, mid: 0.42, size: 0.3, fact: 'It goes around the Earth about 16 times a day.' },
   eclipse: { name: 'Total eclipse', code: GLSL_ECLIPSE, words: 3.1, still: 3.6, mid: 0.33, size: 0.3, fact: 'The sun is about 400 times wider than the moon, and about 400 times further away.' },
   greatcomet: { name: 'Great comet', code: GLSL_COMET, words: 1.7, still: 4, mid: 0.62, size: 0.3, fact: 'A comet’s tails always point away from the sun.' },
@@ -11599,9 +11639,13 @@ for (const [list, names] of [[ACT, EARNS.ACT], [CHG, EARNS.CHG], [FORM, EARNS.FO
     list[name] = (a, b) => {
       if (playing || rewardLevel() === 'none') return act(a, b);
       const el = b instanceof Element ? b : a instanceof Element ? a : null,
-        from = pressedAt(el),
+        from = pressedAt(el);
+      let r, was;
+      try {
         was = winSnapshot();
-      let r;
+      } catch (e) {
+        console.error('reward', e); // a reward must never get in the way of saving
+      }
       playing = true;
       try {
         r = act(a, b);
@@ -11609,9 +11653,9 @@ for (const [list, names] of [[ACT, EARNS.ACT], [CHG, EARNS.CHG], [FORM, EARNS.FO
         playing = false;
       }
       try {
-        playWins(winsSince(was), from, el);
+        if (was) playWins(winsSince(was), from, el);
       } catch (e) {
-        console.error('reward', e); // a reward must never get in the way of saving
+        console.error('reward', e);
       }
       return r;
     };
@@ -11630,7 +11674,8 @@ function playWins(w, from, el) {
   if (full && w.big.length) return playBig(w, { still, late });
   if (full && w.sitting) return playSitting(w, from, { still, late });
   if (full && w.habit) return playHabit(w, from, { still, late });
-  if (tick && !still) sparkAt(el);
+  // Not when the tick opened a dialog, because the spark would fly over what you are about to fill in.
+  if (tick && !still && !$('#modal').classList.contains('on')) sparkAt(el);
 }
 // Saving redraws the page, so the tick you pressed is looked up again.
 function sparkAt(el) {
@@ -11679,6 +11724,7 @@ function playSitting(w, from, { still, late }) {
   const page = route();
   setTimeout(() => {
     if (Big.box || route() !== page || $('#modal').classList.contains('on')) return;
+    if (!keepSight(sight)) return;
     sightReward(sight, sightsSeen().size, { still });
     if (!still) rewardSound(sight);
   }, 2100);
@@ -11693,16 +11739,20 @@ function playHabit(w, from, { still, late }) {
 
 // ---------- rare sights ----------
 const sightsSeen = () => new Set((S.logs.sights || []).map(x => x.k).filter(k => SIGHTS[k]));
-// One id a day, so two devices can never both have one. The ones you haven't seen come first.
+const sightToday = () => (S.logs.sights || []).some(x => x.id === 'sight-' + today());
+// Whether this session gets one, and which. The ones you haven't seen come first.
 function rollSight(mins) {
-  const id = 'sight-' + today();
-  if (mins < 25 || (S.logs.sights || []).some(x => x.id === id) || Math.random() >= SIGHT_ODDS) return null;
+  if (mins < 25 || sightToday() || Math.random() >= SIGHT_ODDS) return null;
   const all = Object.keys(SIGHTS),
     left = all.filter(k => !sightsSeen().has(k));
-  const k = shuffled(left.length ? left : all)[0];
-  (S.logs.sights ??= []).push({ id, k, t: Date.now() });
+  return shuffled(left.length ? left : all)[0];
+}
+// Remembers it at the moment it opens, so one that never got to play isn't used up. One id a day, so two devices can't both have one.
+function keepSight(k) {
+  if (sightToday()) return false;
+  (S.logs.sights ??= []).push({ id: 'sight-' + today(), k, t: Date.now() });
   save('logs', 1);
-  return k;
+  return true;
 }
 
 // Starts the app: draws the first page, starts sync, offline support and timers. Runs last.

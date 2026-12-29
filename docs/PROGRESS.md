@@ -231,4 +231,5 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - **Phrases** (`src/logic/praise-lines.js`): 217, sorted by moment. None comes back until the rest of its group has been seen on that device. Appearance > Rewards > Phrases hides them or adds your own (`S.settings.praise`).
 - **Settings** in Appearance: All, Small only or None (synced), and sounds (off at first, per device). With animations off or reduced motion, a still picture shows the same words. In the last hour before the timetable's sleep slot everything is dimmer, shorter and silent, and no rare sight comes.
 - The scenes are drawn by shader code (`reward-shaders.js`, `reward-sight-shaders.js`, `reward-sight-shaders2.js`) and the sounds are made on the device (`reward-sound.js`). There are no picture or sound files. A device without WebGL shows the words on a dark screen.
-- 11 new tests in `tests/rewards.test.js`.
+- A rare sight is saved when it opens, not when it is picked, so one that never got to play isn't used up.
+- 13 new tests in `tests/rewards.test.js`.
