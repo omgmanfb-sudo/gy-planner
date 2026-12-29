@@ -241,4 +241,4 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - The first visit plays the whole sky from the first star to today, and Replay does it again. After that, only what is new since you last looked on this device lights up (`gyplanner:skyseen`).
 - `src/pages/sky/picture.js` draws it on a plain canvas. The empty night behind it is drawn once with shader code (`shader.js`). It rests after a minute without a touch. With animations off or reduced motion nothing moves, and there is no replay.
 - A big win for a chapter whose lectures and worksheet are now both done says that its constellation is joined up.
-- 5 new tests in `tests/sky.test.js`.
+- 7 new tests in `tests/sky.test.js`.

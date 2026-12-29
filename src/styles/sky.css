@@ -3,6 +3,6 @@
 .skybox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .skybox .skyback{z-index:-1}
 #skysay{position:absolute;left:12px;right:12px;bottom:14px;margin:0 auto;width:fit-content;max-width:min(460px,calc(100% - 24px));padding:10px 20px;border-radius:26px;text-align:center;color:var(--spaceink);background:rgba(24,23,38,.86);box-shadow:inset 0 0 0 1px var(--spaceline);opacity:0;transform:translateY(8px);transition:opacity .22s ease,transform .3s var(--ease);pointer-events:none}
-#skysay.on{opacity:1;transform:none}#skysay b{display:block;font-size:var(--t-sub);color:#fff}#skysay span{font-size:var(--t-foot);color:var(--spacemute);font-variant-numeric:tabular-nums}
+#skysay.up{bottom:auto;top:14px}#skysay.on{opacity:1;transform:none}#skysay b{display:block;font-size:var(--t-sub);color:#fff}#skysay span{font-size:var(--t-foot);color:var(--spacemute);font-variant-numeric:tabular-nums}
 .skyrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:var(--ctl);flex-wrap:nowrap;gap:12px!important;padding:9px 0;border-bottom:.5px solid var(--line)}
 .skyrow .dot{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}.skyrow>span{display:grid;gap:1px}

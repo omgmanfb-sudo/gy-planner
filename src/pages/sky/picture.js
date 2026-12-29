@@ -2,7 +2,7 @@
 
 // The canvas is kept while Orbit is open and put back each time the page is redrawn.
 // cam: the middle of the view and how close it is. born: when each new star or constellation started to appear.
-const Sky = { cv: null, x: null, map: null, w: 0, h: 0, s: 1, cam: null, from: null, to: null, flyAt: 0, raf: 0, last: 0, again: false, back: null, backKey: '', born: {}, glow: {}, pick: null };
+const Sky = { cv: null, x: null, map: null, w: 0, h: 0, s: 1, cam: null, from: null, to: null, flyAt: 0, raf: 0, last: 0, again: false, back: null, backKey: '', born: {}, glow: {}, pick: null, made: null, cost: 0 };
 const SKY_FLY = 0.9; // seconds to go closer or back
 
 const skySide = () => Sky.map?.regions.find(r => r.id === skyView);
@@ -14,13 +14,18 @@ function skyCam() {
 const skyAt = (x, y) => [(x - Sky.cam.x) * Sky.cam.z * Sky.h + Sky.w / 2, (y - Sky.cam.y) * Sky.cam.z * Sky.h + Sky.h / 2];
 const starSize = s => (s.kind === 'work' ? 4 : s.kind === 'rest' ? 0.9 : 1.2 + 2.3 * s.big) * Math.pow(Sky.cam.z, 0.42) * Math.min(1.25, Math.max(0.8, Math.min(Sky.w, Sky.h) / 560));
 
+// Where on the picture a tap was. A larger text size zooms the page, so it goes by how big the picture is on the screen.
+function skyPoint(e) {
+  const r = Sky.cv.getBoundingClientRect();
+  return [((e.clientX - r.left) * Sky.w) / r.width, ((e.clientY - r.top) * Sky.h) / r.height];
+}
 // Puts the canvas in its box and starts drawing.
 function showSky(box) {
   if (!Sky.cv) {
     Sky.cv = document.createElement('canvas');
     Sky.x = Sky.cv.getContext('2d');
-    Sky.cv.addEventListener('click', e => skyTap(e.offsetX, e.offsetY));
-    Sky.cv.addEventListener('pointermove', e => e.pointerType === 'mouse' && (Sky.cv.style.cursor = !skySide() || skyHit(e.offsetX, e.offsetY) ? 'pointer' : ''));
+    Sky.cv.addEventListener('click', e => skyTap(...skyPoint(e)));
+    Sky.cv.addEventListener('pointermove', e => e.pointerType === 'mouse' && (Sky.cv.style.cursor = !skySide() || skyHit(...skyPoint(e)) ? 'pointer' : ''));
   }
   Sky.cv.setAttribute('aria-hidden', 'true'); // the same is written below the picture
   box.prepend(Sky.cv);
@@ -32,7 +37,10 @@ function skyMeasure(box) {
   const w = box.clientWidth,
     h = box.clientHeight;
   if (!w || !h) return;
-  Object.assign(Sky, { w, h, s: Math.min(devicePixelRatio || 1, 2), map: skyMap(w / h) });
+  const zoom = box.getBoundingClientRect().width / w || 1,
+    made = Sky.made; // the page has just worked it out for its list
+  Sky.made = null;
+  Object.assign(Sky, { w, h, s: Math.min((devicePixelRatio || 1) * zoom, 2), map: made?.wide === w / h ? made.map : skyMap(w / h) });
   Object.assign(Sky.cv, { width: Math.round(w * Sky.s), height: Math.round(h * Sky.s) });
   if (Sky.pick) Sky.pick = Sky.map.stars.find(s => s.id === Sky.pick.id) || Sky.map.chapters.find(c => c.subj === Sky.pick.subj && c.title === Sky.pick.title) || null;
   Object.assign(Sky, { cam: skyCam(), to: null, again: true });
@@ -88,7 +96,8 @@ function skyFrame(now) {
   Sky.raf = requestAnimationFrame(skyFrame);
   const busy = Sky.to || Sky.again || Object.keys(Sky.born).length;
   // The stars twinkle about 30 times a second, and rest after a minute without a touch or with animations off.
-  if (!busy && (spaceStill() || now - Sky.last < 32 || now - SpaceView.touched > 60000)) return;
+  // On a slow device they twinkle less often, so the page stays quick.
+  if (!busy && (spaceStill() || now - Sky.last < Math.max(32, Sky.cost * 4) || now - SpaceView.touched > 60000)) return;
   Sky.last = now;
   Sky.again = false;
   if (Sky.to) {
@@ -101,7 +110,9 @@ function skyFrame(now) {
     Sky.cam = { x: Sky.from.x + (Sky.to.x - Sky.from.x) * f, y: Sky.from.y + (Sky.to.y - Sky.from.y) * f, z };
     if (k === 1) Sky.to = null;
   }
+  const t0 = performance.now();
   skyDraw(now);
+  Sky.cost = Sky.cost * 0.8 + (performance.now() - t0) * 0.2;
 }
 const skyFly = () => Object.assign(Sky, { from: Sky.cam, to: skyCam(), flyAt: performance.now(), again: true });
 

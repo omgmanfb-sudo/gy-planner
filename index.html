@@ -398,7 +398,7 @@ body:has(#toast:not(:empty)) .rpill{margin-bottom:68px}
 .skybox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .skybox .skyback{z-index:-1}
 #skysay{position:absolute;left:12px;right:12px;bottom:14px;margin:0 auto;width:fit-content;max-width:min(460px,calc(100% - 24px));padding:10px 20px;border-radius:26px;text-align:center;color:var(--spaceink);background:rgba(24,23,38,.86);box-shadow:inset 0 0 0 1px var(--spaceline);opacity:0;transform:translateY(8px);transition:opacity .22s ease,transform .3s var(--ease);pointer-events:none}
-#skysay.on{opacity:1;transform:none}#skysay b{display:block;font-size:var(--t-sub);color:#fff}#skysay span{font-size:var(--t-foot);color:var(--spacemute);font-variant-numeric:tabular-nums}
+#skysay.up{bottom:auto;top:14px}#skysay.on{opacity:1;transform:none}#skysay b{display:block;font-size:var(--t-sub);color:#fff}#skysay span{font-size:var(--t-foot);color:var(--spacemute);font-variant-numeric:tabular-nums}
 .skyrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:var(--ctl);flex-wrap:nowrap;gap:12px!important;padding:9px 0;border-bottom:.5px solid var(--line)}
 .skyrow .dot{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}.skyrow>span{display:grid;gap:1px}
 /* Layouts used by one page only: Schedule, Revision, More and Appearance. */
@@ -3447,12 +3447,14 @@ function skyMap(wide) {
     chapters = [],
     stars = [],
     sits = starSits(),
-    left = new Set(sits);
+    left = new Set(sits),
+    byCh = {};
+  for (const x of sits) if (x.ch != null) (byCh[x.subj + ':' + +x.ch] ??= []).push(x);
   const big = x => Math.min(1, Math.sqrt(sitMins(x) / 180));
   S.study.subjects.forEach((sub, k) => {
     sub.chapters.forEach((c, i) => {
       const spot = chapterSpot(regions[k], sub, i),
-        mine = sits.filter(x => x.subj === sub.id && x.ch != null && +x.ch === +c.n);
+        mine = byCh[sub.id + ':' + +c.n] || [];
       Object.assign(spot, { count: mine.length, mins: mine.reduce((m, x) => m + sitMins(x), 0), last: mine.at(-1) });
       chapters.push(spot);
       mine.forEach((x, j) => {
@@ -10526,7 +10528,7 @@ void main(){
 
 // The canvas is kept while Orbit is open and put back each time the page is redrawn.
 // cam: the middle of the view and how close it is. born: when each new star or constellation started to appear.
-const Sky = { cv: null, x: null, map: null, w: 0, h: 0, s: 1, cam: null, from: null, to: null, flyAt: 0, raf: 0, last: 0, again: false, back: null, backKey: '', born: {}, glow: {}, pick: null };
+const Sky = { cv: null, x: null, map: null, w: 0, h: 0, s: 1, cam: null, from: null, to: null, flyAt: 0, raf: 0, last: 0, again: false, back: null, backKey: '', born: {}, glow: {}, pick: null, made: null, cost: 0 };
 const SKY_FLY = 0.9; // seconds to go closer or back
 
 const skySide = () => Sky.map?.regions.find(r => r.id === skyView);
@@ -10538,13 +10540,18 @@ function skyCam() {
 const skyAt = (x, y) => [(x - Sky.cam.x) * Sky.cam.z * Sky.h + Sky.w / 2, (y - Sky.cam.y) * Sky.cam.z * Sky.h + Sky.h / 2];
 const starSize = s => (s.kind === 'work' ? 4 : s.kind === 'rest' ? 0.9 : 1.2 + 2.3 * s.big) * Math.pow(Sky.cam.z, 0.42) * Math.min(1.25, Math.max(0.8, Math.min(Sky.w, Sky.h) / 560));
 
+// Where on the picture a tap was. A larger text size zooms the page, so it goes by how big the picture is on the screen.
+function skyPoint(e) {
+  const r = Sky.cv.getBoundingClientRect();
+  return [((e.clientX - r.left) * Sky.w) / r.width, ((e.clientY - r.top) * Sky.h) / r.height];
+}
 // Puts the canvas in its box and starts drawing.
 function showSky(box) {
   if (!Sky.cv) {
     Sky.cv = document.createElement('canvas');
     Sky.x = Sky.cv.getContext('2d');
-    Sky.cv.addEventListener('click', e => skyTap(e.offsetX, e.offsetY));
-    Sky.cv.addEventListener('pointermove', e => e.pointerType === 'mouse' && (Sky.cv.style.cursor = !skySide() || skyHit(e.offsetX, e.offsetY) ? 'pointer' : ''));
+    Sky.cv.addEventListener('click', e => skyTap(...skyPoint(e)));
+    Sky.cv.addEventListener('pointermove', e => e.pointerType === 'mouse' && (Sky.cv.style.cursor = !skySide() || skyHit(...skyPoint(e)) ? 'pointer' : ''));
   }
   Sky.cv.setAttribute('aria-hidden', 'true'); // the same is written below the picture
   box.prepend(Sky.cv);
@@ -10556,7 +10563,10 @@ function skyMeasure(box) {
   const w = box.clientWidth,
     h = box.clientHeight;
   if (!w || !h) return;
-  Object.assign(Sky, { w, h, s: Math.min(devicePixelRatio || 1, 2), map: skyMap(w / h) });
+  const zoom = box.getBoundingClientRect().width / w || 1,
+    made = Sky.made; // the page has just worked it out for its list
+  Sky.made = null;
+  Object.assign(Sky, { w, h, s: Math.min((devicePixelRatio || 1) * zoom, 2), map: made?.wide === w / h ? made.map : skyMap(w / h) });
   Object.assign(Sky.cv, { width: Math.round(w * Sky.s), height: Math.round(h * Sky.s) });
   if (Sky.pick) Sky.pick = Sky.map.stars.find(s => s.id === Sky.pick.id) || Sky.map.chapters.find(c => c.subj === Sky.pick.subj && c.title === Sky.pick.title) || null;
   Object.assign(Sky, { cam: skyCam(), to: null, again: true });
@@ -10612,7 +10622,8 @@ function skyFrame(now) {
   Sky.raf = requestAnimationFrame(skyFrame);
   const busy = Sky.to || Sky.again || Object.keys(Sky.born).length;
   // The stars twinkle about 30 times a second, and rest after a minute without a touch or with animations off.
-  if (!busy && (spaceStill() || now - Sky.last < 32 || now - SpaceView.touched > 60000)) return;
+  // On a slow device they twinkle less often, so the page stays quick.
+  if (!busy && (spaceStill() || now - Sky.last < Math.max(32, Sky.cost * 4) || now - SpaceView.touched > 60000)) return;
   Sky.last = now;
   Sky.again = false;
   if (Sky.to) {
@@ -10625,7 +10636,9 @@ function skyFrame(now) {
     Sky.cam = { x: Sky.from.x + (Sky.to.x - Sky.from.x) * f, y: Sky.from.y + (Sky.to.y - Sky.from.y) * f, z };
     if (k === 1) Sky.to = null;
   }
+  const t0 = performance.now();
   skyDraw(now);
+  Sky.cost = Sky.cost * 0.8 + (performance.now() - t0) * 0.2;
 }
 const skyFly = () => Object.assign(Sky, { from: Sky.cam, to: skyCam(), flyAt: performance.now(), again: true });
 
@@ -10783,9 +10796,11 @@ let skyPlay = 0; // the timer of a replay that is running
 
 const consText = n => `${n} constellation${n === 1 ? '' : 's'}`;
 VIEWS.sky = () => {
-  const map = skyMap(1),
+  const wide = Sky.w / Sky.h || 1,
+    map = skyMap(wide),
     mine = map.stars.filter(s => s.kind !== 'rest'),
     joined = map.chapters.filter(c => c.done).length;
+  Sky.made = { wide, map };
   if (skyView && !subj(skyView)) skyView = '';
   const chips = `<div class="chips">${chip(!skyView, 'data-act="skyGo" data-s=""', 'All')}${S.study.subjects.map(s => chip(skyView === s.id, `data-act="skyGo" data-s="${s.id}"`, esc(sname(s.id)))).join('')}</div>`;
   return (
@@ -10820,11 +10835,13 @@ function skySay(it, words) {
     el = $('#skysay');
   if (!el) return;
   el.classList.toggle('on', !!w);
+  // At the top when what you chose is low in the picture, so it is never covered.
+  el.classList.toggle('up', !!it && !words && skyAt(...(it.fig ? it.mid : [it.x, it.y]))[1] > Sky.h * 0.6);
   if (w) el.innerHTML = `<b>${esc(w[0])}</b><span>${esc(w[1])}</span>`;
 }
 // Takes the words away after a while, unless something else is being said by then.
 function skyHush(ms) {
-  const said = $('#skysay').textContent;
+  const said = $('#skysay')?.textContent; // you may have left the page by now
   setTimeout(() => !skyPlay && !Sky.pick && $('#skysay')?.textContent === said && skySay(null), ms);
 }
 function skyChoose(it) {

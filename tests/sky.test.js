@@ -62,3 +62,22 @@ test('sky: empty, with no subjects, and with animations off', async () => {
   a = await open(d => { d.settings.ui = { motion: 'off' }; }, { first: true }); eq(await a.ev('Object.keys(Sky.born).length'), 0); eq(await a.page.$('[data-act=skyReplay]'), null, 'no replay');
   await a.page.click('.chips [data-s=chem]'); await a.page.clock.runFor(100); eq(await a.ev('Sky.to'), null, 'there at once'); eq(a.errors, [], 'errors'); await a.close();
 });
+
+test('sky: taps land on the right star at every text size', async () => {
+  for (const [size, w, h] of [['normal', 1440, 900], ['l', 1440, 900], ['xl', 1440, 900], ['l', 430, 932], ['xl', 430, 932]]) {
+    const a = await open(null, { extra: { 'gyplanner:skyseen': ['x'], 'gyplanner:textsize': JSON.stringify(size) } });
+    await a.page.setViewportSize({ width: w, height: h }); await a.page.clock.runFor(200);
+    await a.page.click('.chips [data-s=chem]'); await a.page.clock.runFor(8000);
+    for (const id of ['a', 'b']) {
+      const [x, y] = await a.ev(`(()=>{const r=Sky.cv.getBoundingClientRect(),s=Sky.map.stars.find(s=>s.id==='${id}'),p=skyAt(s.x,s.y);return [r.left+p[0]*r.width/Sky.w,r.top+p[1]*r.height/Sky.h]})()`);
+      await a.page.mouse.click(x, y); eq(await a.ev('Sky.pick?.id'), id, `${size} at ${w}`);
+    }
+    eq(a.errors, [], 'errors'); await a.close();
+  }
+});
+
+test('sky: leaving during the replay is fine', async () => {
+  const a = await open(null, { first: true });
+  await a.page.evaluate(() => { location.hash = 'today'; }); await a.page.clock.runFor(9000);
+  eq(a.errors, [], 'errors'); eq(await a.ev('skyPlay'), 0, 'it ended'); await a.close();
+});

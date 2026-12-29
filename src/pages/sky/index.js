@@ -5,9 +5,11 @@ let skyPlay = 0; // the timer of a replay that is running
 
 const consText = n => `${n} constellation${n === 1 ? '' : 's'}`;
 VIEWS.sky = () => {
-  const map = skyMap(1),
+  const wide = Sky.w / Sky.h || 1,
+    map = skyMap(wide),
     mine = map.stars.filter(s => s.kind !== 'rest'),
     joined = map.chapters.filter(c => c.done).length;
+  Sky.made = { wide, map };
   if (skyView && !subj(skyView)) skyView = '';
   const chips = `<div class="chips">${chip(!skyView, 'data-act="skyGo" data-s=""', 'All')}${S.study.subjects.map(s => chip(skyView === s.id, `data-act="skyGo" data-s="${s.id}"`, esc(sname(s.id)))).join('')}</div>`;
   return (
@@ -42,11 +44,13 @@ function skySay(it, words) {
     el = $('#skysay');
   if (!el) return;
   el.classList.toggle('on', !!w);
+  // At the top when what you chose is low in the picture, so it is never covered.
+  el.classList.toggle('up', !!it && !words && skyAt(...(it.fig ? it.mid : [it.x, it.y]))[1] > Sky.h * 0.6);
   if (w) el.innerHTML = `<b>${esc(w[0])}</b><span>${esc(w[1])}</span>`;
 }
 // Takes the words away after a while, unless something else is being said by then.
 function skyHush(ms) {
-  const said = $('#skysay').textContent;
+  const said = $('#skysay')?.textContent; // you may have left the page by now
   setTimeout(() => !skyPlay && !Sky.pick && $('#skysay')?.textContent === said && skySay(null), ms);
 }
 function skyChoose(it) {

@@ -66,12 +66,14 @@ function skyMap(wide) {
     chapters = [],
     stars = [],
     sits = starSits(),
-    left = new Set(sits);
+    left = new Set(sits),
+    byCh = {};
+  for (const x of sits) if (x.ch != null) (byCh[x.subj + ':' + +x.ch] ??= []).push(x);
   const big = x => Math.min(1, Math.sqrt(sitMins(x) / 180));
   S.study.subjects.forEach((sub, k) => {
     sub.chapters.forEach((c, i) => {
       const spot = chapterSpot(regions[k], sub, i),
-        mine = sits.filter(x => x.subj === sub.id && x.ch != null && +x.ch === +c.n);
+        mine = byCh[sub.id + ':' + +c.n] || [];
       Object.assign(spot, { count: mine.length, mins: mine.reduce((m, x) => m + sitMins(x), 0), last: mine.at(-1) });
       chapters.push(spot);
       mine.forEach((x, j) => {
