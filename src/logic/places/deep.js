@@ -26,7 +26,7 @@ const DEEP_PLACES = {
 
   crab: { n: 'the Crab Nebula', s: 'Crab Nebula', what: 'What is left of a star that people saw explode in 1054', sky: [5.576, 22.01, 6500] },
   veil: { n: 'the Veil Nebula', s: 'Veil Nebula', what: 'Fine threads of gas from a star that blew up over 10,000 years ago', sky: [20.766, 30.6, 2400] },
-  casa: { s: 'Cassiopeia A', what: 'The brightest radio source in the sky beyond our solar system', sky: [23.39, 58.81, 11000] },
+  casa: { s: 'Cassiopeia A', what: 'One of the brightest radio sources in the sky beyond our solar system', sky: [23.39, 58.81, 11000] },
   tycho: { n: 'Tycho’s Supernova', s: 'Tycho’s Supernova', what: 'Tycho Brahe wrote about this new star in 1572', sky: [0.421, 64.14, 9000] },
   kepler: { n: 'Kepler’s Supernova', s: 'Kepler’s Supernova', what: 'The last exploding star in our galaxy that people surely saw by eye, in 1604', sky: [17.511, -21.49, 17000] },
   sn1987a: { s: 'Supernova 1987A', what: 'The closest exploding star seen in almost 400 years, now ringed with light', sky: [5.591, -69.27, 168000] },
@@ -75,7 +75,7 @@ const DEEP_PLACES = {
   q3c273: { s: '3C 273', what: 'The first quasar ever recognised, in 1963', sky: [12.486, 2.05, 2.4e9] },
   icarus: { s: 'Icarus', a: 'A faraway star', what: 'A blue star that we see only because a cluster of galaxies acts like a lens', sky: [11.827, 22.4, 9e9] },
   ton618: { s: 'TON 618', what: 'A quasar with one of the heaviest black holes known', sky: [12.474, 31.48, 10.8e9] },
-  earendel: { s: 'Earendel', a: 'A faraway star', what: 'One of the farthest single stars ever seen', sky: [1.623, -8.46, 12.9e9] },
+  earendel: { s: 'Earendel', a: 'A faraway star', what: 'One of the farthest stars ever seen, or perhaps a tiny cluster of them', sky: [1.623, -8.46, 12.9e9] },
   j0313: { s: 'J0313−1806', what: 'One of the farthest quasars, already huge 670 million years after the Big Bang', sky: [3.217, -18.1, 13e9] },
   gnz11: { s: 'GN-z11', what: 'For years this was the farthest galaxy known', sky: [12.607, 62.24, 13.4e9] },
   jadesz14: { s: 'JADES-GS-z14-0', what: 'We see it as it was 290 million years after the Big Bang', sky: [3.539, -27.86, 13.5e9] },

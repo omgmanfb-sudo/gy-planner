@@ -37,7 +37,7 @@ const STAR_PLACES = {
   phecda: { s: 'Phecda', what: 'The bottom corner of the Big Dipper’s bowl, nearest the handle', sky: [11.897, 53.69, 83] },
   megrez: { s: 'Megrez', what: 'The dimmest of the seven stars of the Big Dipper', sky: [12.257, 57.03, 81] },
   alioth: { s: 'Alioth', what: 'The brightest star of the Big Dipper', sky: [12.9, 55.96, 83] },
-  mizar: { s: 'Mizar', what: 'The first double star seen through a telescope', sky: [13.399, 54.93, 83] },
+  mizar: { s: 'Mizar', what: 'One of the first double stars seen through a telescope', sky: [13.399, 54.93, 83] },
   alcor: { s: 'Alcor', what: 'The faint star beside Mizar. Seeing both was an old eyesight test', sky: [13.42, 54.99, 82] },
   alkaid: { s: 'Alkaid', what: 'The tip of the Big Dipper’s handle', sky: [13.792, 49.31, 104] },
 
@@ -45,7 +45,7 @@ const STAR_PLACES = {
   algol: { s: 'Algol', what: 'The Demon Star. It dims every 2.9 days as its partner passes in front', sky: [3.136, 40.96, 90] },
   albireo: { s: 'Albireo', what: 'Through a telescope it is two stars, one gold and one blue', sky: [19.512, 27.96, 380] },
   castor: { s: 'Castor', what: 'It looks like one star but is really six', sky: [7.577, 31.89, 51] },
-  pollux: { s: 'Pollux', what: 'An orange giant with a planet of its own', sky: [7.755, 28.03, 34] },
+  pollux: { s: 'Pollux', what: 'An orange giant, and the closest giant star to the Sun', sky: [7.755, 28.03, 34] },
   regulus: { s: 'Regulus', what: 'The heart of Leo, the lion', sky: [10.14, 11.97, 79] },
   fomalhaut: { s: 'Fomalhaut', what: 'A young star with rings of dust around it', sky: [22.961, -29.62, 25] },
   mira: { s: 'Mira', what: 'It fades from view and comes back about every 11 months', sky: [2.322, -2.98, 300] },

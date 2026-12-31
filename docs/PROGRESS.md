@@ -200,7 +200,7 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 
 ## v2.8 (29 Dec 2026): the focus timer flies through space
 - The timer page and Today's "In focus" card show a moving space scene. You wait in orbit, blast off on Start, watch the next place grow while you study, and brake into orbit as the timer reaches zero. The break is spent there, and the next session leaves from that place. The first one ever leaves from Earth.
-- 24 places: Earth, 12 others in the solar system, 7 planets around other stars, a star, a nebula, the black hole at the centre of our galaxy and the Andromeda Galaxy. The next one is random, and all come up once before any repeats. To add one: `src/logic/places.js` for its name and distance, `src/components/space-looks.js` for its look.
+- (Now 311, see v2.11.) 24 places: Earth, 12 others in the solar system, 7 planets around other stars, a star, a nebula, the black hole at the centre of our galaxy and the Andromeda Galaxy. The next one is random, and all come up once before any repeats. To add one: `src/logic/places.js` for its name and distance, `src/components/space-looks.js` for its look.
 - The stopwatch reaches a place every hour and flies on.
 - `S.logs.places` is the log of places reached: `{ id, k, t }`. Only sessions that ran to the end count, or whole hours on the stopwatch. The id comes from the trip, so two devices never count one arrival twice. The timer keeps its trip in `S.logs.timer.trip`; a timer started before this update has none, flies from Earth to Mars and isn't logged.
 - `src/logic/flight.js` holds the launch and landing second by second. The picture (`space-view.js`, `space-canvas.js` and the shader files) and the sound (`space-sound-recipe.js`, `space-sound.js`) both follow it, so they stay together. There are no picture or sound files.
@@ -242,3 +242,14 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - `src/pages/sky/picture.js` draws it on a plain canvas. The empty night behind it is drawn once with shader code (`shader.js`). It rests after a minute without a touch. With animations off or reduced motion nothing moves, and there is no replay.
 - A big win for a chapter whose lectures and worksheet are now both done says that its constellation is joined up.
 - 7 new tests in `tests/sky.test.js`.
+
+## v2.11 (31 Dec 2026): 311 places to reach, and a focus timer you can change
+- **Places.** 311 real places in 37 sets of 4 to 10 (`src/logic/places/`: one file for each part of space, `sets.js` for the sets, `distances.js` joins them). Planet data comes from the NASA Exoplanet Archive. More than 100 of the one-line facts were read again on Wikipedia pages, starting with the surprising ones and those with a number. To add a place: its line in `src/logic/places/`, a set in `sets.js`, and a look in `src/components/looks/`. Never change an id, because saved logs use it.
+- **Surprises.** The next place comes from the first three unfinished sets (`openSets` in `src/logic/trip.js`), so a set is finished before long. Finishing one opens the next. During the trip only the kind of place shows ("A moon"). Its name and fact come up at the landing. Places reached before this update count.
+- **Places page** (`#places`, opened from the timer page): every place, with a filter and a search. Unexplored ones are dark outlines. The pictures are drawn on the device by the same shader code as the trip (`src/components/place-pics.js`), a few at a time and only near the screen.
+- **A finished set** gets a full-screen win (`type: 'set'` in `src/logic/wins.js`) when the session is logged, and a gold badge.
+- **Changing the end** (`src/logic/timer-length.js`, `src/components/timer-end.js`): 5 minutes more or less, or an exact time by pressing the clock, on the timer page and on Today. The trip stretches or shrinks; the timetable doesn't move. A session can't be made shorter than 10 minutes.
+- **Finished early** (from 10 focused minutes) lands at the new place and logs only the time studied. `T.fin` holds those seconds; the timer then runs 14 more seconds for the landing. Stopping before 10 minutes reaches nothing.
+- **Extra time.** A study slot no longer ends at zero. It lands, then counts up until you stop it, and all of it is logged. After more than 30 extra minutes it asks whether to log until the planned end or until now. If the next study slot has begun, one button logs the last one and starts it.
+- A 25, 50 or 90 minute timer still goes to its break by itself. Fixed: when Orbit was closed at that moment, the time until you opened it again was logged too.
+- 12 new tests in `tests/places.test.js`.

@@ -26,7 +26,7 @@ const SOLAR_PLACES = {
   metis: { s: 'Metis', what: 'The closest known moon to Jupiter. It goes round in 7 hours', au: 5.203, moon: 0.128 },
   adrastea: { s: 'Adrastea', what: 'A tiny moon at the edge of Jupiter’s main ring', au: 5.203, moon: 0.129 },
   himalia: { s: 'Himalia', what: 'The largest of Jupiter’s far-out moons', au: 5.203, moon: 11.44 },
-  elara: { s: 'Elara', what: 'Found in 1905, and probably a piece of a broken asteroid', au: 5.203, moon: 11.71 },
+  elara: { s: 'Elara', what: 'Found in 1905. It may be a piece of a bigger body that broke up', au: 5.203, moon: 11.71 },
 
   pluto: { s: 'Pluto', what: 'A dwarf planet with a heart of ice', au: 39.48 },
   ceres: { s: 'Ceres', what: 'The largest object in the asteroid belt, with bright patches of salt', au: 2.77 },
@@ -34,7 +34,7 @@ const SOLAR_PLACES = {
   haumea: { s: 'Haumea', what: 'Shaped like an egg, because it spins once every 4 hours', au: 43.1 },
   makemake: { s: 'Makemake', what: 'Named after the creator god of Rapa Nui (Easter Island)', au: 45.4 },
   gonggong: { s: 'Gonggong', a: 'Probably a dwarf planet', what: 'A red, icy world named after a Chinese water god', au: 75.9 },
-  quaoar: { s: 'Quaoar', a: 'Probably a dwarf planet', what: 'It has rings much farther out than anyone thought possible', au: 43.7 },
+  quaoar: { s: 'Quaoar', what: 'It has rings much farther out than anyone thought possible', au: 43.7 },
   sedna: { s: 'Sedna', a: 'Probably a dwarf planet', what: 'One trip around the Sun takes it about 11,000 years', au: 690 },
   orcus: { s: 'Orcus', a: 'Probably a dwarf planet', what: 'Its orbit is so like Pluto’s, but opposite, that it is called the anti-Pluto', au: 39.3 },
 
@@ -75,12 +75,12 @@ const SOLAR_PLACES = {
   galatea: { s: 'Galatea', what: 'It may help to keep Neptune’s broken ring in pieces', au: 30.07, moon: 0.062 },
   despina: { s: 'Despina', what: 'It goes round Neptune in 8 hours', au: 30.07, moon: 0.0526 },
   naiad: { s: 'Naiad', what: 'It zigzags up and down past its neighbour Thalassa as they orbit', au: 30.07, moon: 0.0483 },
-  hippocamp: { s: 'Hippocamp', what: 'Neptune’s smallest known inner moon, probably a chip off Proteus', au: 30.07, moon: 0.1053 },
+  hippocamp: { s: 'Hippocamp', what: 'Neptune’s smallest known inner moon. It may be a chip off Proteus', au: 30.07, moon: 0.1053 },
 
   phobos: { s: 'Phobos', what: 'It is slowly falling towards Mars', au: 1.524, moon: 0.0094 },
   deimos: { s: 'Deimos', what: 'The smaller of the two moons of Mars', au: 1.524, moon: 0.0235 },
   charon: { s: 'Charon', what: 'It is half as wide as Pluto, and the two always face each other', au: 39.48, moon: 0.0196 },
-  nix: { s: 'Nix', what: 'A small moon of Pluto that tumbles as it orbits', au: 39.48, moon: 0.0487 },
+  nix: { s: 'Nix', what: 'A small moon of Pluto, tipped over so far that it spins backwards', au: 39.48, moon: 0.0487 },
   hydra: { s: 'Hydra', what: 'The farthest known moon of Pluto, covered in clean ice', au: 39.48, moon: 0.0647 },
   kerberos: { s: 'Kerberos', what: 'A moon of Pluto that looks like two lumps stuck together', au: 39.48, moon: 0.0578 },
   styx: { s: 'Styx', what: 'The smallest known moon of Pluto. Hubble found it in 2012', au: 39.48, moon: 0.0426 },
@@ -93,7 +93,7 @@ const SOLAR_PLACES = {
   psyche: { s: 'Psyche', what: 'An asteroid rich in metal. A NASA spacecraft is on its way there', au: 2.92 },
   ida: { s: 'Ida', what: 'The first asteroid found to have its own moon', au: 2.86 },
   gaspra: { s: 'Gaspra', what: 'The first asteroid a spacecraft flew past, in 1991', au: 2.21 },
-  mathilde: { s: 'Mathilde', what: 'Darker than charcoal, with craters almost as big as itself', au: 2.65 },
+  mathilde: { s: 'Mathilde', what: 'Dark as fresh asphalt, with craters more than half as wide as itself', au: 2.65 },
   lutetia: { s: 'Lutetia', what: 'A 100 km asteroid that Rosetta flew past in 2010', au: 2.44 },
   kleopatra: { s: 'Kleopatra', what: 'Shaped like a dog bone, with two small moons', au: 2.79 },
 
