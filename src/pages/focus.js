@@ -72,15 +72,22 @@ MOUNT.focus = () => {
 };
 // A timer with a break ran out, or an early landing is over.
 function timerRanOut(T) {
-  if (T.fin) return endTimer();
   const brk = T.phase === 'break';
+  // It was paused when the time ran out, so you may have left: the next round doesn't start by itself.
+  if (brk && T.away) {
+    S.logs.timer = null;
+    notify('Break over. Press Start when you’re back.');
+    return save('logs');
+  }
+  if (logOpen()) return; // the clock waits at zero until the open log is saved or skipped
+  if (T.fin) return endTimer();
   notify(brk ? 'Break over — back to it' : 'Focus block done — log it and take a break');
   if (!brk) {
     const place = logArrivals(T);
     if (!place && T.trip) sayTooShort();
     openLog({ ...fromTimer(T), place }, true);
   }
-  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), paused: false, acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
+  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), away: !brk && !!T.paused, paused: false, acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
   if (brk) {
     T.trip = newTrip();
     T.len = PRESETS.find(p => p[0] === T.mode)?.[2] ?? T.len; // a changed length was only for that session

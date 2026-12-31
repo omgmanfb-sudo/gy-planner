@@ -62,7 +62,8 @@ function focusedInTime(T) {
   const end = (beganAt(T) ?? 0) + T.len * 60e3;
   return timerSegs(T).reduce((s, [a, b]) => s + Math.max(0, Math.min(b, end) - a), 0) / 1000;
 }
-const focusedAfter = T => (inExtra(T) ? elapsed(T) - focusedInTime(T) : 0);
+// Whether stopping asks how much to log: a lot of focus after the planned end, and some before it to choose instead.
+const asksExtra = T => inExtra(T) && focusedInTime(T) >= 60 && elapsed(T) - focusedInTime(T) > ASK_AFTER * 60;
 // Keeps only the first so many seconds of focused time. segs: [start, end] pairs in milliseconds.
 function firstSecs(segs, secs) {
   const out = [];

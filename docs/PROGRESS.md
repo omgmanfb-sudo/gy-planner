@@ -259,4 +259,5 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - **Pausing a countdown.** A study slot or a 25, 50 or 90 minute timer now keeps counting down through a pause, so it ends when planned and the ship flies on. Only focused time is logged. In `src/logic/focus-clock.js`, `ran` is the time on the clock and `elapsed` the focused time. The stopwatch and a break still stop when paused.
 - A trip that ends on time counts only with 10 focused minutes in it (all of them for a shorter timer), so a timer left paused reaches nothing. The question about long extra time counts only focused extra time.
 - Fixed: picking another chapter in the log dialog kept the first chapter's total pages, and saving gave them to the new one.
-- 9 new tests, in `tests/split.test.js` and `tests/focus.test.js`.
+- If a timer was paused when it ran out, the next round doesn't start by itself after the break. A log that is still open is never replaced: the clock waits at zero until it is saved or skipped.
+- 12 new tests, in `tests/split.test.js` and `tests/focus.test.js`.

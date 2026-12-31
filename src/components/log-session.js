@@ -31,6 +31,8 @@ const endFields = (p, i = '') =>
   `<label class="row"><input type="checkbox" name="complete${i}"${p.complete ? ' checked' : ''}> This ${p.hw ? 'homework' : 'part'} is now finished</label><input name="note${i}" placeholder="Note (optional)" value="${esc(p.note || '')}">`;
 const chapTotal = p => chap(p.subj, p.ch)?.[p.kind]?.t || '';
 
+// A log you haven't saved yet is never replaced by another one.
+const logOpen = () => !!document.querySelector('#modal.on form:is([data-form=logSave],[data-form=splitSave])');
 let logNow = null; // what the open dialog was given: { p, fromT }
 function openLog(p, fromT) {
   p = { ...p };

@@ -1508,7 +1508,8 @@ function focusedInTime(T) {
   const end = (beganAt(T) ?? 0) + T.len * 60e3;
   return timerSegs(T).reduce((s, [a, b]) => s + Math.max(0, Math.min(b, end) - a), 0) / 1000;
 }
-const focusedAfter = T => (inExtra(T) ? elapsed(T) - focusedInTime(T) : 0);
+// Whether stopping asks how much to log: a lot of focus after the planned end, and some before it to choose instead.
+const asksExtra = T => inExtra(T) && focusedInTime(T) >= 60 && elapsed(T) - focusedInTime(T) > ASK_AFTER * 60;
 // Keeps only the first so many seconds of focused time. segs: [start, end] pairs in milliseconds.
 function firstSecs(segs, secs) {
   const out = [];
@@ -1592,8 +1593,9 @@ function cutSitting(p, mins) {
   const total = sumOf(mins),
     span = dur(p.start, p.end),
     segs = p.segs || [],
-    fits = segs.length && clockNow(segs[0][0]) === p.start && clockNow(segs.at(-1)[1]) === p.end, // the times may have been changed by hand
-    secs = sumOf(segs.map(([a, b]) => b - a)) / 1000;
+    secs = sumOf(segs.map(([a, b]) => b - a)) / 1000,
+    // Not when the times or the minutes were corrected by hand: then the stretches no longer tell the truth.
+    fits = segs.length && clockNow(segs[0][0]) === p.start && clockNow(segs.at(-1)[1]) === p.end && Math.abs(secs / 60 - total) < 1;
   const at = m => hhmm(tmin(p.start) + Math.round((span * m) / total));
   const even = (from, to) => ({ start: at(from), end: at(to), ...(total < span && { active: to - from }) });
   let from = 0;
@@ -8497,7 +8499,7 @@ MOUNT.today = () => {
     el.classList.toggle('long', c.text.length > 5);
     showTimerEnd(T);
     // The other device keeps showing 0:00 until it hears that the landing was logged.
-    if (c.over && T.fin) return T.dev === thisDevice() ? endTimer() : undefined;
+    if (c.over && T.fin) return T.dev === thisDevice() && !logOpen() ? endTimer() : undefined;
     if (c.over && !wasOver) {
       stopTick();
       notify(T.phase === 'break' ? 'Break over — back to it' : 'Time’s up — log what you got through');
@@ -8927,6 +8929,8 @@ const endFields = (p, i = '') =>
   `<label class="row"><input type="checkbox" name="complete${i}"${p.complete ? ' checked' : ''}> This ${p.hw ? 'homework' : 'part'} is now finished</label><input name="note${i}" placeholder="Note (optional)" value="${esc(p.note || '')}">`;
 const chapTotal = p => chap(p.subj, p.ch)?.[p.kind]?.t || '';
 
+// A log you haven't saved yet is never replaced by another one.
+const logOpen = () => !!document.querySelector('#modal.on form:is([data-form=logSave],[data-form=splitSave])');
 let logNow = null; // what the open dialog was given: { p, fromT }
 function openLog(p, fromT) {
   p = { ...p };
@@ -11753,14 +11757,14 @@ ACT.tFinish = () => {
 ACT.tStop = () => {
   const T = S.logs.timer;
   if (!T) return;
-  if (focusedAfter(T) > ASK_AFTER * 60) return askExtra(T);
+  if (asksExtra(T)) return askExtra(T);
   if (timerStage(T) === 'early') sayTooShort();
   endTimer();
 };
 const sayTooShort = () => toast(`Trips count from ${TRIP_MIN} focused minutes, so you’re still ${parked(hereNow())}`, 5000);
 ACT.tNext = ds => {
   const T = S.logs.timer;
-  if (T && focusedAfter(T) > ASK_AFTER * 60) return askExtra(T, ds.b);
+  if (T && asksExtra(T)) return askExtra(T, ds.b);
   if (T) endTimer(undefined, ds.b);
 };
 // Ends the timer and logs it: the place it reached, then the sitting. secs: log only so many focused seconds.
@@ -11939,15 +11943,22 @@ MOUNT.focus = () => {
 };
 // A timer with a break ran out, or an early landing is over.
 function timerRanOut(T) {
-  if (T.fin) return endTimer();
   const brk = T.phase === 'break';
+  // It was paused when the time ran out, so you may have left: the next round doesn't start by itself.
+  if (brk && T.away) {
+    S.logs.timer = null;
+    notify('Break over. Press Start when you’re back.');
+    return save('logs');
+  }
+  if (logOpen()) return; // the clock waits at zero until the open log is saved or skipped
+  if (T.fin) return endTimer();
   notify(brk ? 'Break over — back to it' : 'Focus block done — log it and take a break');
   if (!brk) {
     const place = logArrivals(T);
     if (!place && T.trip) sayTooShort();
     openLog({ ...fromTimer(T), place }, true);
   }
-  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), paused: false, acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
+  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), away: !brk && !!T.paused, paused: false, acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
   if (brk) {
     T.trip = newTrip();
     T.len = PRESETS.find(p => p[0] === T.mode)?.[2] ?? T.len; // a changed length was only for that session

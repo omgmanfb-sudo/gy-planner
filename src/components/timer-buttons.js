@@ -69,14 +69,14 @@ ACT.tFinish = () => {
 ACT.tStop = () => {
   const T = S.logs.timer;
   if (!T) return;
-  if (focusedAfter(T) > ASK_AFTER * 60) return askExtra(T);
+  if (asksExtra(T)) return askExtra(T);
   if (timerStage(T) === 'early') sayTooShort();
   endTimer();
 };
 const sayTooShort = () => toast(`Trips count from ${TRIP_MIN} focused minutes, so you’re still ${parked(hereNow())}`, 5000);
 ACT.tNext = ds => {
   const T = S.logs.timer;
-  if (T && focusedAfter(T) > ASK_AFTER * 60) return askExtra(T, ds.b);
+  if (T && asksExtra(T)) return askExtra(T, ds.b);
   if (T) endTimer(undefined, ds.b);
 };
 // Ends the timer and logs it: the place it reached, then the sitting. secs: log only so many focused seconds.

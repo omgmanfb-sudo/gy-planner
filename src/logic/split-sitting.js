@@ -44,8 +44,9 @@ function cutSitting(p, mins) {
   const total = sumOf(mins),
     span = dur(p.start, p.end),
     segs = p.segs || [],
-    fits = segs.length && clockNow(segs[0][0]) === p.start && clockNow(segs.at(-1)[1]) === p.end, // the times may have been changed by hand
-    secs = sumOf(segs.map(([a, b]) => b - a)) / 1000;
+    secs = sumOf(segs.map(([a, b]) => b - a)) / 1000,
+    // Not when the times or the minutes were corrected by hand: then the stretches no longer tell the truth.
+    fits = segs.length && clockNow(segs[0][0]) === p.start && clockNow(segs.at(-1)[1]) === p.end && Math.abs(secs / 60 - total) < 1;
   const at = m => hhmm(tmin(p.start) + Math.round((span * m) / total));
   const even = (from, to) => ({ start: at(from), end: at(to), ...(total < span && { active: to - from }) });
   let from = 0;

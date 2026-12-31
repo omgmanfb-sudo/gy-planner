@@ -29,6 +29,13 @@ test('split: a timer session becomes one log for each chapter, cut where the foc
   eq(a.errors, [], 'errors'); await a.close();
 });
 
+test('split: focused time corrected by hand is shared in full', async () => {
+  const a = await slot(20); await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]'); await a.page.clock.fastForward(59 * 60e3); await a.page.click('[data-act=tResume]'); await a.page.clock.fastForward(10 * 60e3);
+  await a.page.click('[data-act=tFinish]'); await a.page.waitForTimeout(80); eq(await val(a, 'active', 'start', 'end'), ['30', '09:00', '10:29']);
+  await a.page.fill('#mbox [name=active]', '80'); await a.page.click('[data-act=logSplit]'); eq(await val(a, 'mins0', 'mins1'), ['40', '40']); await a.page.click('#mbox .btn.pri');
+  eq(await a.ev('[S.study.sessions.map(sitMins),actualStudy(today())]'), [[40, 40], 80]); eq(a.errors, [], 'errors'); await a.close();
+});
+
 test('split: three parts, taking one away, and going back to a plain sitting keeps what you typed', async () => {
   const a = await boot({ data: fixture(), now: NOW }); await a.ev(`openLog({subj:'chem',ch:1,kind:'lec',start:'07:00',end:'09:00'})`);
   await a.page.click('[data-act=logSplit]'); await a.page.fill('[name=note0]', 'first'); await a.page.click('[data-act=splitAdd]');

@@ -60,7 +60,7 @@ MOUNT.today = () => {
     el.classList.toggle('long', c.text.length > 5);
     showTimerEnd(T);
     // The other device keeps showing 0:00 until it hears that the landing was logged.
-    if (c.over && T.fin) return T.dev === thisDevice() ? endTimer() : undefined;
+    if (c.over && T.fin) return T.dev === thisDevice() && !logOpen() ? endTimer() : undefined;
     if (c.over && !wasOver) {
       stopTick();
       notify(T.phase === 'break' ? 'Break over — back to it' : 'Time’s up — log what you got through');

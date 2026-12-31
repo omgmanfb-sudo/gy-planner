@@ -61,7 +61,7 @@ test('extra time: a study slot lands, then counts on until you stop it, and all 
   const a = await slot(); const to = await a.ev('S.logs.timer.trip.route[0]');
   await skip(a, 90 * MIN + 5e3); eq(await a.page.locator('#toast', { hasText: 'Your slot is over' }).count(), 1, 'said once');
   await skip(a, 12 * MIN); assert(/^\+12:0\d$/.test(await a.page.textContent('#tclock')), await a.page.textContent('#tclock'));
-  eq(await a.page.textContent('#tphase'), 'Extra time'); assert((await a.page.textContent('.found')).includes(await a.ev(`placeName('${to}')`)), 'where you are');
+  eq(await a.page.textContent('#tphase'), 'Extra time'); assert((await a.page.textContent('.found')).includes(await a.ev(`placeTitle('${to}')`)), 'where you are');
   eq(await a.page.locator('#toast', { hasText: 'Your slot is over' }).count(), 0, 'not again');
   await go(a, 'today'); assert(/Extra time/.test(await a.page.textContent('.hero')), 'on Today too');
   await a.page.click('.hero [data-act=tStop]'); eq(await a.page.inputValue('#mbox [name=active]'), '102'); eq(await log(a), [to], 'one place');

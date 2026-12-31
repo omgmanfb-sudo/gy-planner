@@ -65,6 +65,27 @@ test('pausing: a timer left paused goes to its break, logs the focus, and needs 
   }
 });
 
+test('pausing: walking away from a paused timer starts no new round, and an open log is never replaced', async () => {
+  for (const paused of [true, false]) {
+    const a = await boot({ data: fixture(), now: NOW }); await go(a, 'focus'); await a.page.click('[data-act=tab][data-k=p25]'); await a.page.click('[data-act=tStart]');
+    const wait = async m => { await a.page.clock.fastForward(m * 60e3); await a.page.clock.runFor(1100); };
+    await wait(20); if (paused) { await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]'); }
+    await wait(5); const mins = paused ? '20' : '25', active = () => a.page.inputValue('#mbox [name=active]');
+    eq([await a.ev('S.logs.timer.phase'), await active()], ['break', mins]); await a.page.fill('#mbox [name=note]', 'mine'); await a.page.evaluate(() => document.activeElement.blur());
+    await wait(6); eq(await a.ev('S.logs.timer?.phase??null'), paused ? null : 'break', 'no new round'); await wait(30);
+    eq([await active(), await a.page.inputValue('#mbox [name=note]')], [mins, 'mine'], 'the log is still there');
+    await a.page.click('#mbox .btn.pri'); await a.page.clock.runFor(1100); eq(await a.ev('S.study.sessions.map(x=>x.active)'), [+mins]);
+    eq(await a.ev('S.logs.timer?.phase??null'), paused ? null : 'focus', 'the next round waits for the log'); eq(await a.page.locator('#modal.on').count(), 0);
+    eq(a.errors, [], 'errors'); await a.close();
+  }
+});
+
+test('pausing: a slot with no focus before its end stops without asking', async () => {
+  const a = await boot({ data: fixture(), now: NOW }); await a.page.click('.hero [data-act=focusBlock]'); await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]');
+  await a.page.clock.fastForward(100 * 60e3); await a.page.clock.runFor(1100); await a.page.click('[data-act=tResume]'); await a.page.clock.fastForward(40 * 60e3); await a.page.clock.runFor(1100);
+  await a.page.locator('[data-act=tStop]').last().click(); eq(await a.page.inputValue('#mbox [name=active]'), '40'); eq(a.errors, [], 'errors'); await a.close();
+});
+
 test('pausing: the stopwatch and a break stop, and a slot left paused past its end asks nothing', async () => {
   const a = await boot({ data: fixture(), now: NOW }); const text = () => a.ev('focusClock(S.logs.timer).text'); const pause = async () => { await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]').catch(() => {}); };
   await go(a, 'focus'); await a.page.click('[data-act=tab][data-k=sw]'); await a.page.click('[data-act=tStart]'); await a.page.clock.fastForward(300e3); await pause();
