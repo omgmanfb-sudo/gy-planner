@@ -85,6 +85,20 @@ test('extra time: one tap logs the last slot and starts the next', async () => {
   eq(await a.page.locator('#modal.on').count(), 0); eq(a.errors, [], 'errors'); await a.close();
 });
 
+test('extra time: a slot forgotten overnight is logged on the day it began', async () => {
+  const a = await boot({ data: fixture(), now: '2026-12-07T22:35:00' }); await a.page.click('.hero [data-act=focusBlock]'); await a.page.waitForTimeout(80);
+  await skip(a, 9 * 60 * MIN); eq(await a.ev('today()'), '2026-12-08'); await a.page.click('[data-act=tStop]'); await a.page.click('#mbox [data-k=plan]'); await a.page.waitForTimeout(50);
+  eq(await a.ev(`['date','start','end'].map(n=>$('#mbox [name='+n+']').value)`), ['2026-12-07', '22:35', '00:30']);
+  await a.ev(`(()=>{closeModal();logQuietly({...sitFor(''),start:'22:35',end:'00:30',date:'2026-12-07'})})()`); eq(await a.ev('S.study.sessions.at(-1).date'), '2026-12-07', 'without the dialog too');
+  eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('timer length: a change is only for that session, and the next round is back to normal', async () => {
+  const a = await free('p25'); await a.page.click('[data-act=tAdd][data-n="5"]'); await a.page.click('[data-act=tAdd][data-n="5"]');
+  await skip(a, 35 * MIN); await a.page.click('#mbox [data-act=modalClose]'); eq(await a.ev('S.logs.timer.phase'), 'break');
+  await skip(a, 5 * MIN); eq(await a.ev('[S.logs.timer.phase,S.logs.timer.len]'), ['focus', 25]); await a.close();
+});
+
 test('a timer with a break logs only its own length when Orbit was closed at the end', async () => {
   const a = await free('p25'); await skip(a, 3 * 60 * MIN);
   eq([await a.page.inputValue('#mbox [name=active]'), await a.page.inputValue('#mbox [name=end]')], ['25', '09:25']); await a.close();
@@ -102,10 +116,11 @@ test('places: the list, its filter, search and the details', async () => {
   const a = await boot({ data: d, now: NOW }); await go(a, 'focus');
   eq(await a.page.locator('.pset').count(), 3); await a.page.click('a[href="#places"]'); await a.page.waitForTimeout(80);
   eq(await a.page.locator('.ptile').count(), 311); assert((await a.page.textContent('.top')).includes('2 of 311'), 'the count');
-  await a.page.click('[data-g=places][data-k=new]'); eq(await a.page.locator('.ptile').count(), 309); eq(await a.page.locator('.ptile[data-k=mars]').count(), 0);
+  await a.page.click('[data-g=places][data-k=new]'); eq(await a.page.locator('.pcard[open]').count(), 37); eq(await a.page.locator('.ptile').count(), 309); eq(await a.page.locator('.ptile[data-k=mars]').count(), 0);
   await a.page.click('[data-g=places][data-k=seen]'); eq(await a.page.locator('.ptile').count(), 2);
   await a.page.click('.ptile[data-k=mars]'); const m = await a.page.textContent('#mbox'); assert(m.includes(await a.ev('PLACES.mars.what')) && m.includes('6 December 2026'), m); await a.page.keyboard.press('Escape');
-  await a.page.click('[data-g=places][data-k=all]'); await a.page.fill('#pfind', 'enceladus'); eq(await a.page.locator('.ptile').count(), 1);
+  await a.page.click('[data-g=places][data-k=all]'); eq(await a.page.locator('.pcard[open]').count(), 3, 'the filter leaves nothing open');
+  await a.page.locator('.pcard:not([open]) summary').first().click(); await a.ev('render()'); eq(await a.page.locator('.pcard[open]').count(), 4, 'one you opened stays open'); await a.page.fill('#pfind', 'enceladus'); eq(await a.page.locator('.ptile').count(), 1);
   await a.page.click('.ptile'); const n = await a.page.textContent('#mbox'); assert(/Not explored yet/.test(n) && !n.includes(await a.ev('PLACES.enceladus.what')), 'its fact stays a surprise');
   eq(a.errors, [], 'errors'); await a.close();
 });

@@ -81,6 +81,7 @@ function timerRanOut(T) {
   Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
   if (brk) {
     T.trip = newTrip();
+    T.len = PRESETS.find(p => p[0] === T.mode)?.[2] ?? T.len; // a changed length was only for that session
     delete T.pr;
   }
   save('logs');

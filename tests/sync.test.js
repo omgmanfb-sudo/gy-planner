@@ -324,3 +324,20 @@ test('timer: with both devices on the timer page, only the one that started it l
   eq([await B.ev('S.logs.timer.phase'), await B.ev('S.logs.timer.dev===thisDevice()')], ['focus', true], 'B takes over');
   eq(B.errors, []); await B.close();
 });
+
+test('timer: finishing early on one device while the other shows Today', async () => {
+  const c = cloud(), time = { ms: START };
+  const A = await apart(c, 'A', fixture(), time, 0); await settle(A); await A.set();
+  const B = await apart(c, 'B', {}, time, 4400); await settle(B); await B.set();
+  await ask(time, [A, B]);
+  await A.ev(`(location.hash='#focus',tabs.focusMode='p25',ACT.tStart())`); await settle(A, B);
+  time.ms += 15 * 60e3; for (const d of [A, B]) await d.set();
+  await A.ev(`(finishEarly(S.logs.timer),save('logs'))`); await settle(A, B);
+  await B.ev(`(location.hash='#today',render())`);
+  time.ms += 15000; await B.set(); await B.page.clock.runFor(2100);
+  eq([await B.page.textContent('.hero .dial .mid b'), B.errors], ['0:00', []], 'B waits quietly');
+  await A.set(); await A.page.clock.runFor(1100); await settle(A, B);
+  eq([await A.ev('S.logs.timer'), await B.ev('S.logs.timer'), await A.ev('S.logs.places.length')], [null, null, 1], 'A logs it');
+  eq([await A.ev('conflictSecs()'), await B.ev('conflictSecs()'), A.errors, B.errors], [[], [], [], []]);
+  await A.close(); await B.close();
+});

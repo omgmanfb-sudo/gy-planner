@@ -33,7 +33,8 @@ const nowMin = () => {
   const v = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
   return v < DS ? v + 1440 : v;
 };
-const today = () => ymd(new Date(Date.now() - DS * 60000));
+const dayOf = ms => ymd(new Date(ms - DS * 60000)); // the planner day a moment belongs to
+const today = () => dayOf(Date.now());
 const dur = (a, b) => {
   const x = tmin(a),
     y = tmin(b);

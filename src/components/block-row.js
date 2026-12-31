@@ -63,7 +63,7 @@ function unlogged(d, b, mine = () => true) {
   }
   return mins * 2 <= end - from ? null : { start: hhmm(long[0]), end: hhmm(long[1]), mins };
 }
-const timerStillOn = () => toast('The timer is still running. Press Stop & log to save its time.', 6000);
+const timerStillOn = () => toast('The timer is still running. Stop it to save its time.', 6000);
 ACT.tick = (ds, el) => {
   const r = dayRec(ds.d);
   r.ticks = r.ticks || {};

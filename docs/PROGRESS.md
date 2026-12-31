@@ -252,4 +252,4 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - **Finished early** (from 10 focused minutes) lands at the new place and logs only the time studied. `T.fin` holds those seconds; the timer then runs 14 more seconds for the landing. Stopping before 10 minutes reaches nothing.
 - **Extra time.** A study slot no longer ends at zero. It lands, then counts up until you stop it, and all of it is logged. After more than 30 extra minutes it asks whether to log until the planned end or until now. If the next study slot has begun, one button logs the last one and starts it.
 - A 25, 50 or 90 minute timer still goes to its break by itself. Fixed: when Orbit was closed at that moment, the time until you opened it again was logged too.
-- 12 new tests in `tests/places.test.js`.
+- 15 new tests, in `tests/places.test.js` and `tests/sync.test.js`.

@@ -38,16 +38,12 @@ function placesList() {
 }
 // Sets you opened yourself stay open when the page is redrawn.
 const placesOpen = new Set();
-document.addEventListener(
-  'toggle',
-  e => {
-    const id = e.target.dataset?.set;
-    if (!id) return;
-    if (e.target.open) placesOpen.add(id);
-    else placesOpen.delete(id);
-  },
-  true,
-);
+document.addEventListener('click', e => {
+  const set = e.target.closest?.('.pcard>summary')?.parentNode; // still as it was before this press
+  if (!set) return;
+  if (set.open) placesOpen.delete(set.dataset.set);
+  else placesOpen.add(set.dataset.set);
+});
 document.addEventListener('input', e => {
   if (e.target.id !== 'pfind') return;
   placesFind = e.target.value;
