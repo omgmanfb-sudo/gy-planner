@@ -16,7 +16,7 @@
 /* accent as a fill, text on that fill, and accent as text (theme.js replaces these with your chosen accent) */
 --hi:light-dark(#5a55d6,#a9b4ff);--hiink:light-dark(#ffffff,#1b1a12);--acc:light-dark(#5a55d6,#a9b4ff);
 --ok:light-dark(#0f7a53,#3ccf91);--bad:light-dark(#c8352f,#ff7a72);--warn:light-dark(#8f5400,#ffb547);
---now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
+--gold:light-dark(#8a6100,#f0c24b);--now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
 --night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
 /* the space scene: its sky, words, buttons and lines */
 --space:#02020a;--spaceink:#e4e2f0;--spacemute:#cbc9dc;--spacebtn:rgba(46,45,62,.88);--spacebtn2:rgba(12,12,22,.55);--spaceline:rgba(255,255,255,.26);
@@ -357,6 +357,18 @@ td.r,th.r{text-align:right}td.w{min-width:220px}
 .timerfull,.timerfull body{overflow:hidden}.timerfull body{visibility:hidden}.timerfull :is(.timer.full,#modal,#toast){visibility:visible}
 @media(min-width:760px){.timer:not(.full){padding-top:40px}}
 @media(max-height:460px){.timer.full{padding-block:12px;gap:8px}.timer.full .dial{width:46vh}}
+/* changing when the timer ends */
+.timer button.clock{border:0;background:none;color:inherit;padding:0 6px;cursor:pointer;border-radius:14px;text-shadow:inherit}
+.space .ends{background:var(--spacebtn);text-shadow:none}.space .ends .btn{background:transparent;color:var(--spaceink);font-variant-numeric:tabular-nums}
+.ends .btn:not([data-act=tEnd]){min-width:calc(var(--ctl) + 10px)}.ends [data-act=tEnd]{border-inline:1px solid var(--spaceline);border-radius:0;padding-inline:14px}
+.hero .acts .ends{flex:0 1 auto}.hero .ends .btn{padding-inline:9px}.hero .acts .ends .btn{flex:1 0 auto;min-height:calc(max(40px,var(--ctl)) - 4px)}
+/* the place you landed at */
+.found{display:grid;gap:4px;justify-items:center;color:var(--spaceink);font-size:var(--t-sub);line-height:1.35;text-wrap:balance}
+.found b{font-size:calc(28*var(--pt));font-weight:700;letter-spacing:-.015em;line-height:1.15}
+.found.fresh{animation:found .9s var(--ease)}@keyframes found{from{opacity:0;transform:translateY(10px)}}
+.arrived{display:flex;gap:14px;align-items:center;padding:12px;margin-bottom:14px;border-radius:var(--r);background:var(--bg2)}.arrived>div{min-width:0;display:grid;gap:3px}
+/* a choice with a line of explanation */
+.btn.choice{display:grid;place-content:center start;justify-items:start;gap:3px;padding:12px 16px;border-radius:var(--rc);text-align:left}.btn.choice span{font-size:var(--t-foot);color:var(--mute);font-weight:400}
 /* Reward animations: the full-screen scene, the message with the small ring, and the tick's little bounce. */
 .bigwin{position:fixed;inset:0;z-index:70;background:var(--space);color:var(--spacewhite);opacity:0;transition:opacity .28s ease;cursor:pointer;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .bigwin.on{opacity:1}
@@ -401,6 +413,27 @@ body:has(#toast:not(:empty)) .rpill{margin-bottom:68px}
 #skysay.up{bottom:auto;top:14px}#skysay.on{opacity:1;transform:none}#skysay b{display:block;font-size:var(--t-sub);color:#fff}#skysay span{font-size:var(--t-foot);color:var(--spacemute);font-variant-numeric:tabular-nums}
 .skyrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:var(--ctl);flex-wrap:nowrap;gap:12px!important;padding:9px 0;border-bottom:.5px solid var(--line)}
 .skyrow .dot{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}.skyrow>span{display:grid;gap:1px}
+/* The focus timer's places: their pictures, the sets on the timer page and the Places page. */
+.ppic{display:block;width:var(--s);height:var(--s);max-width:100%;border-radius:26%;overflow:hidden;background:var(--space);flex:none;box-shadow:inset 0 0 0 1px var(--spaceline)}
+.ppic img{display:block;width:100%;height:100%;opacity:0;transition:opacity .25s}.ppic img[src]{opacity:1}
+.ptile{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;position:relative;border-radius:14px;transition:transform .15s}.ptile:active{transform:scale(.95)}
+.pset{margin-top:14px}.pset h3{margin:0;font-size:var(--t-sub);font-weight:600}
+.prow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* the gold badge of a finished set */
+.gold{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-foot);font-weight:600;color:var(--gold);white-space:nowrap}.gold .ico{width:14px;height:14px}
+/* the page */
+.btn.back{background:var(--card)}
+.pfilter{gap:12px;margin-bottom:var(--gap)}.pfilter input{flex:1 1 200px;max-width:340px;width:auto;background:var(--card)}
+#plist section{margin-bottom:28px}#plist section>h2{margin:0}#plist section>p{margin:2px 0 12px}
+.psets{display:grid;gap:12px;align-items:start}
+.pcard>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:28px;cursor:pointer}.pcard>summary::-webkit-details-marker{display:none}
+.pcard>summary h3{margin:0;font-weight:600}.pcard>summary>.ico{width:14px;height:14px;color:var(--mute);transition:transform .2s;flex:none}.pcard[open]>summary>.ico{transform:rotate(90deg)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:16px 8px;margin-top:14px}
+.pgrid .ptile{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center}
+.pgrid b{font-size:var(--t-foot);font-weight:500;line-height:1.25;margin-top:4px;overflow-wrap:anywhere;text-wrap:balance}.pgrid small{font-size:var(--t-cap);color:var(--mute)}
+.pbig{display:grid;place-items:center;margin:4px 0 14px}.pbig .ppic{border-radius:28px}
+@media(min-width:1000px){.psets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:759px){.pfilter .seg{flex:1 0 100%}.pfilter input{max-width:none}}
 /* Layouts used by one page only: Schedule, Revision, More and Appearance. */
 /* Schedule: blocks read like a list, and turn into fields when you point at or tap them */
 .blocks td{padding-block:5px}.blocks td:nth-child(-n+2){width:112px}.blocks td:nth-child(4){width:128px}.blocks td:last-child{width:34px}
@@ -1363,16 +1396,19 @@ const tplArr = () => {
 // Seconds focused so far, without pauses. T.at is on the shared clock, so every device works out the same number.
 const elapsed = T => (T.acc || 0) + (T.paused ? 0 : Math.max(0, sharedNow() - T.at) / 1000);
 // text: what the clock shows. part: how far round the ring, 0 to 1. over: the time set has run out.
+// extra: a study slot that ran past its planned end, so the clock counts up.
 function focusClock(T) {
   const el = elapsed(T);
   const tgt = (T.phase === 'break' ? T.brk : T.len) * 60; // 0 is the stopwatch, which counts up
-  const s = Math.max(0, Math.round(tgt ? tgt - el : el));
+  const extra = inExtra(T);
+  const s = Math.max(0, Math.round(extra ? el - tgt : tgt ? tgt - el : el));
   const h = Math.floor(s / 3600),
     m = Math.floor((s % 3600) / 60);
   return {
-    text: (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60),
+    text: (extra ? '+' : '') + (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60),
+    extra,
     part: tgt ? el / tgt : (el % 3600) / 3600, // the stopwatch goes round once an hour
-    over: !!tgt && !T.paused && el >= tgt,
+    over: !!tgt && !extra && !T.paused && el >= tgt,
   };
 }
 // When a timer runs out, the device that last started it moves it on. Another device does that only if nothing has come
@@ -1394,40 +1430,539 @@ function everySecond(f) {
   f();
 }
 
-// The places the focus timer can fly to, and how far apart they are.
+// Changes how long the running focus timer lasts: more or less time, an exact end, finishing early, and the extra time after a study slot.
 
-// n: name in a sentence, s: short name, what: one line about it.
-// In the solar system, au is the distance from the Sun (Earth = 1) and moon is how far a moon is from its planet, in millions of km.
-// Outside it, sky is where the place is: [right ascension in hours, declination in degrees, light-years from Earth].
-// wide: 1 means it is too big to orbit, so you stop at it.
-// Saved logs use the id, so never change one. To add a place, add it here and give it a look in components/space-looks.js.
-const PLACES = {
-  earth: { s: 'Earth', what: 'Home', au: 1 },
-  moon: { n: 'the Moon', s: 'Moon', what: 'Earth’s only moon', au: 1, moon: 0.384 },
+const TRIP_MIN = 10, // minutes you need to focus for a trip to count, and the shortest a timer can be made
+  LEN_MAX = 720,
+  ASK_AFTER = 30; // minutes of extra time after which stopping asks how much of it was study
+
+// ---------- extra time ----------
+// A study slot from your timetable keeps counting after its planned end. The other timers go to their break.
+// T.fin is set when you finish early: the seconds you had really focused. The ship then only needs its last moments to land.
+const extraSecs = T => (T.mode === 'block' && T.phase === 'focus' && T.len && !T.fin ? Math.max(0, elapsed(T) - T.len * 60) : 0);
+const inExtra = T => extraSecs(T) > 0;
+
+// Which buttons the timer needs now. early: too soon to land. mid: you can finish early. landing: it is on its way down.
+// extra: past the end of a study slot. over: the time ran out and nothing has moved it on yet.
+function timerStage(T) {
+  if (T.phase === 'break') return 'break';
+  if (!T.len) return 'stopwatch';
+  if (T.fin) return 'landing';
+  if (inExtra(T)) return 'extra';
+  if (secsLeft(T) <= 0) return 'over'; // its break is about to start
+  return elapsed(T) >= TRIP_MIN * 60 ? 'mid' : 'early';
+}
+const canChange = T => ['early', 'mid'].includes(timerStage(T));
+const secsLeft = T => T.len * 60 - elapsed(T);
+
+// ---------- changing the end ----------
+const timerEnds = T => clockNow(sharedNow() + secsLeft(T) * 1000);
+// Can this many minutes be added? Taking time off stops while there is still some left to run; Finished early does the rest.
+const canAdd = (T, mins) => canChange(T) && (mins > 0 ? T.len + mins <= LEN_MAX : T.len + mins >= TRIP_MIN && secsLeft(T) > -mins * 60 + LANDING);
+function addTime(T, mins) {
+  if (!canAdd(T, mins)) return false;
+  T.len += mins;
+  T.dev = thisDevice(); // this device now looks after the end
+  return true;
+}
+// Makes the timer end at a time of day like '16:30'. Returns what is wrong with it, or '' once it is done.
+function endAt(T, time) {
+  if (!canChange(T)) return 'This timer has already ended.';
+  const at = tmin(time);
+  if (at == null) return 'Choose a time.';
+  const now = new Date(sharedNow()),
+    mins = (at - (now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60) + 2880) % 1440,
+    len = elapsed(T) / 60 + mins;
+  if (mins > LEN_MAX) return 'That time has passed. To stop now, use the button under the clock.';
+  if (len < TRIP_MIN) return `A trip needs at least ${TRIP_MIN} minutes. Choose a later time.`;
+  if (len > LEN_MAX) return 'That is more than 12 hours. Choose an earlier time.';
+  T.len = len;
+  T.dev = thisDevice();
+  return '';
+}
+// Ends the session now and lets the ship land. Only the time up to this moment is logged.
+function finishEarly(T) {
+  T.fin = Math.max(1, elapsed(T));
+  T.len = (T.fin + Math.min(LANDING, secsLeft(T))) / 60;
+  if (T.paused) Object.assign(T, { paused: false, at: sharedNow() });
+  T.dev = thisDevice();
+}
+
+// ---------- what to log ----------
+// Keeps only the first so many seconds of focused time. segs: [start, end] pairs in milliseconds.
+function firstSecs(segs, secs) {
+  const out = [];
+  let left = secs * 1000;
+  for (const [a, b] of segs) {
+    if (left < 1000) break;
+    out.push([a, Math.min(b, a + left)]);
+    left -= b - a;
+  }
+  return out;
+}
+
+// Turns the running focus timer into a sitting to log: when it began and ended, the focused stretches, and what it was about.
+
+const timerSegs = T => {
+  const g = (T.segs || []).slice();
+  if (!T.paused && T.phase === 'focus') g.push([T.at, sharedNow()]);
+  return g.filter(z => z[1] - z[0] >= 1000);
+};
+// How much of the timer to log, in focused seconds. A timer that goes to its break stops at the time you set, even when Orbit was
+// closed and only noticed later. A study slot counts its extra time too.
+const timerSecs = T => T.fin || (T.len && T.mode !== 'block' ? Math.min(elapsed(T), T.len * 60) : elapsed(T));
+// secs: log only the first so many focused seconds.
+function fromTimer(T, secs = timerSecs(T)) {
+  const focus = T.phase === 'focus',
+    segs = focus ? firstSecs(timerSegs(T), secs) : [];
+  const mins = Math.max(1, Math.round((focus ? secs : 0) / 60));
+  // No item picked means Free study: no subject, no chapter.
+  const r = { ...sitFor(T.key), start: T.fStart || clockNow(sharedNow() - mins * 60000), end: clockNow(segs.at(-1)?.[1] ?? sharedNow()), to: '' };
+  if (segs.length) Object.assign(r, { segs, active: mins, start: clockNow(segs[0][0]) });
+  if (T.pr?.length) r.pr = T.pr.slice();
+  return r;
+}
+// Logs a sitting without showing the dialog, for when the next slot starts right away.
+const logQuietly = p =>
+  FORM.logSave({ ...p, date: today(), ch: p.ch ?? '', from: p.from ?? '', segs: p.segs ? JSON.stringify(p.segs) : '', pr: p.pr ? JSON.stringify(p.pr) : '' });
+
+// The places in our solar system that the focus timer can fly to.
+
+// n: name in a sentence, s: short name, what: one line about it. a: its kind, when it isn't the usual one for its set.
+// au: distance from the Sun (Earth = 1), averaged over its orbit. moon: how far a moon is from its planet, in millions of km.
+// Saved logs use the id, so never change one. To add a place: add it here (or in the files beside this one), put it in a set in
+// sets.js and give it a look in components/looks/.
+const SOLAR_PLACES = {
+  sun: { n: 'the Sun', s: 'Sun', a: 'A star', what: 'The star at the centre of it all. It holds 99.8% of the solar system’s mass', au: 0 },
   mercury: { s: 'Mercury', what: 'The closest planet to the Sun', au: 0.387 },
   venus: { s: 'Venus', what: 'The hottest planet in the solar system', au: 0.723 },
+  earth: { s: 'Earth', what: 'Home', au: 1 },
+  moon: { n: 'the Moon', s: 'Moon', a: 'A moon', what: 'Earth’s only moon', au: 1, moon: 0.384 },
   mars: { s: 'Mars', what: 'The red planet', au: 1.524 },
+
   jupiter: { s: 'Jupiter', what: 'The largest planet in the solar system', au: 5.203 },
-  io: { s: 'Io', what: 'A moon of Jupiter covered in volcanoes', au: 5.203, moon: 0.422 },
-  europa: { s: 'Europa', what: 'A moon of Jupiter covered in ice', au: 5.203, moon: 0.671 },
   saturn: { s: 'Saturn', what: 'The planet with the brightest rings', au: 9.537 },
-  titan: { s: 'Titan', what: 'Saturn’s largest moon, wrapped in orange haze', au: 9.537, moon: 1.222 },
   uranus: { s: 'Uranus', what: 'A planet that spins on its side', au: 19.19 },
   neptune: { s: 'Neptune', what: 'The farthest planet from the Sun', au: 30.07 },
+
+  io: { s: 'Io', what: 'A moon of Jupiter covered in volcanoes', au: 5.203, moon: 0.422 },
+  europa: { s: 'Europa', what: 'A moon of Jupiter covered in ice', au: 5.203, moon: 0.671 },
+  ganymede: { s: 'Ganymede', what: 'The largest moon in the solar system, bigger than Mercury', au: 5.203, moon: 1.07 },
+  callisto: { s: 'Callisto', what: 'One of the most cratered worlds we know', au: 5.203, moon: 1.883 },
+  amalthea: { s: 'Amalthea', what: 'A small, very red moon close to Jupiter', au: 5.203, moon: 0.181 },
+  thebe: { s: 'Thebe', what: 'Its dust feeds one of Jupiter’s faint rings', au: 5.203, moon: 0.222 },
+  metis: { s: 'Metis', what: 'The closest known moon to Jupiter. It goes round in 7 hours', au: 5.203, moon: 0.128 },
+  adrastea: { s: 'Adrastea', what: 'A tiny moon at the edge of Jupiter’s main ring', au: 5.203, moon: 0.129 },
+  himalia: { s: 'Himalia', what: 'The largest of Jupiter’s far-out moons', au: 5.203, moon: 11.44 },
+  elara: { s: 'Elara', what: 'Found in 1905, and probably a piece of a broken asteroid', au: 5.203, moon: 11.71 },
+
   pluto: { s: 'Pluto', what: 'A dwarf planet with a heart of ice', au: 39.48 },
-  proximab: { s: 'Proxima b', what: 'It orbits the closest star to the Sun', sky: [14.495, -62.68, 4.24] },
+  ceres: { s: 'Ceres', what: 'The largest object in the asteroid belt, with bright patches of salt', au: 2.77 },
+  eris: { s: 'Eris', what: 'Its discovery led to Pluto being called a dwarf planet', au: 74.3 },
+  haumea: { s: 'Haumea', what: 'Shaped like an egg, because it spins once every 4 hours', au: 43.1 },
+  makemake: { s: 'Makemake', what: 'Named after the creator god of Rapa Nui (Easter Island)', au: 45.4 },
+  gonggong: { s: 'Gonggong', a: 'Probably a dwarf planet', what: 'A red, icy world named after a Chinese water god', au: 75.9 },
+  quaoar: { s: 'Quaoar', a: 'Probably a dwarf planet', what: 'It has rings much farther out than anyone thought possible', au: 43.7 },
+  sedna: { s: 'Sedna', a: 'Probably a dwarf planet', what: 'One trip around the Sun takes it about 11,000 years', au: 690 },
+  orcus: { s: 'Orcus', a: 'Probably a dwarf planet', what: 'Its orbit is so like Pluto’s, but opposite, that it is called the anti-Pluto', au: 39.3 },
+
+  titan: { s: 'Titan', what: 'Saturn’s largest moon, wrapped in orange haze', au: 9.537, moon: 1.222 },
+  enceladus: { s: 'Enceladus', what: 'It sprays water from a hidden ocean into space', au: 9.537, moon: 0.238 },
+  mimas: { s: 'Mimas', what: 'One giant crater makes it look like the Death Star', au: 9.537, moon: 0.186 },
+  tethys: { s: 'Tethys', what: 'A moon of almost pure ice, with a canyon that runs most of the way round', au: 9.537, moon: 0.295 },
+  dione: { s: 'Dione', what: 'Bright cliffs of ice streak across one side', au: 9.537, moon: 0.378 },
+  rhea: { s: 'Rhea', what: 'Saturn’s second-largest moon', au: 9.537, moon: 0.527 },
+  iapetus: { s: 'Iapetus', what: 'One half is as dark as coal, the other as bright as snow', au: 9.537, moon: 3.562 },
+  hyperion: { s: 'Hyperion', what: 'It looks like a sponge and tumbles instead of spinning', au: 9.537, moon: 1.482 },
+  phoebe: { s: 'Phoebe', what: 'It goes round Saturn backwards, so it was probably captured', au: 9.537, moon: 12.93 },
+
+  pan: { s: 'Pan', what: 'A moon shaped like a ravioli, inside a gap in Saturn’s rings', au: 9.537, moon: 0.1336 },
+  daphnis: { s: 'Daphnis', what: 'It makes waves in the edges of Saturn’s rings as it passes', au: 9.537, moon: 0.1365 },
+  atlas: { s: 'Atlas', what: 'A tiny moon with a ridge that makes it look like a flying saucer', au: 9.537, moon: 0.1377 },
+  prometheus: { s: 'Prometheus', what: 'It pulls streamers out of Saturn’s thin F ring', au: 9.537, moon: 0.1394 },
+  pandora: { s: 'Pandora', what: 'A potato-shaped moon just outside Saturn’s F ring', au: 9.537, moon: 0.1417 },
+  janus: { s: 'Janus', what: 'It swaps orbits with its neighbour Epimetheus every four years', au: 9.537, moon: 0.1515 },
+  epimetheus: { s: 'Epimetheus', what: 'It shares almost the same orbit as Janus, and they never crash', au: 9.537, moon: 0.1514 },
+  helene: { s: 'Helene', what: 'It shares Dione’s orbit, always about a sixth of the way ahead', au: 9.537, moon: 0.3776 },
+  methone: { s: 'Methone', what: 'As smooth as an egg, with no craters seen on it', au: 9.537, moon: 0.1947 },
+
+  miranda: { s: 'Miranda', what: 'It has one of the tallest cliffs in the solar system, about 20 km high', au: 19.19, moon: 0.1298 },
+  ariel: { s: 'Ariel', what: 'The brightest of the moons of Uranus', au: 19.19, moon: 0.1909 },
+  umbriel: { s: 'Umbriel', what: 'The darkest of Uranus’s five big moons, with one bright ring', au: 19.19, moon: 0.266 },
+  titania: { s: 'Titania', what: 'The largest moon of Uranus', au: 19.19, moon: 0.4363 },
+  oberon: { s: 'Oberon', what: 'Found in 1787 by William Herschel, who also found Uranus', au: 19.19, moon: 0.5835 },
+  puck: { s: 'Puck', what: 'A small dark moon that Voyager 2 found in 1985', au: 19.19, moon: 0.086 },
+  cordelia: { s: 'Cordelia', what: 'It helps to hold Uranus’s brightest ring in place', au: 19.19, moon: 0.0498 },
+  caliban: { s: 'Caliban', what: 'It goes round Uranus backwards, more than 7 million km out', au: 19.19, moon: 7.167 },
+  sycorax: { s: 'Sycorax', what: 'The largest of the far-out moons of Uranus', au: 19.19, moon: 12.19 },
+
+  triton: { s: 'Triton', what: 'Neptune’s largest moon. It orbits backwards and has geysers', au: 30.07, moon: 0.3548 },
+  nereid: { s: 'Nereid', what: 'Its path is so stretched that it swings from 1 to 10 million km away', au: 30.07, moon: 5.514 },
+  proteus: { s: 'Proteus', what: 'A dark, boxy moon, almost too big to be that shape', au: 30.07, moon: 0.1177 },
+  larissa: { s: 'Larissa', what: 'It was seen by chance in 1981, then found again by Voyager 2', au: 30.07, moon: 0.0736 },
+  galatea: { s: 'Galatea', what: 'It may help to keep Neptune’s broken ring in pieces', au: 30.07, moon: 0.062 },
+  despina: { s: 'Despina', what: 'It goes round Neptune in 8 hours', au: 30.07, moon: 0.0526 },
+  naiad: { s: 'Naiad', what: 'It zigzags up and down past its neighbour Thalassa as they orbit', au: 30.07, moon: 0.0483 },
+  hippocamp: { s: 'Hippocamp', what: 'Neptune’s smallest known inner moon, probably a chip off Proteus', au: 30.07, moon: 0.1053 },
+
+  phobos: { s: 'Phobos', what: 'It is slowly falling towards Mars', au: 1.524, moon: 0.0094 },
+  deimos: { s: 'Deimos', what: 'The smaller of the two moons of Mars', au: 1.524, moon: 0.0235 },
+  charon: { s: 'Charon', what: 'It is half as wide as Pluto, and the two always face each other', au: 39.48, moon: 0.0196 },
+  nix: { s: 'Nix', what: 'A small moon of Pluto that tumbles as it orbits', au: 39.48, moon: 0.0487 },
+  hydra: { s: 'Hydra', what: 'The farthest known moon of Pluto, covered in clean ice', au: 39.48, moon: 0.0647 },
+  kerberos: { s: 'Kerberos', what: 'A moon of Pluto that looks like two lumps stuck together', au: 39.48, moon: 0.0578 },
+  styx: { s: 'Styx', what: 'The smallest known moon of Pluto. Hubble found it in 2012', au: 39.48, moon: 0.0426 },
+  dysnomia: { s: 'Dysnomia', what: 'The only known moon of the dwarf planet Eris', au: 74.3, moon: 0.0373 },
+  hiiaka: { s: 'Hiʻiaka', what: 'The larger of the two moons of the dwarf planet Haumea', au: 43.1, moon: 0.0499 },
+
+  vesta: { s: 'Vesta', what: 'The brightest asteroid. You can sometimes see it with your own eyes', au: 2.36 },
+  pallas: { s: 'Pallas', what: 'The second asteroid ever found, in 1802', au: 2.77 },
+  hygiea: { s: 'Hygiea', what: 'The fourth-largest asteroid, and almost perfectly round', au: 3.14 },
+  psyche: { s: 'Psyche', what: 'An asteroid rich in metal. A NASA spacecraft is on its way there', au: 2.92 },
+  ida: { s: 'Ida', what: 'The first asteroid found to have its own moon', au: 2.86 },
+  gaspra: { s: 'Gaspra', what: 'The first asteroid a spacecraft flew past, in 1991', au: 2.21 },
+  mathilde: { s: 'Mathilde', what: 'Darker than charcoal, with craters almost as big as itself', au: 2.65 },
+  lutetia: { s: 'Lutetia', what: 'A 100 km asteroid that Rosetta flew past in 2010', au: 2.44 },
+  kleopatra: { s: 'Kleopatra', what: 'Shaped like a dog bone, with two small moons', au: 2.79 },
+
+  eros: { s: 'Eros', what: 'The first asteroid a spacecraft orbited and landed on', au: 1.458 },
+  bennu: { s: 'Bennu', what: 'A piece of it came back to Earth in 2023', au: 1.126 },
+  ryugu: { s: 'Ryugu', what: 'Japan’s Hayabusa2 brought a sample of it home in 2020', au: 1.19 },
+  itokawa: { s: 'Itokawa', what: 'The first asteroid we brought dust home from', au: 1.324 },
+  apophis: { s: 'Apophis', what: 'It passes closer than our TV satellites on 13 April 2029, and will miss', au: 0.922 },
+  didymos: { s: 'Didymos', what: 'An asteroid with a small moon, Dimorphos', au: 1.643 },
+  dimorphos: { s: 'Dimorphos', what: 'NASA crashed a spacecraft into it in 2022 and changed its orbit', au: 1.643, moon: 0.0012 },
+  toutatis: { s: 'Toutatis', what: 'A long, tumbling asteroid. China’s Chang’e 2 flew past in 2012', au: 3.02 },
+
+  halley: { n: 'Halley’s Comet', s: 'Halley', what: 'It comes back about every 76 years. Next time: 2061', au: 26.2 },
+  churyumov: { n: 'Comet 67P', s: '67P', what: 'The first comet we landed on, in 2014. It is shaped like a duck', au: 4.17 },
+  tempel1: { n: 'Comet Tempel 1', s: 'Tempel 1', what: 'NASA shot a copper block into it in 2005 to see inside', au: 3.55 },
+  wild2: { n: 'Comet Wild 2', s: 'Wild 2', what: 'The Stardust probe brought its dust back to Earth in 2006', au: 3.95 },
+  hartley2: { n: 'Comet Hartley 2', s: 'Hartley 2', what: 'A small, peanut-shaped comet that throws out chunks of ice', au: 4.31 },
+  borrelly: { n: 'Comet Borrelly', s: 'Borrelly', what: 'Deep Space 1 flew past it in 2001', au: 4.31 },
+  halebopp: { n: 'Comet Hale-Bopp', s: 'Hale-Bopp', what: 'People could see it without a telescope for 18 months', au: 265 },
+  encke: { n: 'Comet Encke', s: 'Encke', what: 'It goes round the Sun every 3.3 years', au: 3.01 },
+
+  arrokoth: { s: 'Arrokoth', what: 'The farthest object a spacecraft has visited, shaped like a snowman', au: 44.6 },
+  varuna: { s: 'Varuna', what: 'A long world that spins once every 6 hours', au: 43 },
+  ixion: { s: 'Ixion', what: 'It goes round the Sun twice for every three trips by Neptune', au: 39.7 },
+  salacia: { s: 'Salacia', what: 'A dark world with a moon called Actaea', au: 42.2 },
+  chariklo: { s: 'Chariklo', what: 'The first small body found to have rings', au: 15.8 },
+  chiron: { s: 'Chiron', what: 'Partly like an asteroid, partly like a comet', au: 13.7 },
+};
+
+// The stars, dead stars and black holes that the focus timer can fly to.
+
+// sky: where it is: [right ascension in hours, declination in degrees, light-years from Earth].
+// orb: how far it is from its star, or a star from its partner, in Earth-Sun distances. The rest is explained in solar.js.
+const STAR_PLACES = {
+  proxima: { s: 'Proxima Centauri', what: 'The closest star to the Sun', sky: [14.495, -62.68, 4.24] },
+  rigilkent: { s: 'Alpha Centauri A', what: 'A close match for our Sun, and the brightest star of the nearest system', sky: [14.66, -60.83, 4.37] },
+  toliman: { s: 'Alpha Centauri B', what: 'It circles Alpha Centauri A once every 80 years', sky: [14.66, -60.83, 4.37], orb: 23.5 },
+  barnard: { n: 'Barnard’s Star', s: 'Barnard’s Star', what: 'No other star moves across our sky as fast', sky: [17.963, 4.69, 5.96] },
+  wolf359: { s: 'Wolf 359', what: 'A red dwarf so dim that you need a telescope to see it', sky: [10.941, 7.01, 7.86] },
+  lalande21185: { s: 'Lalande 21185', what: 'One of the brightest red dwarfs, still too dim for the naked eye', sky: [11.055, 35.97, 8.3] },
+  epseridani: { s: 'Epsilon Eridani', what: 'A young star with belts of dust and a planet', sky: [3.549, -9.46, 10.5] },
+  taucet: { s: 'Tau Ceti', what: 'A quiet star, much like the Sun but a little smaller', sky: [1.734, -15.94, 11.9] },
+  cygni61: { s: '61 Cygni', what: 'The first star whose distance was measured, in 1838', sky: [21.115, 38.75, 11.4] },
+
+  sirius: { s: 'Sirius', what: 'The brightest star in the night sky', sky: [6.752, -16.72, 8.6] },
+  canopus: { s: 'Canopus', what: 'The second-brightest star at night. Spacecraft use it to find their way', sky: [6.399, -52.7, 310] },
+  arcturus: { s: 'Arcturus', what: 'An orange giant, about 25 times as wide as the Sun', sky: [14.261, 19.18, 36.7] },
+  vega: { s: 'Vega', what: 'It was the North Star about 14,000 years ago, and will be again', sky: [18.616, 38.78, 25] },
+  capella: { s: 'Capella', what: 'It looks like one star but is really four', sky: [5.278, 46, 43] },
+  procyon: { s: 'Procyon', what: 'It has a white dwarf circling it', sky: [7.655, 5.22, 11.5] },
+  achernar: { s: 'Achernar', what: 'It spins so fast that it bulges out at the middle', sky: [1.629, -57.24, 139] },
+  altair: { s: 'Altair', what: 'It spins once in under 10 hours. The Sun takes about 25 days', sky: [19.846, 8.87, 16.7] },
+  aldebaran: { s: 'Aldebaran', what: 'The orange eye of Taurus, the bull', sky: [4.599, 16.51, 65] },
+  spica: { s: 'Spica', what: 'Two hot stars so close that they circle each other in 4 days', sky: [13.42, -11.16, 250] },
+
+  betelgeuse: { s: 'Betelgeuse', what: 'A red supergiant star in Orion', sky: [5.92, 7.41, 550] },
+  rigel: { s: 'Rigel', what: 'A blue supergiant, and Orion’s brightest star', sky: [5.242, -8.2, 860] },
+  bellatrix: { s: 'Bellatrix', what: 'Orion’s left shoulder. Its name is Latin for “female warrior”', sky: [5.419, 6.35, 250] },
+  alnitak: { s: 'Alnitak', what: 'The eastern star of Orion’s Belt', sky: [5.679, -1.94, 1260] },
+  alnilam: { s: 'Alnilam', what: 'The middle star of Orion’s Belt, and the most powerful of the three', sky: [5.604, -1.2, 1250] },
+  mintaka: { s: 'Mintaka', what: 'The western star of Orion’s Belt, almost exactly above the equator', sky: [5.533, -0.3, 1200] },
+  saiph: { s: 'Saiph', what: 'Orion’s right knee', sky: [5.796, -9.67, 650] },
+
+  dubhe: { s: 'Dubhe', what: 'One of the two pointer stars that lead you to the North Star', sky: [11.062, 61.75, 123] },
+  merak: { s: 'Merak', what: 'The other pointer star that leads you to the North Star', sky: [11.031, 56.38, 80] },
+  phecda: { s: 'Phecda', what: 'The bottom corner of the Big Dipper’s bowl, nearest the handle', sky: [11.897, 53.69, 83] },
+  megrez: { s: 'Megrez', what: 'The dimmest of the seven stars of the Big Dipper', sky: [12.257, 57.03, 81] },
+  alioth: { s: 'Alioth', what: 'The brightest star of the Big Dipper', sky: [12.9, 55.96, 83] },
+  mizar: { s: 'Mizar', what: 'The first double star seen through a telescope', sky: [13.399, 54.93, 83] },
+  alcor: { s: 'Alcor', what: 'The faint star beside Mizar. Seeing both was an old eyesight test', sky: [13.42, 54.99, 82] },
+  alkaid: { s: 'Alkaid', what: 'The tip of the Big Dipper’s handle', sky: [13.792, 49.31, 104] },
+
+  polaris: { s: 'Polaris', what: 'The North Star', sky: [2.53, 89.26, 447] },
+  algol: { s: 'Algol', what: 'The Demon Star. It dims every 2.9 days as its partner passes in front', sky: [3.136, 40.96, 90] },
+  albireo: { s: 'Albireo', what: 'Through a telescope it is two stars, one gold and one blue', sky: [19.512, 27.96, 380] },
+  castor: { s: 'Castor', what: 'It looks like one star but is really six', sky: [7.577, 31.89, 51] },
+  pollux: { s: 'Pollux', what: 'An orange giant with a planet of its own', sky: [7.755, 28.03, 34] },
+  regulus: { s: 'Regulus', what: 'The heart of Leo, the lion', sky: [10.14, 11.97, 79] },
+  fomalhaut: { s: 'Fomalhaut', what: 'A young star with rings of dust around it', sky: [22.961, -29.62, 25] },
+  mira: { s: 'Mira', what: 'It fades from view and comes back about every 11 months', sky: [2.322, -2.98, 300] },
+  tabby: { n: 'Tabby’s Star', s: 'Tabby’s Star', what: 'Its light dips in a strange way, probably because of dust', sky: [20.104, 44.46, 1470] },
+
+  antares: { s: 'Antares', what: 'The red heart of Scorpius. In the Sun’s place it would swallow Mars', sky: [16.49, -26.43, 550] },
+  deneb: { s: 'Deneb', what: 'One of the farthest stars you can see with your own eyes', sky: [20.691, 45.28, 2030] },
+  mucep: { s: 'Mu Cephei', what: 'Herschel’s Garnet Star, one of the reddest you can see', sky: [21.725, 58.78, 1370] },
+  vycma: { s: 'VY Canis Majoris', what: 'One of the largest stars known, over 1,000 times as wide as the Sun', sky: [7.383, -25.77, 3800] },
+  uyscuti: { s: 'UY Scuti', what: 'A red supergiant that was once thought to be the largest star', sky: [18.46, -12.47, 5870] },
+  etacar: { s: 'Eta Carinae', what: 'It almost blew apart in the 1840s, and survived', sky: [10.751, -59.68, 7500] },
+  wohg64: { s: 'WOH G64', what: 'The first star outside our galaxy to have a close-up picture', sky: [4.92, -68.34, 160000] },
+
+  siriusb: { s: 'Sirius B', a: 'A white dwarf', what: 'As heavy as the Sun but only as big as Earth', sky: [6.752, -16.72, 8.6], orb: 20 },
+  vanmaanen: { n: 'Van Maanen’s Star', s: 'Van Maanen’s Star', a: 'A white dwarf', what: 'The closest white dwarf that stands alone', sky: [0.819, 5.39, 14.1] },
+  crabpulsar: { n: 'the Crab Pulsar', s: 'Crab Pulsar', what: 'It spins 30 times a second inside the Crab Nebula', sky: [5.578, 22.01, 6500] },
+  velapulsar: { n: 'the Vela Pulsar', s: 'Vela Pulsar', what: 'It flashes 11 times a second', sky: [8.589, -45.18, 950] },
+  geminga: { s: 'Geminga', what: 'A nearby pulsar that was found by its gamma rays', sky: [6.565, 17.77, 815] },
+  cp1919: { s: 'PSR B1919+21', what: 'The first pulsar, found by Jocelyn Bell Burnell in 1967', sky: [19.362, 21.88, 1000] },
+  hulsetaylor: { n: 'the Hulse–Taylor Pulsar', s: 'Hulse–Taylor Pulsar', what: 'Its shrinking orbit was the first sign of gravitational waves', sky: [19.258, 16.11, 21000] },
+  doublepulsar: { n: 'the Double Pulsar', s: 'Double Pulsar', what: 'The only known pair of pulsars circling each other', sky: [7.631, -30.66, 2400] },
+  sgr1806: { s: 'SGR 1806−20', a: 'A magnetar', what: 'Its flare in 2004 changed the top of Earth’s atmosphere', sky: [18.144, -20.41, 28000] },
+
+  blackhole: { n: 'Sagittarius A*', s: 'Sagittarius A*', what: 'The black hole at the centre of our galaxy', sky: [17.761, -29.01, 27000] },
+  cygx1: { s: 'Cygnus X-1', what: 'The first object widely agreed to be a black hole', sky: [19.973, 35.2, 7200] },
+  m87hole: { s: 'M87*', what: 'The first black hole ever pictured, in 2019', sky: [12.514, 12.39, 54e6] },
+  v404cyg: { s: 'V404 Cygni', what: 'A black hole that woke up in 2015 and flared for two weeks', sky: [20.401, 33.87, 7800] },
+  gaiabh1: { s: 'Gaia BH1', what: 'The closest black hole we know', sky: [17.478, -0.58, 1560] },
+  gaiabh3: { s: 'Gaia BH3', what: 'A sleeping black hole 33 times as heavy as the Sun', sky: [19.655, 14.93, 1930] },
+  a0620: { s: 'A0620−00', what: 'A black hole eating a small orange star, very slowly', sky: [6.379, -0.35, 4700] },
+  grs1915: { s: 'GRS 1915+105', what: 'It fires jets that seem to move faster than light, but don’t', sky: [19.253, 10.95, 28000] },
+};
+
+// The planets around other stars that the focus timer can fly to.
+
+// Positions, distances and orb come from the NASA Exoplanet Archive (read 31 Dec 2026). What sky and orb mean is explained in stars.js.
+const TRAPPIST = [23.108, -5.04, 40.5],
+  KEPLER47 = [19.687, 46.92, 3340],
+  KEPLER62 = [18.881, 45.35, 981],
+  HR8799 = [23.125, 21.13, 134.5],
+  PDS70 = [14.136, -41.4, 369],
+  PROXIMA = [14.495, -62.68, 4.24];
+const WORLD_PLACES = {
+  trappist1b: { s: 'TRAPPIST-1b', what: 'The closest of the seven to its star. A year there lasts 1.5 days', sky: TRAPPIST, orb: 0.0115 },
+  trappist1c: { s: 'TRAPPIST-1c', what: 'About as big as Venus, and it seems to have little or no air', sky: TRAPPIST, orb: 0.0158 },
+  trappist1d: { s: 'TRAPPIST-1d', what: 'The smallest but one of the seven, on the hot edge of the mild zone', sky: TRAPPIST, orb: 0.0223 },
+  trappist1e: { s: 'TRAPPIST-1e', what: 'One of seven rocky planets around one star', sky: TRAPPIST, orb: 0.0293 },
+  trappist1f: { s: 'TRAPPIST-1f', what: 'About as big as Earth, and a little cooler than Mars', sky: TRAPPIST, orb: 0.0385 },
+  trappist1g: { s: 'TRAPPIST-1g', what: 'The largest of the seven, a little bigger than Earth', sky: TRAPPIST, orb: 0.0468 },
+  trappist1h: { s: 'TRAPPIST-1h', what: 'The farthest and coldest of the seven', sky: TRAPPIST, orb: 0.0619 },
+
+  proximab: { s: 'Proxima b', what: 'It orbits the closest star to the Sun', sky: PROXIMA, orb: 0.0485 },
+  proximad: { s: 'Proxima d', what: 'One of the lightest planets found around another star', sky: PROXIMA, orb: 0.0288 },
+  barnardb: { s: 'Barnard b', what: 'Smaller than Earth, with a year of about 3 days', sky: [17.963, 4.74, 5.96], orb: 0.0229 },
+  ross128b: { s: 'Ross 128 b', what: 'It circles a calm red star that is slowly coming towards us', sky: [11.796, 0.8, 11] },
+  teegardenb: { s: 'Teegarden’s Star b', what: 'About as heavy as Earth, around a very small, dim star', sky: [2.885, 16.86, 12.5] },
+  wolf1061c: { s: 'Wolf 1061 c', what: 'A super-Earth on the warm edge of the mild zone', sky: [16.505, -12.67, 14] },
+  luytenb: { s: 'Luyten b', what: 'In 2017 a radio message was sent to this planet. It arrives around 2030', sky: [7.457, 5.23, 19.3] },
+  gj667cc: { s: 'Gliese 667 Cc', what: 'Its sky has three suns, one near and two far', sky: [17.317, -35, 23.6] },
+  aegir: { s: 'AEgir', what: 'A giant planet of Epsilon Eridani, one of the closest like Jupiter', sky: [3.549, -9.46, 10.5], orb: 3.53 },
+  lhs1140b: { s: 'LHS 1140 b', what: 'It may be a world of ice with an ocean', sky: [0.75, -15.27, 48.9] },
+
   peg51b: { s: '51 Pegasi b', what: 'The first planet found around a star like the Sun', sky: [22.958, 20.77, 50.6] },
   hd189733b: { s: 'HD 189733 b', what: 'A deep blue planet where it may rain glass', sky: [20.012, 22.71, 64.5] },
+  hd209458b: { s: 'HD 209458 b', what: 'The first planet seen crossing in front of its star', sky: [22.053, 18.88, 157.5] },
+  wasp12b: { s: 'WASP-12b', what: 'Its star is pulling it into an egg shape and eating it', sky: [6.509, 29.67, 1390] },
+  wasp121b: { s: 'WASP-121b', what: 'So hot that metals drift through its air as gas', sky: [7.173, -39.1, 880] },
+  kelt9b: { s: 'KELT-9b', what: 'The hottest giant planet known, hotter than many stars', sky: [20.524, 39.94, 667] },
+  tres2b: { s: 'TrES-2b', what: 'The darkest planet known. It reflects less light than coal', sky: [19.121, 49.32, 705] },
+  wasp76b: { s: 'WASP-76b', what: 'It may rain iron on the night side', sky: [1.776, 2.7, 634] },
+  hatp7b: { s: 'HAT-P-7b', what: 'It goes round its star tilted almost upside down', sky: [19.483, 47.97, 1110] },
+  wasp17b: { s: 'WASP-17b', what: 'A puffed-up planet with tiny crystals of quartz in its clouds', sky: [15.997, -28.06, 1320] },
+
   cancri55e: { s: '55 Cancri e', what: 'A planet hot enough to melt rock', sky: [8.877, 28.33, 41] },
-  trappist1e: { s: 'TRAPPIST-1e', what: 'One of seven rocky planets around one star', sky: [23.108, -5.04, 40.7] },
-  kepler16b: { s: 'Kepler-16b', what: 'A planet with two suns', sky: [19.272, 51.76, 245] },
+  corot7b: { s: 'CoRoT-7b', what: 'The first rocky planet confirmed around another star', sky: [6.73, -1.06, 520] },
+  kepler10b: { s: 'Kepler-10b', what: 'The first rocky planet the Kepler telescope found', sky: [19.045, 50.24, 605] },
+  k2141b: { s: 'K2-141b', what: 'It may have an ocean of lava and rain made of rock', sky: [23.394, -1.19, 202] },
+  kepler78b: { s: 'Kepler-78b', what: 'A year there lasts eight and a half hours', sky: [19.583, 44.45, 406] },
+  toi561b: { s: 'TOI-561 b', what: 'A lava world around one of the oldest stars in our galaxy', sky: [9.879, 6.22, 280] },
+  lhs3844b: { s: 'LHS 3844 b', what: 'A bare, dark rock with no air', sky: [22.7, -69.17, 48.5] },
+  gj367b: { s: 'GJ 367 b', what: 'A small, heavy world, probably made mostly of iron', sky: [9.741, -45.78, 30.7] },
+
   kepler186f: { s: 'Kepler-186f', what: 'An Earth-size planet around a red star', sky: [19.91, 43.95, 579] },
-  betelgeuse: { s: 'Betelgeuse', what: 'A red supergiant star in Orion', sky: [5.92, 7.41, 550] },
-  orion: { n: 'the Orion Nebula', s: 'Orion Nebula', what: 'A cloud of gas where stars are born', sky: [5.588, -5.39, 1500], wide: 1 },
-  blackhole: { n: 'Sagittarius A*', s: 'Sagittarius A*', what: 'The black hole at the centre of our galaxy', sky: [17.761, -29.01, 27000] },
-  andromeda: { n: 'the Andromeda Galaxy', s: 'Andromeda', what: 'The closest large galaxy to ours', sky: [0.712, 41.27, 2500000], wide: 1 },
+  kepler452b: { s: 'Kepler-452b', what: 'It has a star like the Sun and a year of 385 days', sky: [19.734, 44.28, 1800] },
+  kepler22b: { s: 'Kepler-22b', what: 'Kepler’s first planet in the mild zone of a star like the Sun', sky: [19.281, 47.88, 635] },
+  kepler442b: { s: 'Kepler-442b', what: 'A little bigger than Earth, in the mild zone of an orange star', sky: [19.024, 39.28, 1190] },
+  kepler62e: { s: 'Kepler-62e', what: 'It may be covered by one endless ocean', sky: KEPLER62, orb: 0.427 },
+  kepler62f: { s: 'Kepler-62f', what: 'A chilly neighbour of Kepler-62e, in the same mild zone', sky: KEPLER62, orb: 0.718 },
+  kepler1649c: { s: 'Kepler-1649c', what: 'Almost Earth’s size. A computer missed it and people found it', sky: [19.5, 41.83, 301] },
+  toi700d: { s: 'TOI-700 d', what: 'The first Earth-size planet that TESS found in a mild zone', sky: [6.473, -65.58, 101.5] },
+  k218b: { s: 'K2-18b', what: 'Webb found methane and carbon dioxide in its air', sky: [11.504, 7.59, 124] },
+
+  kepler16b: { s: 'Kepler-16b', what: 'A planet with two suns', sky: [19.272, 51.76, 245] },
+  kepler34b: { s: 'Kepler-34b', what: 'Both of its suns are much like ours', sky: [19.762, 44.64, 5870] },
+  kepler35b: { s: 'Kepler-35b', what: 'It circles both of its suns every 131 days', sky: [19.633, 46.69, 5930] },
+  kepler38b: { s: 'Kepler-38b', what: 'A planet around two suns, one big and one small', sky: [19.122, 42.28, 3830] },
+  kepler47b: { s: 'Kepler-47b', what: 'The inner planet of the first family found around two suns', sky: KEPLER47, orb: 0.288 },
+  kepler47c: { s: 'Kepler-47c', what: 'The outer planet of the family, in the mild zone of two suns', sky: KEPLER47, orb: 0.964 },
+  kepler47d: { s: 'Kepler-47d', what: 'The middle planet, and the last of the three to be found', sky: KEPLER47, orb: 0.699 },
+  kepler1647b: { s: 'Kepler-1647b', what: 'As big as Jupiter. One trip around its two suns takes 3 years', sky: [19.877, 40.66, 3950] },
+  toi1338b: { s: 'TOI-1338 b', what: 'Found by a 17-year-old on the third day of his work at NASA', sky: [6.142, -59.54, 1300] },
+
+  hr8799b: { s: 'HR 8799 b', what: 'The outermost of four giant planets caught in one photo', sky: HR8799, orb: 68 },
+  hr8799c: { s: 'HR 8799 c', what: 'Water and carbon monoxide have been found in its air', sky: HR8799, orb: 38 },
+  hr8799d: { s: 'HR 8799 d', what: 'One of the first planets around another star seen in a photo, in 2008', sky: HR8799, orb: 24 },
+  hr8799e: { s: 'HR 8799 e', what: 'The innermost of the four, with a storm-filled sky', sky: HR8799, orb: 16.4 },
+  betapicb: { s: 'Beta Pictoris b', what: 'A day there lasts only about 8 hours', sky: [5.788, -51.07, 63.4] },
+  pds70b: { s: 'PDS 70 b', what: 'A baby planet, pictured while it was still growing', sky: PDS70, orb: 20.8 },
+  pds70c: { s: 'PDS 70 c', what: 'It has a disc of dust around it that could make moons', sky: PDS70, orb: 34.3 },
+  eri51b: { s: '51 Eridani b', what: 'A young, cool giant with methane in its air', sky: [4.627, -2.47, 97] },
+  aflepb: { s: 'AF Leporis b', what: 'One of the lightest planets ever photographed from Earth', sky: [5.451, -11.9, 87.6] },
+
+  gj1214b: { s: 'GJ 1214 b', what: 'A steamy world hidden under thick haze', sky: [17.255, 4.96, 47.8] },
+  gj436b: { s: 'GJ 436 b', what: 'It trails a giant cloud of gas, like a comet', sky: [11.703, 26.7, 31.8] },
+  hd80606b: { s: 'HD 80606 b', what: 'It dives past its star and heats up by hundreds of degrees in hours', sky: [9.377, 50.6, 217] },
+  poltergeist: { s: 'Poltergeist', what: 'It circles a dead star, and was one of the first planets found beyond our own', sky: [13.001, 12.68, 1960] },
+  wasp107b: { s: 'WASP-107b', what: 'Almost as wide as Jupiter but about a tenth as heavy, like candy floss', sky: [12.559, -10.15, 211] },
+  wasp39b: { s: 'WASP-39b', what: 'Where Webb first found carbon dioxide on a planet of another star', sky: [14.488, -3.44, 698] },
+  gj504b: { s: 'GJ 504 b', what: 'A giant that would glow dark pink, like a cherry blossom', sky: [13.279, 9.42, 57.2] },
+  kepler51b: { s: 'Kepler-51b', what: 'One of the lightest planets for its size, as fluffy as candy floss', sky: [19.765, 49.94, 2560] },
+  hd106906b: { s: 'HD 106906 b', what: 'Hundreds of times as far from its stars as Earth is from the Sun', sky: [12.298, -55.98, 336] },
 };
+
+// The nebulae, star clusters and galaxies that the focus timer can fly to.
+
+// What sky means is explained in stars.js. wide: 1 means it is too big to orbit, so you stop at it.
+// For the farthest places the light-years say how long their light has travelled to reach us.
+const DEEP_PLACES = {
+  orion: { n: 'the Orion Nebula', s: 'Orion Nebula', what: 'A cloud of gas where stars are born', sky: [5.588, -5.39, 1350] },
+  carina: { n: 'the Carina Nebula', s: 'Carina Nebula', what: 'Four times as big as the Orion Nebula, and home to Eta Carinae', sky: [10.752, -59.87, 7500] },
+  lagoon: { n: 'the Lagoon Nebula', s: 'Lagoon Nebula', what: 'You can see it as a faint patch without a telescope', sky: [18.061, -24.38, 4100] },
+  eagle: { n: 'the Eagle Nebula', s: 'Eagle Nebula', what: 'Home of the Pillars of Creation', sky: [18.313, -13.81, 5700] },
+  trifid: { n: 'the Trifid Nebula', s: 'Trifid Nebula', what: 'Dark lanes of dust split it into three', sky: [18.045, -22.97, 4100] },
+  omega: { n: 'the Omega Nebula', s: 'Omega Nebula', what: 'Also called the Swan, for its shape', sky: [18.346, -16.17, 5500] },
+  rosette: { n: 'the Rosette Nebula', s: 'Rosette Nebula', what: 'A rose of gas with a hollow middle, blown out by young stars', sky: [6.515, 5.05, 5000] },
+  horsehead: { n: 'the Horsehead Nebula', s: 'Horsehead Nebula', what: 'A dark cloud shaped like a horse’s head, in front of glowing gas', sky: [5.684, -2.45, 1375] },
+  northamerica: { n: 'the North America Nebula', s: 'North America Nebula', what: 'It is shaped like the continent', sky: [20.988, 44.53, 2600] },
+  tarantula: { n: 'the Tarantula Nebula', s: 'Tarantula Nebula', what: 'The brightest star nursery in our group of galaxies', sky: [5.645, -69.1, 161000] },
+
+  ring: { n: 'the Ring Nebula', s: 'Ring Nebula', what: 'Gas thrown off by a dying star, seen as a ring', sky: [18.893, 33.03, 2570] },
+  helix: { n: 'the Helix Nebula', s: 'Helix Nebula', what: 'One of the closest of its kind, nicknamed the Eye of God', sky: [22.494, -20.84, 650] },
+  dumbbell: { n: 'the Dumbbell Nebula', s: 'Dumbbell Nebula', what: 'The first nebula of its kind to be found, in 1764', sky: [19.993, 22.72, 1360] },
+  catseye: { n: 'the Cat’s Eye Nebula', s: 'Cat’s Eye Nebula', what: 'Its star threw off shells of gas, one inside another', sky: [17.976, 66.63, 3300] },
+  butterfly: { n: 'the Butterfly Nebula', s: 'Butterfly Nebula', what: 'Its two wings of gas come from one of the hottest stars known', sky: [17.229, -37.1, 3400] },
+  southernring: { n: 'the Southern Ring Nebula', s: 'Southern Ring Nebula', what: 'One of the first pictures from the Webb telescope, in 2022', sky: [10.117, -40.44, 2000] },
+  saturnneb: { n: 'the Saturn Nebula', s: 'Saturn Nebula', what: 'It has two handles that look like Saturn’s rings', sky: [21.07, -11.36, 4000] },
+  snowball: { n: 'the Blue Snowball', s: 'Blue Snowball', what: 'A small, round, blue shell of gas in Andromeda', sky: [23.432, 42.53, 5700] },
+  owl: { n: 'the Owl Nebula', s: 'Owl Nebula', what: 'Two dark patches look like an owl’s eyes', sky: [11.247, 55.02, 2030] },
+
+  crab: { n: 'the Crab Nebula', s: 'Crab Nebula', what: 'What is left of a star that people saw explode in 1054', sky: [5.576, 22.01, 6500] },
+  veil: { n: 'the Veil Nebula', s: 'Veil Nebula', what: 'Fine threads of gas from a star that blew up over 10,000 years ago', sky: [20.766, 30.6, 2400] },
+  casa: { s: 'Cassiopeia A', what: 'The brightest radio source in the sky beyond our solar system', sky: [23.39, 58.81, 11000] },
+  tycho: { n: 'Tycho’s Supernova', s: 'Tycho’s Supernova', what: 'Tycho Brahe wrote about this new star in 1572', sky: [0.421, 64.14, 9000] },
+  kepler: { n: 'Kepler’s Supernova', s: 'Kepler’s Supernova', what: 'The last exploding star in our galaxy that people surely saw by eye, in 1604', sky: [17.511, -21.49, 17000] },
+  sn1987a: { s: 'Supernova 1987A', what: 'The closest exploding star seen in almost 400 years, now ringed with light', sky: [5.591, -69.27, 168000] },
+  jellyfish: { n: 'the Jellyfish Nebula', s: 'Jellyfish Nebula', what: 'The leftovers of an exploded star, trailing threads of gas', sky: [6.277, 22.53, 5000] },
+
+  pleiades: { n: 'the Pleiades', s: 'Pleiades', what: 'The Seven Sisters, a cluster you can see with your own eyes', sky: [3.791, 24.11, 444] },
+  hyades: { n: 'the Hyades', s: 'Hyades', what: 'The closest open star cluster to the Sun. It makes the face of Taurus', sky: [4.448, 15.87, 153] },
+  beehive: { n: 'the Beehive Cluster', s: 'Beehive Cluster', what: 'About a thousand stars. Galileo was the first to pick them apart', sky: [8.673, 19.67, 610] },
+  omegacen: { s: 'Omega Centauri', what: 'About 10 million stars, the biggest ball of stars in our galaxy', sky: [13.446, -47.48, 17000] },
+  tuc47: { s: '47 Tucanae', what: 'The second-brightest ball of stars in the sky', sky: [0.401, -72.08, 14700] },
+  hercules: { n: 'the Hercules Cluster', s: 'Hercules Cluster', what: 'In 1974 a radio message was sent towards it', sky: [16.695, 36.46, 23000] },
+  doublecluster: { n: 'the Double Cluster', s: 'Double Cluster', what: 'Two bright young clusters side by side in Perseus', sky: [2.346, 57.13, 7500] },
+  jewelbox: { n: 'the Jewel Box', s: 'Jewel Box', what: 'Blue stars around one red one, like jewels', sky: [12.894, -60.36, 6500] },
+  wildduck: { n: 'the Wild Duck Cluster', s: 'Wild Duck Cluster', what: 'Its bright stars form a V, like ducks in flight', sky: [18.852, -6.27, 6200] },
+  messier4: { s: 'Messier 4', what: 'One of the closest balls of old stars, right beside Antares', sky: [16.393, -26.53, 6000] },
+
+  andromeda: { n: 'the Andromeda Galaxy', s: 'Andromeda', what: 'The closest large galaxy to ours', sky: [0.712, 41.27, 2500000] },
+  lmc: { n: 'the Large Magellanic Cloud', s: 'Large Magellanic Cloud', what: 'A small galaxy that circles ours. You can see it from the south', sky: [5.393, -69.76, 163000] },
+  smc: { n: 'the Small Magellanic Cloud', s: 'Small Magellanic Cloud', what: 'One of the farthest things you can see with your own eyes', sky: [0.879, -72.83, 200000] },
+  triangulum: { n: 'the Triangulum Galaxy', s: 'Triangulum Galaxy', what: 'The third-largest galaxy in our group, after Andromeda and ours', sky: [1.564, 30.66, 2730000] },
+  messier32: { s: 'Messier 32', what: 'A small, tightly packed galaxy beside Andromeda', sky: [0.712, 40.87, 2490000] },
+  messier110: { s: 'Messier 110', what: 'Another small companion of Andromeda', sky: [0.673, 41.69, 2690000] },
+  barnardgal: { n: 'Barnard’s Galaxy', s: 'Barnard’s Galaxy', what: 'It helped Edwin Hubble show that other galaxies exist', sky: [19.749, -14.8, 1630000] },
+  ic1613: { s: 'IC 1613', what: 'A small galaxy with so little dust that we see right through it', sky: [1.08, 2.12, 2380000] },
+  sagdwarf: { n: 'the Sagittarius Dwarf', s: 'Sagittarius Dwarf', what: 'Our galaxy is slowly pulling this one apart', sky: [18.919, -30.55, 70000] },
+
+  whirlpool: { n: 'the Whirlpool Galaxy', s: 'Whirlpool Galaxy', what: 'The first galaxy seen to have a spiral shape, in 1845', sky: [13.498, 47.2, 31e6] },
+  sombrero: { n: 'the Sombrero Galaxy', s: 'Sombrero Galaxy', what: 'A bright middle and a dark brim of dust, like a hat', sky: [12.667, -11.62, 31e6] },
+  pinwheel: { n: 'the Pinwheel Galaxy', s: 'Pinwheel Galaxy', what: 'A spiral that faces us, much wider than our own galaxy', sky: [14.053, 54.35, 21e6] },
+  bode: { n: 'Bode’s Galaxy', s: 'Bode’s Galaxy', what: 'A neat spiral that you can find with binoculars', sky: [9.926, 69.07, 12e6] },
+  cigar: { n: 'the Cigar Galaxy', s: 'Cigar Galaxy', what: 'It makes stars so fast that gas blows out of both sides', sky: [9.931, 69.68, 12e6] },
+  blackeye: { n: 'the Black Eye Galaxy', s: 'Black Eye Galaxy', what: 'Its outer gas turns the opposite way from its stars', sky: [12.945, 21.68, 17e6] },
+  sunflower: { n: 'the Sunflower Galaxy', s: 'Sunflower Galaxy', what: 'Many short arms, like the seeds of a sunflower', sky: [13.264, 42.03, 29e6] },
+  centaurusa: { s: 'Centaurus A', what: 'A galaxy with a thick belt of dust and jets from its black hole', sky: [13.424, -43.02, 12e6] },
+  sculptor: { n: 'the Sculptor Galaxy', s: 'Sculptor Galaxy', what: 'Caroline Herschel found it in 1783', sky: [0.793, -25.29, 11.4e6] },
+  southernpinwheel: { n: 'the Southern Pinwheel', s: 'Southern Pinwheel', what: 'Six exploding stars have been seen in it since 1923', sky: [13.617, -29.87, 15e6] },
+
+  antennae: { n: 'the Antennae Galaxies', s: 'Antennae Galaxies', what: 'Two galaxies crashing into each other, with long tails of stars', sky: [12.031, -18.87, 65e6] },
+  mice: { n: 'the Mice Galaxies', s: 'Mice Galaxies', what: 'Two galaxies with long tails, on their way to becoming one', sky: [12.77, 30.73, 290e6] },
+  tadpole: { n: 'the Tadpole Galaxy', s: 'Tadpole Galaxy', what: 'Its tail of stars is about 280,000 light-years long', sky: [16.101, 55.43, 420e6] },
+  cartwheel: { n: 'the Cartwheel Galaxy', s: 'Cartwheel Galaxy', what: 'A smaller galaxy flew through its middle and left a ring', sky: [0.628, -33.72, 500e6] },
+  hoag: { n: 'Hoag’s Object', s: 'Hoag’s Object', what: 'An almost perfect ring of blue stars around a yellow middle', sky: [15.287, 21.59, 600e6] },
+  stephan: { n: 'Stephan’s Quintet', s: 'Stephan’s Quintet', what: 'Five galaxies that look close together, but one is much nearer', sky: [22.599, 33.96, 290e6] },
+  arp273: { s: 'Arp 273', what: 'Two galaxies that look like a rose', sky: [2.358, 39.37, 300e6] },
+
+  q3c273: { s: '3C 273', what: 'The first quasar ever recognised, in 1963', sky: [12.486, 2.05, 2.4e9] },
+  icarus: { s: 'Icarus', a: 'A faraway star', what: 'A blue star that we see only because a cluster of galaxies acts like a lens', sky: [11.827, 22.4, 9e9] },
+  ton618: { s: 'TON 618', what: 'A quasar with one of the heaviest black holes known', sky: [12.474, 31.48, 10.8e9] },
+  earendel: { s: 'Earendel', a: 'A faraway star', what: 'One of the farthest single stars ever seen', sky: [1.623, -8.46, 12.9e9] },
+  j0313: { s: 'J0313−1806', what: 'One of the farthest quasars, already huge 670 million years after the Big Bang', sky: [3.217, -18.1, 13e9] },
+  gnz11: { s: 'GN-z11', what: 'For years this was the farthest galaxy known', sky: [12.607, 62.24, 13.4e9] },
+  jadesz14: { s: 'JADES-GS-z14-0', what: 'We see it as it was 290 million years after the Big Bang', sky: [3.539, -27.86, 13.5e9] },
+};
+
+// The sets that the focus timer's places belong to. Three sets are open at a time, in this order; finishing one opens the next.
+
+// n: the set's name, a: what kind of place it holds (all you are told before you land), ks: its places.
+// The order goes back and forth between near and far, so there is always some variety. The first sets are small.
+const PLACE_SETS = [
+  { id: 'home', n: 'Close to home', a: 'A rocky planet', ks: ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars'] },
+  { id: 'giants', n: 'Giant planets', a: 'A giant planet', ks: ['jupiter', 'saturn', 'uranus', 'neptune'] },
+  { id: 'trappist', n: 'The seven planets of TRAPPIST-1', a: 'A planet of another star', ks: ['trappist1b', 'trappist1c', 'trappist1d', 'trappist1e', 'trappist1f', 'trappist1g', 'trappist1h'] },
+  { id: 'orionstars', n: 'Stars of Orion', a: 'A star', ks: ['betelgeuse', 'rigel', 'bellatrix', 'alnitak', 'alnilam', 'mintaka', 'saiph'] },
+  { id: 'jupiter', n: 'Moons of Jupiter', a: 'A moon', ks: ['io', 'europa', 'ganymede', 'callisto', 'amalthea', 'thebe', 'metis', 'adrastea', 'himalia', 'elara'] },
+  { id: 'nurseries', n: 'Star nurseries', a: 'A nebula', ks: ['orion', 'carina', 'lagoon', 'eagle', 'trifid', 'omega', 'rosette', 'horsehead', 'northamerica', 'tarantula'] },
+  { id: 'dwarfs', n: 'Dwarf planets', a: 'A dwarf planet', ks: ['pluto', 'ceres', 'eris', 'haumea', 'makemake', 'gonggong', 'quaoar', 'sedna', 'orcus'] },
+  { id: 'holes', n: 'Black holes', a: 'A black hole', ks: ['blackhole', 'cygx1', 'm87hole', 'v404cyg', 'gaiabh1', 'gaiabh3', 'a0620', 'grs1915'] },
+  { id: 'nearworlds', n: 'Planets of nearby stars', a: 'A planet of another star', ks: ['proximab', 'proximad', 'barnardb', 'ross128b', 'teegardenb', 'wolf1061c', 'luytenb', 'gj667cc', 'aegir', 'lhs1140b'] },
+  { id: 'saturn', n: 'Large moons of Saturn', a: 'A moon', ks: ['titan', 'enceladus', 'mimas', 'tethys', 'dione', 'rhea', 'iapetus', 'hyperion', 'phoebe'] },
+  { id: 'neargalaxies', n: 'Galaxies next door', a: 'A galaxy', ks: ['andromeda', 'lmc', 'smc', 'triangulum', 'messier32', 'messier110', 'barnardgal', 'ic1613', 'sagdwarf'] },
+  { id: 'nearstars', n: 'Nearest stars', a: 'A star', ks: ['proxima', 'rigilkent', 'toliman', 'barnard', 'wolf359', 'lalande21185', 'epseridani', 'taucet', 'cygni61'] },
+  { id: 'twosuns', n: 'Planets with two suns', a: 'A planet of another star', ks: ['kepler16b', 'kepler34b', 'kepler35b', 'kepler38b', 'kepler47b', 'kepler47c', 'kepler47d', 'kepler1647b', 'toi1338b'] },
+  { id: 'nearearth', n: 'Asteroids near Earth', a: 'An asteroid', ks: ['eros', 'bennu', 'ryugu', 'itokawa', 'apophis', 'didymos', 'dimorphos', 'toutatis'] },
+  { id: 'shells', n: 'Shells of dying stars', a: 'A nebula', ks: ['ring', 'helix', 'dumbbell', 'catseye', 'butterfly', 'southernring', 'saturnneb', 'snowball', 'owl'] },
+  { id: 'comets', n: 'Comets', a: 'A comet', ks: ['halley', 'churyumov', 'tempel1', 'wild2', 'hartley2', 'borrelly', 'halebopp', 'encke'] },
+  { id: 'hot', n: 'Hot giants', a: 'A planet of another star', ks: ['peg51b', 'hd189733b', 'hd209458b', 'wasp12b', 'wasp121b', 'kelt9b', 'tres2b', 'wasp76b', 'hatp7b', 'wasp17b'] },
+  { id: 'uranus', n: 'Moons of Uranus', a: 'A moon', ks: ['miranda', 'ariel', 'umbriel', 'titania', 'oberon', 'puck', 'cordelia', 'caliban', 'sycorax'] },
+  { id: 'clusters', n: 'Star clusters', a: 'A star cluster', ks: ['pleiades', 'hyades', 'beehive', 'omegacen', 'tuc47', 'hercules', 'doublecluster', 'jewelbox', 'wildduck', 'messier4'] },
+  { id: 'bright', n: 'Brightest stars', a: 'A star', ks: ['sirius', 'canopus', 'arcturus', 'vega', 'capella', 'procyon', 'achernar', 'altair', 'aldebaran', 'spica'] },
+  { id: 'lava', n: 'Lava worlds', a: 'A planet of another star', ks: ['cancri55e', 'corot7b', 'kepler10b', 'k2141b', 'kepler78b', 'toi561b', 'lhs3844b', 'gj367b'] },
+  { id: 'neptune', n: 'Moons of Neptune', a: 'A moon', ks: ['triton', 'nereid', 'proteus', 'larissa', 'galatea', 'despina', 'naiad', 'hippocamp'] },
+  { id: 'remnants', n: 'Exploded stars', a: 'What an exploded star left behind', ks: ['crab', 'veil', 'casa', 'tycho', 'kepler', 'sn1987a', 'jellyfish'] },
+  { id: 'galaxies', n: 'Famous galaxies', a: 'A galaxy', ks: ['whirlpool', 'sombrero', 'pinwheel', 'bode', 'cigar', 'blackeye', 'sunflower', 'centaurusa', 'sculptor', 'southernpinwheel'] },
+  { id: 'dipper', n: 'Stars of the Big Dipper', a: 'A star', ks: ['dubhe', 'merak', 'phecda', 'megrez', 'alioth', 'mizar', 'alcor', 'alkaid'] },
+  { id: 'smallmoons', n: 'Moons of small worlds', a: 'A moon', ks: ['phobos', 'deimos', 'charon', 'nix', 'hydra', 'kerberos', 'styx', 'dysnomia', 'hiiaka'] },
+  { id: 'mild', n: 'Worlds a bit like Earth', a: 'A planet of another star', ks: ['kepler186f', 'kepler452b', 'kepler22b', 'kepler442b', 'kepler62e', 'kepler62f', 'kepler1649c', 'toi700d', 'k218b'] },
+  { id: 'dead', n: 'Dead stars', a: 'A pulsar', ks: ['siriusb', 'vanmaanen', 'crabpulsar', 'velapulsar', 'geminga', 'cp1919', 'hulsetaylor', 'doublepulsar', 'sgr1806'] },
+  { id: 'asteroids', n: 'The asteroid belt', a: 'An asteroid', ks: ['vesta', 'pallas', 'hygiea', 'psyche', 'ida', 'gaspra', 'mathilde', 'lutetia', 'kleopatra'] },
+  { id: 'photo', n: 'Planets caught in photos', a: 'A planet of another star', ks: ['hr8799b', 'hr8799c', 'hr8799d', 'hr8799e', 'betapicb', 'pds70b', 'pds70c', 'eri51b', 'aflepb'] },
+  { id: 'famous', n: 'Famous stars', a: 'A star', ks: ['polaris', 'algol', 'albireo', 'castor', 'pollux', 'regulus', 'fomalhaut', 'mira', 'tabby'] },
+  { id: 'ringmoons', n: 'Small moons of Saturn', a: 'A moon', ks: ['pan', 'daphnis', 'atlas', 'prometheus', 'pandora', 'janus', 'epimetheus', 'helene', 'methone'] },
+  { id: 'odd', n: 'Strange planets', a: 'A planet of another star', ks: ['gj1214b', 'gj436b', 'hd80606b', 'poltergeist', 'wasp107b', 'wasp39b', 'gj504b', 'kepler51b', 'hd106906b'] },
+  { id: 'huge', n: 'Giant stars', a: 'A star', ks: ['antares', 'deneb', 'mucep', 'vycma', 'uyscuti', 'etacar', 'wohg64'] },
+  { id: 'icy', n: 'Icy worlds far out', a: 'A small icy world', ks: ['arrokoth', 'varuna', 'ixion', 'salacia', 'chariklo', 'chiron'] },
+  { id: 'oddgalaxies', n: 'Galaxies in trouble', a: 'A galaxy', ks: ['antennae', 'mice', 'tadpole', 'cartwheel', 'hoag', 'stephan', 'arp273'] },
+  { id: 'edge', n: 'The edge of what we can see', a: 'A faraway galaxy', ks: ['q3c273', 'icarus', 'ton618', 'earendel', 'j0313', 'gnz11', 'jadesz14'] },
+];
+
+// Every place the focus timer can fly to, joined into one list, and how far apart two of them are.
+
+const PLACES = { ...SOLAR_PLACES, ...STAR_PLACES, ...WORLD_PLACES, ...DEEP_PLACES };
+for (const k in DEEP_PLACES) if (!PLACES[k].a?.endsWith('star')) PLACES[k].wide = 1; // too big to orbit, so you stop at it
+for (const set of PLACE_SETS)
+  for (const k of set.ks) {
+    PLACES[k].set = set.id;
+    PLACES[k].a ??= set.a;
+  }
+const placeSet = id => PLACE_SETS.find(x => x.id === PLACES[id].set);
 const placeName = id => PLACES[id].n || PLACES[id].s;
+// The name on its own: in a list without "the", or as a heading.
+const placeLabel = id => placeName(id).replace(/^the /, '');
+const placeTitle = id => placeName(id).replace(/^the /, 'The ');
 const parked = id => `${PLACES[id].wide ? 'at' : 'in orbit around'} ${placeName(id)}`;
 
 const AU = 149.6; // millions of km
@@ -1452,6 +1987,7 @@ function placeGap(from, to) {
   const a = PLACES[from],
     b = PLACES[to];
   if (a.sky || b.sky) {
+    if (a.sky && b.sky && a.sky.every((v, i) => v === b.sky[i])) return { km: orbitGap(a.orb || 0, b.orb || 0) }; // the same star
     const p = inSpace(a),
       q = inSpace(b);
     return { ly: Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) };
@@ -1463,10 +1999,10 @@ function gapText(gap, part) {
   const big = (v, unit) => `${Number(v.toPrecision(3)).toLocaleString('en')} ${unit}`;
   if (gap.ly) {
     const v = gap.ly * part;
-    return v >= 1e6 ? big(v / 1e6, 'million light-years') : big(v, 'light-years');
+    return v >= 1e9 ? big(v / 1e9, 'billion light-years') : v >= 1e6 ? big(v / 1e6, 'million light-years') : big(v, 'light-years');
   }
   const v = gap.km * part;
-  return v >= 1000 ? big(v / 1000, 'billion km') : v >= 1 ? big(v, 'million km') : big(v * 1e6, 'km');
+  return v >= 1e6 ? big(v / 1e6, 'trillion km') : v >= 1000 ? big(v / 1000, 'billion km') : v >= 1 ? big(v, 'million km') : big(v * 1e6, 'km');
 }
 
 // The focus timer's trip: where it starts, where it goes next, how far along it is, and the log of places reached.
@@ -1478,11 +2014,10 @@ const reachedLog = () => (S.logs.places || []).filter(x => Object.hasOwn(PLACES,
 // Where you are now: the last place you reached, or Earth at the very start.
 const hereNow = () => reachedLog().at(-1)?.k || 'earth';
 const placesReached = () => new Set(reachedLog().map(x => x.k));
-function reachedText() {
-  const all = Object.keys(PLACES).length,
-    n = placesReached().size;
-  return n === all ? `All ${all} places reached · ${reachedLog().length} trips` : `${n} of ${all} places reached`;
-}
+const setCount = (set, seen = placesReached()) => set.ks.filter(k => seen.has(k)).length;
+const setDone = (set, seen) => setCount(set, seen) === set.ks.length;
+// The three sets the next surprise can come from. seen: the places reached so far.
+const openSets = (seen = placesReached()) => PLACE_SETS.filter(x => !setDone(x, seen)).slice(0, 3);
 
 const shuffled = xs => {
   const a = xs.slice();
@@ -1492,17 +2027,32 @@ const shuffled = xs => {
   }
   return a;
 };
-// A random route from where you are. Every place comes up once before any comes up again.
-// A session with an end uses the first stop. The stopwatch uses one more each hour.
+const ROUTE = 24; // stops planned ahead, one for each hour of the stopwatch
+// A random route from where you are. Each stop comes from the sets that will be open by then, so a set is finished before long.
+// A session with an end uses the first stop. Once every place is reached, the ones you've seen least often come up again.
 function newTrip() {
   const all = Object.keys(PLACES),
     from = hereNow(),
-    log = reachedLog();
-  const round = new Set(log.slice(log.length - (log.length % all.length)).map(x => x.k));
-  let next = shuffled(all.filter(k => k !== from && !round.has(k)));
-  if (!next.length) next = shuffled(all.filter(k => k !== from));
-  const later = shuffled(all.filter(k => k !== next.at(-1)));
-  return { id: uid(), from, route: next.concat(later) };
+    seen = placesReached(),
+    visits = {};
+  for (const x of reachedLog()) visits[x.k] = (visits[x.k] || 0) + 1;
+  const route = [];
+  while (route.length < ROUTE) {
+    const last = route.at(-1) || from;
+    let next = openSets(seen)
+      .flatMap(x => x.ks)
+      .filter(k => !seen.has(k) && k !== last);
+    if (!next.length) {
+      const others = all.filter(k => k !== last),
+        least = Math.min(...others.map(k => visits[k] || 0));
+      next = others.filter(k => (visits[k] || 0) === least);
+    }
+    const k = shuffled(next)[0];
+    seen.add(k);
+    visits[k] = (visits[k] || 0) + 1;
+    route.push(k);
+  }
+  return { id: uid(), from, route };
 }
 // Timers started before v2.8 have no trip. They fly from Earth to Mars, and that isn't logged.
 const tripOf = T => (T.trip?.route?.length ? T.trip : { from: 'earth', route: ['mars'] });
@@ -1519,37 +2069,43 @@ function tripNow(T) {
   if (!T) return { at: 'ready', from: hereNow(), to: null, leg: 0, t: 0, left: 0, part: 0 };
   const trip = tripOf(T),
     el = elapsed(T);
-  if (T.phase === 'break') {
-    const here = stopAt(trip, 0);
-    return { at: 'orbit', from: here, to: here, leg: 0, t: el, left: 0, part: Math.min(1, el / (T.brk * 60 || 1)) };
+  // In orbit during a break, and while a study slot runs past its end (one trip of the sun across the sky an hour).
+  if (T.phase === 'break' || inExtra(T)) {
+    const here = stopAt(trip, 0),
+      t = T.phase === 'break' ? el : extraSecs(T);
+    return { at: 'orbit', from: here, to: here, leg: 0, t, left: 0, part: Math.min(1, t / (T.phase === 'break' ? T.brk * 60 || 1 : 3600)) };
   }
   const len = T.len ? T.len * 60 : LEG,
     leg = T.len ? 0 : Math.floor(el / LEG),
     t = Math.min(len, el - leg * LEG);
   return { at: 'flying', from: stopAt(trip, leg - 1), to: stopAt(trip, leg), leg, t, left: len - t, part: t / len };
 }
+// The place is a surprise until the engines stop and you are in orbit.
+const landed = w => w.at === 'orbit' || (w.at === 'flying' && w.left <= LANDING - CUTOFF);
 // One line about the trip, for the top of the timer.
 function tripText(T) {
   const w = tripNow(T);
   if (w.at === 'ready') return `Ready ${parked(w.from)}`;
-  if (w.at === 'orbit') return `Break ${parked(w.to)}${T.paused ? ' · paused' : ''}`;
+  if (w.at === 'orbit') return `${T.phase === 'break' ? 'Break' : 'Extra time'}${T.paused ? ' · paused' : ''}`;
   if (T.paused) return 'Paused · engines off';
+  if (landed(w)) return 'You’ve arrived';
+  if (w.left <= LANDING) return 'Slowing down';
   if (w.t < LAUNCH) return `Leaving ${placeName(w.from)}`;
-  if (w.left <= LANDING) return `Slowing down for ${placeName(w.to)}`;
   return `${gapText(placeGap(w.from, w.to), 1 - w.part)} to go`;
 }
 
 // Call this when a focus timer ends, before it is cleared: adds the places it reached to the log. The caller saves.
-// A session with an end counts only if it ran to the end.
+// Returns the last place it reached, if any. A session with an end counts only if it ran to the end, or was finished early (which makes that moment its end).
 function logArrivals(T) {
-  if (T.phase !== 'focus' || !T.trip?.route?.length) return;
+  if (T.phase !== 'focus' || !T.trip?.route?.length) return null;
   const el = elapsed(T) + 0.5; // the clock shows 0:00 for the last half second
-  const n = T.len ? +(el >= T.len * 60) : Math.floor(el / LEG);
+  const n = T.len ? +(!!T.fin || el >= T.len * 60) : Math.floor(el / LEG);
   const log = (S.logs.places = S.logs.places || []);
   for (let i = 0; i < n; i++) {
     const id = `${T.trip.id}-${i}`;
     if (!log.some(x => x.id === id)) log.push({ id, k: stopId(T.trip, i), t: Date.now() + i });
   }
+  return n ? stopAt(T.trip, n - 1) : null;
 }
 
 // How a launch and a landing move, second by second. The picture and the sound both follow these times.
@@ -3148,6 +3704,22 @@ Tiny effort, long memory.
 Automatic is the goal, and you're close.
 Same time tomorrow?`,
   },
+  // a set of places explored
+  set: {
+    name: 'A set of places',
+    lines: `Every last one. The map is brighter for it.
+You studied your way across all of that.
+That whole corner of space knows you now.
+Collected, one session at a time.
+Nobody gives you these. You flew there.
+A full set. Very satisfying.
+The ship's log has a gold page.
+All those hours went somewhere. Several places, in fact.
+Space is big. You just made it a bit smaller.
+Done here. The next set is waiting whenever you are.
+Every stop on that list was real work.
+That one took patience, and you had it.`,
+  },
   // subjects, used now and then in place of a general phrase
   chem: { name: 'Chemistry', lines: `Activation energy: overcome.
 Bonds formed. The strong kind.
@@ -3317,6 +3889,13 @@ function winsSince(was) {
       { mins } = minsIn(x => x.date >= from);
     add({ id: `streak:${now.run}:${from}`, type: 'streak', moment: 'streak', over: 'Study streak', title: `${now.run} days`, to: mins, say: m => fM(m) + ' studied along the way' });
   }
+  // The place is logged when the timer ends, so this waits for the session itself to be logged.
+  const sitting = S.study.sessions.find(x => !was.sits.has(x.id)) || null;
+  if (sitting)
+    for (const x of PLACE_SETS.filter(x => setDone(x))) {
+      const next = openSets().at(-1);
+      add({ id: 'set:' + x.id, type: 'set', moment: 'set', over: 'Set complete', title: x.n, note: next ? `Now open: ${next.n}` : '', to: x.ks.length, say: n => `${n} places explored` });
+    }
   if (now.goal && !was.goal) add({ id: 'goal:' + now.d, type: 'goal', moment: 'goal', over: 'Today’s hours reached', title: 'You’re done for today', to: now.mins, say: m => `${fM(m)} of ${fM(plannedStudy(now.d))} studied` });
   let habit = null;
   for (const h of S.misc.habits) {
@@ -3327,7 +3906,7 @@ function winsSince(was) {
   return {
     big,
     habit,
-    sitting: S.study.sessions.find(x => !was.sits.has(x.id)) || null,
+    sitting,
     ticks: [...now.ticks].filter(k => !was.ticks.has(k)),
     from: was.mins,
     to: now.mins,
@@ -5337,12 +5916,14 @@ const route = () => {
   const h = location.hash.slice(1);
   return VIEWS[h] ? h : 'today';
 };
+// The Places page belongs to the focus timer, so that is what the menus show there.
+const navRoute = () => (route() === 'places' ? 'focus' : route());
 // Marks the page you are on, for the eye and for screen readers.
 const here = on => (on ? 'class="on" aria-current="page"' : '');
 function navHtml() {
   let g = '',
     o = `<div class="brand"><img src="${ORBIT_ICON}" alt=""><span>Orbit${S.settings.name ? `<small>${esc(S.settings.name)}’s daily orbit</small>` : ''}</span></div>`;
-  const r = route();
+  const r = navRoute();
   for (const [k, l, gr] of navShown()) {
     if (gr !== g) {
       g = gr;
@@ -5353,7 +5934,7 @@ function navHtml() {
   return o;
 }
 function bottomHtml() {
-  const r = route();
+  const r = navRoute();
   const ok = new Set(navShown().map(n => n[0]));
   const main = [...new Set(ui().tabs)].filter(k => ok.has(k) && VIEWS[k]).slice(0, 4);
   return (
@@ -5495,43 +6076,367 @@ CHG.chStat = el => {
   save('study');
 };
 
-// How each place in the focus timer looks: its ground, colours, air and sun.
+// The kinds of places the focus timer can draw, and how one place's look is written down.
 
-// kind (globes): rock, cloud, rust, bands, ice, io, cracks, seas, lava, star. Not globes: hole, nebula, galaxy.
-// a, b: its two main colours. air: the glow around it. star: the colour of its sun.
-// ring, spot, city, twin: Saturn's rings, Jupiter's red spot, Earth's lights at night, two suns.
-// Nobody has seen planets around other stars up close, so those colours are a guess from what is known about them.
-const GROUNDS = ['rock', 'cloud', 'rust', 'bands', 'ice', 'io', 'cracks', 'seas', 'lava', 'star'];
-const DEEP = ['hole', 'nebula', 'galaxy'];
-const SUN = '#ffe14a',
-  RED_SUN = '#ff9d5c';
-const LOOKS = {
-  earth: { kind: 'seas', a: '#0b3a78', b: '#3f6b3a', air: '#4a78ff', city: 1 },
-  moon: { kind: 'rock', a: '#6f6f76', b: '#d9d9dd', air: '#1c1c22' },
-  mercury: { kind: 'rock', a: '#5e554c', b: '#c9b8a4', air: '#26221e' },
-  venus: { kind: 'cloud', a: '#b87833', b: '#ffe0a0', air: '#ffcc73' },
-  mars: { kind: 'rust', a: '#732b17', b: '#ed8547', air: '#ff804d' },
-  jupiter: { kind: 'bands', a: '#995433', b: '#f7e6cc', air: '#ffb880', spot: 1 },
-  io: { kind: 'io', a: '#c98a1e', b: '#fff0a0', air: '#5a4a1c' },
-  europa: { kind: 'cracks', a: '#8a5a3c', b: '#eef2f5', air: '#3a4654' },
-  saturn: { kind: 'bands', a: '#b88f5c', b: '#fae0ad', air: '#ffd68c', ring: 1 },
-  titan: { kind: 'cloud', a: '#c27a1c', b: '#f2b654', air: '#ff9f3a' },
-  uranus: { kind: 'ice', a: '#85ccdb', b: '#c2f2f5', air: '#80f2ff' },
-  neptune: { kind: 'ice', a: '#1a33a8', b: '#4580fa', air: '#4d80ff' },
-  pluto: { kind: 'rock', a: '#7a4d34', b: '#f3dfc6', air: '#33405c' },
-  proximab: { kind: 'rust', a: '#4a2530', b: '#c98a72', air: '#c46a5a', star: RED_SUN },
-  peg51b: { kind: 'bands', a: '#7a2f1a', b: '#f0a860', air: '#ff9a50' },
-  hd189733b: { kind: 'ice', a: '#0a2a8c', b: '#3f7dff', air: '#4a8cff', star: '#ffc46b' },
-  cancri55e: { kind: 'lava', a: '#1c100d', b: '#ff6a1c', air: '#ff6a2a' },
-  trappist1e: { kind: 'seas', a: '#1f4a5c', b: '#8a6a4c', air: '#7aa8c8', star: RED_SUN },
-  kepler16b: { kind: 'bands', a: '#6f7f92', b: '#e2dccb', air: '#a8c0e0', twin: 1 },
-  kepler186f: { kind: 'seas', a: '#123f52', b: '#8c5030', air: '#5aa0a8', star: RED_SUN },
-  betelgeuse: { kind: 'star', a: '#a82208', b: '#ffb04a', air: '#ff5a1c' },
-  orion: { kind: 'nebula', a: '#e0508c', b: '#3aa8c8', air: '#000000' },
-  blackhole: { kind: 'hole', a: '#ff7a1c', b: '#fff0c8', air: '#000000' },
-  andromeda: { kind: 'galaxy', a: '#5a7cff', b: '#ffe0b0', air: '#000000' },
+// Globes (space-globe-shader.js): rock, cloud, rust, bands, ice, io, cracks, seas, lava, star, eye (hot on one side, frozen on the
+// other), half (one dark side, one bright side). The order matters: the drawing code knows them by number.
+const GROUNDS = ['rock', 'cloud', 'rust', 'bands', 'ice', 'io', 'cracks', 'seas', 'lava', 'star', 'eye', 'half'];
+// Not globes. size: how big it is next to a planet, in the distance and once you are there. reach: how far it spreads sideways.
+const DEEP = {
+  hole: { size: [0.62, 0.2], reach: 2.4 },
+  nebula: { size: [1.7, 1.5], reach: 1.9 },
+  galaxy: { size: [2.4, 1.3], reach: 2.1 },
+  comet: { size: [2.1, 1.7], reach: 2 },
+  pulsar: { size: [2, 1.2], reach: 2.1 },
+  cluster: { size: [1.7, 1.15], reach: 1.8 },
+  shell: { size: [1.6, 1.05], reach: 1.6 },
+  remnant: { size: [1.6, 1.25], reach: 1.7 },
+  oval: { size: [2.2, 1.35], reach: 2 },
+  pair: { size: [2, 1.35], reach: 2 },
+  hoop: { size: [1.7, 1.15], reach: 1.7 },
 };
+const SUN = '#ffe14a',
+  RED_SUN = '#ff9d5c',
+  ORANGE_SUN = '#ffc46b';
+// a, b: its two main colours. air: the glow around it. More for a globe: star (the colour of its sun), ring, spot, city, twin (Saturn's
+// rings, Jupiter's red spot, Earth's lights at night, two suns), lump (0 to 1: how far from round), long (how stretched),
+// two (1 = two balls stuck together).
+const globe = (kind, a, b, air = '#1c1c22', more) => ({ kind, a, b, air, ...more });
+// p: three settings of that kind, explained above its drawing code. More: tilt (1 = you look straight down on it).
+const deep = (kind, a, b, p = [0, 0, 0], more) => ({ kind, a, b, p, ...more });
+// Every place gets its own pattern, always the same one, worked out from its id.
+const seedOf = id => ([...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % 628) / 100;
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+// How the places in our solar system look, and the stars. What the settings mean is explained in kinds.js.
+
+const STONE = { lump: 0.9 },
+  LONG_STONE = { lump: 0.9, long: 1 };
+const NEAR_LOOKS = {
+  sun: globe('star', '#cc6300', '#fff0a0', '#ffb03a'),
+  mercury: globe('rock', '#5e554c', '#c9b8a4', '#26221e'),
+  venus: globe('cloud', '#b87833', '#ffe0a0', '#ffcc73'),
+  earth: globe('seas', '#0b3a78', '#3f6b3a', '#4a78ff', { city: 1, seed: 0 }),
+  moon: globe('rock', '#6f6f76', '#d9d9dd'),
+  mars: globe('rust', '#732b17', '#ed8547', '#ff804d'),
+  jupiter: globe('bands', '#995433', '#f7e6cc', '#ffb880', { spot: 1, seed: 0 }),
+  saturn: globe('bands', '#b88f5c', '#fae0ad', '#ffd68c', { ring: 1 }),
+  uranus: globe('ice', '#85ccdb', '#c2f2f5', '#80f2ff'),
+  neptune: globe('ice', '#1a33a8', '#4580fa', '#4d80ff'),
+  io: globe('io', '#c98a1e', '#fff0a0', '#5a4a1c'),
+  europa: globe('cracks', '#8a5a3c', '#eef2f5', '#3a4654'),
+  ganymede: globe('rock', '#54493f', '#c9c0b4'),
+  callisto: globe('rock', '#2c2621', '#9c8a76'),
+  amalthea: globe('rock', '#6b2413', '#c4603c', '#2a1610', LONG_STONE),
+  thebe: globe('rock', '#4a2a20', '#96604a', '#2a1610', STONE),
+  metis: globe('rock', '#4a342c', '#94705e', '#2a1610', LONG_STONE),
+  adrastea: globe('rock', '#54443c', '#a58c7c', '#2a1610', STONE),
+  himalia: globe('rock', '#3c3a3a', '#8d8883', '#1c1c22', LONG_STONE),
+  elara: globe('rock', '#33302e', '#7c746c', '#1c1c22', STONE),
+  pluto: globe('rock', '#7a4d34', '#f3dfc6', '#33405c'),
+  ceres: globe('rock', '#34343a', '#8c8c94'),
+  eris: globe('ice', '#cfd2d8', '#ffffff', '#5a6474'),
+  haumea: globe('ice', '#c2c8d2', '#ffffff', '#39404c', { long: 1, ring: 0.35 }),
+  makemake: globe('rust', '#8a4a34', '#f0cdb0', '#4a3024'),
+  gonggong: globe('rust', '#5c2216', '#b8624a', '#3a1c14'),
+  quaoar: globe('rock', '#5a3a30', '#b08a78', '#2c2020', { ring: 0.35 }),
+  sedna: globe('rust', '#6e1f12', '#c8553a', '#3a1610'),
+  orcus: globe('ice', '#8a8f98', '#dfe3ea', '#2c3038'),
+  titan: globe('cloud', '#c27a1c', '#f2b654', '#ff9f3a'),
+  enceladus: globe('cracks', '#7fb4d8', '#ffffff', '#6c92b8'),
+  mimas: globe('rock', '#7c7c82', '#dcdce0'),
+  tethys: globe('ice', '#c8ccd4', '#fafcff', '#30343c'),
+  dione: globe('cracks', '#eef2f8', '#8f9198', '#30343c'),
+  rhea: globe('rock', '#85858c', '#e2e2e6'),
+  iapetus: globe('half', '#2a1c12', '#ece6da'),
+  hyperion: globe('rock', '#5a4232', '#c4a384', '#1c1c22', { lump: 1, long: 0.7 }),
+  phoebe: globe('rock', '#1e1c1c', '#6c6663', '#1c1c22', { lump: 0.35 }),
+  pan: globe('rock', '#a09684', '#ece2cc', '#1c1c22', { lump: 0.4, long: 1.1 }),
+  daphnis: globe('rock', '#9c948a', '#e6dfd2', '#1c1c22', LONG_STONE),
+  atlas: globe('ice', '#b8ae9c', '#f2ead8', '#1c1c22', { lump: 0.2, long: 1.2 }),
+  prometheus: globe('rock', '#8f8a84', '#dcd6cc', '#1c1c22', LONG_STONE),
+  pandora: globe('rock', '#97928c', '#e4ded4', '#1c1c22', LONG_STONE),
+  janus: globe('rock', '#7f7c78', '#d2cec6', '#1c1c22', STONE),
+  epimetheus: globe('rock', '#88827a', '#d8d0c4', '#1c1c22', STONE),
+  helene: globe('ice', '#a9a6a0', '#ece8e0', '#1c1c22', STONE),
+  methone: globe('ice', '#cfccc6', '#f4f1ea', '#1c1c22', { long: 0.55 }),
+  miranda: globe('cracks', '#4c5058', '#c4c8d0'),
+  ariel: globe('cracks', '#7a7470', '#e0dcd6'),
+  umbriel: globe('rock', '#2a2a2e', '#77777e'),
+  titania: globe('rock', '#5c5450', '#c4b8ae'),
+  oberon: globe('rock', '#4c3f3a', '#ab9a90'),
+  puck: globe('rock', '#303238', '#83878f', '#1c1c22', { lump: 0.4 }),
+  cordelia: globe('rock', '#3a3c42', '#90949c', '#1c1c22', LONG_STONE),
+  caliban: globe('rock', '#4a2820', '#9c6654', '#1c1c22', STONE),
+  sycorax: globe('rock', '#54302a', '#a8705e', '#1c1c22', STONE),
+  triton: globe('ice', '#d8a8a0', '#f6ecec', '#5c5a78'),
+  nereid: globe('rock', '#5e6066', '#b4b6bc', '#1c1c22', { lump: 0.5 }),
+  proteus: globe('rock', '#2c2c30', '#7a7a80', '#1c1c22', { lump: 0.75 }),
+  larissa: globe('rock', '#34343a', '#868a92', '#1c1c22', STONE),
+  galatea: globe('rock', '#30343c', '#808894', '#1c1c22', LONG_STONE),
+  despina: globe('rock', '#383a40', '#8a8e98', '#1c1c22', LONG_STONE),
+  naiad: globe('rock', '#3c4048', '#8f95a2', '#1c1c22', LONG_STONE),
+  hippocamp: globe('rock', '#44464c', '#989ca4', '#1c1c22', STONE),
+  phobos: globe('rock', '#43372f', '#9a8673', '#1c1c22', STONE),
+  deimos: globe('rock', '#594a3e', '#b09a84', '#1c1c22', { lump: 0.7 }),
+  charon: globe('half', '#6a3324', '#b8b8bd'),
+  nix: globe('rock', '#8f8c8a', '#e2dedb', '#1c1c22', LONG_STONE),
+  hydra: globe('ice', '#a8adb6', '#f2f5fa', '#1c1c22', LONG_STONE),
+  kerberos: globe('rock', '#77787e', '#cfd0d6', '#1c1c22', { two: 1, lump: 0.4 }),
+  styx: globe('rock', '#808188', '#d8d9e0', '#1c1c22', STONE),
+  dysnomia: globe('rock', '#25252a', '#66666e', '#1c1c22', { lump: 0.3 }),
+  hiiaka: globe('ice', '#b4bac4', '#f8faff', '#1c1c22', { lump: 0.5 }),
+  vesta: globe('rock', '#6a6058', '#e0d6c8', '#1c1c22', { lump: 0.45 }),
+  pallas: globe('rock', '#55585f', '#b0b4bc', '#1c1c22', { lump: 0.4 }),
+  hygiea: globe('rock', '#2c2c2f', '#76767c', '#1c1c22', { lump: 0.12 }),
+  psyche: globe('rock', '#5c4c40', '#dcb890', '#2a221a', STONE),
+  ida: globe('rock', '#5c5048', '#bba896', '#1c1c22', LONG_STONE),
+  gaspra: globe('rock', '#645648', '#c0ab92', '#1c1c22', LONG_STONE),
+  mathilde: globe('rock', '#19191b', '#55555a', '#1c1c22', { lump: 1 }),
+  lutetia: globe('rock', '#5a5a60', '#b4b4ba', '#1c1c22', STONE),
+  kleopatra: globe('rock', '#5e5a56', '#c2bab0', '#1c1c22', { lump: 0.7, long: 1.6 }),
+  eros: globe('rock', '#6e5a44', '#cfb08c', '#1c1c22', { lump: 0.7, long: 1.5 }),
+  bennu: globe('rock', '#1f2024', '#686c74', '#1c1c22', { lump: 0.45 }),
+  ryugu: globe('rock', '#212123', '#65656a', '#1c1c22', { lump: 0.4 }),
+  itokawa: globe('rock', '#665c50', '#b9a992', '#1c1c22', { two: 1, lump: 0.8 }),
+  apophis: globe('rock', '#5c4e42', '#b59e86', '#1c1c22', LONG_STONE),
+  didymos: globe('rock', '#625a50', '#b8aa9a', '#1c1c22', { lump: 0.4 }),
+  dimorphos: globe('rock', '#6a6258', '#c4b6a4', '#1c1c22', { lump: 0.6 }),
+  toutatis: globe('rock', '#5e5648', '#b4a68e', '#1c1c22', { two: 1, lump: 0.9 }),
+  halley: deep('comet', '#6fb4ff', '#ffe8c0'),
+  churyumov: deep('comet', '#8fc0e8', '#e8dcc8'),
+  tempel1: deep('comet', '#7ac8e0', '#ffe2b0'),
+  wild2: deep('comet', '#74a8f0', '#f4e4cc'),
+  hartley2: deep('comet', '#6fe0c0', '#e0f4dc'),
+  borrelly: deep('comet', '#80a8e4', '#f0dcc4'),
+  halebopp: deep('comet', '#4f8cff', '#fff4d4'),
+  encke: deep('comet', '#74dcc8', '#dcecd8'),
+  arrokoth: globe('rock', '#6a2a18', '#c4694c', '#2a1610', { two: 1 }),
+  varuna: globe('rock', '#55302a', '#a87464', '#1c1c22', { lump: 0.3, long: 0.9 }),
+  ixion: globe('rust', '#4a1a12', '#a05440', '#2a1610'),
+  salacia: globe('rock', '#26282e', '#6c727c'),
+  chariklo: globe('rock', '#4c4c52', '#a4a6ae', '#1c1c22', { ring: 0.8, lump: 0.25 }),
+  chiron: globe('rock', '#3c3e44', '#90959e', '#3a4c5c', { ring: 0.3, lump: 0.3 }),
+
+  proxima: globe('star', '#a81e08', '#ff8a3a', '#ff4a1c'),
+  rigilkent: globe('star', '#cc7b00', '#fff6c4', '#ffc84a'),
+  toliman: globe('star', '#f07a14', '#ffd890', '#ff9f3a'),
+  barnard: globe('star', '#9c1c08', '#ff7c34', '#f0441c'),
+  wolf359: globe('star', '#86140a', '#f05a24', '#d83014'),
+  lalande21185: globe('star', '#b02c0c', '#ff9a44', '#ff5a24'),
+  epseridani: globe('star', '#e8741c', '#ffd08a', '#ff9a40', { ring: 0.3 }),
+  taucet: globe('star', '#cc6e00', '#ffedb4', '#ffbe4a'),
+  cygni61: globe('star', '#d85c14', '#ffbc6c', '#ff8430'),
+  sirius: globe('star', '#3066cc', '#ffffff', '#a8c8ff'),
+  canopus: globe('star', '#969bcc', '#ffffff', '#e8ecff'),
+  arcturus: globe('star', '#e05e10', '#ffc470', '#ff8c34'),
+  vega: globe('star', '#3d6fcc', '#ffffff', '#a4c4ff', { long: 0.3 }),
+  capella: globe('star', '#cc8400', '#fff8d0', '#ffd45c'),
+  procyon: globe('star', '#ccb980', '#ffffff', '#fff2cc'),
+  achernar: globe('star', '#4c86ff', '#e4f0ff', '#7ab0ff', { long: 0.8 }),
+  altair: globe('star', '#6f8dcc', '#ffffff', '#ccdcff', { long: 0.45 }),
+  aldebaran: globe('star', '#d44c0c', '#ffb05a', '#ff7426'),
+  spica: globe('star', '#3c78ff', '#dceaff', '#6ca0ff', { long: 0.3 }),
+  betelgeuse: globe('star', '#a82208', '#ffb04a', '#ff5a1c'),
+  rigel: globe('star', '#4684ff', '#f0f6ff', '#78a8ff'),
+  bellatrix: globe('star', '#548cff', '#e8f2ff', '#84b0ff'),
+  alnitak: globe('star', '#3468ff', '#d8e8ff', '#5c92ff'),
+  alnilam: globe('star', '#3e74ff', '#e4eeff', '#6a9eff'),
+  mintaka: globe('star', '#4a80ff', '#eaf2ff', '#78a6ff'),
+  saiph: globe('star', '#4478ff', '#dfeaff', '#6e9cff'),
+  dubhe: globe('star', '#e87a1c', '#ffd68c', '#ffa040'),
+  merak: globe('star', '#5d7fcc', '#ffffff', '#bcd0ff'),
+  phecda: globe('star', '#597dcc', '#ffffff', '#b8d0ff', { long: 0.35 }),
+  megrez: globe('star', '#6a88cc', '#ffffff', '#c8d8ff'),
+  alioth: globe('star', '#557bcc', '#ffffff', '#b4ccff'),
+  mizar: globe('star', '#6284cc', '#ffffff', '#c0d4ff'),
+  alcor: globe('star', '#7c93cc', '#ffffff', '#d0deff'),
+  alkaid: globe('star', '#5088ff', '#e6f0ff', '#80acff'),
+  polaris: globe('star', '#ccae59', '#fffdf0', '#ffeeb8'),
+  algol: globe('star', '#3d6acc', '#ffffff', '#a0c0ff'),
+  albireo: globe('star', '#c06e00', '#ffe09a', '#ffb446'),
+  castor: globe('star', '#6a88cc', '#ffffff', '#c4d6ff'),
+  pollux: globe('star', '#ec7c1a', '#ffd48a', '#ffa03c'),
+  regulus: globe('star', '#6496ff', '#eef4ff', '#8cb4ff', { long: 0.75 }),
+  fomalhaut: globe('star', '#6284cc', '#ffffff', '#c0d6ff', { ring: 0.6 }),
+  mira: globe('star', '#8c1406', '#ff7a34', '#f04018'),
+  tabby: globe('star', '#ccb97c', '#ffffff', '#fff0c8', { ring: 0.25 }),
+  antares: globe('star', '#981a06', '#ff8c3c', '#ff4818'),
+  deneb: globe('star', '#597dcc', '#ffffff', '#b8d0ff'),
+  mucep: globe('star', '#8c0e04', '#ff5c28', '#f02c10'),
+  vycma: globe('star', '#7c0c04', '#f86428', '#e42c10'),
+  uyscuti: globe('star', '#90140a', '#ff7434', '#f43c18'),
+  etacar: globe('star', '#3c70ff', '#eaf2ff', '#ff9a6a'),
+  wohg64: globe('star', '#7a0a06', '#f04c20', '#ff7a3a'),
+  siriusb: globe('star', '#809acc', '#ffffff', '#d4e4ff'),
+  vanmaanen: globe('star', '#ccb089', '#ffffff', '#fff0dc'),
+  crabpulsar: deep('pulsar', '#7aa8ff', '#e6f0ff'),
+  velapulsar: deep('pulsar', '#a48cff', '#ece4ff'),
+  geminga: deep('pulsar', '#7ce0d0', '#e4fff8'),
+  cp1919: deep('pulsar', '#8cc0ff', '#f0f8ff'),
+  hulsetaylor: deep('pulsar', '#ffb47a', '#fff0dc'),
+  doublepulsar: deep('pulsar', '#8cd4ff', '#ffe0b4'),
+  sgr1806: deep('pulsar', '#ff6cb0', '#ffe0f0'),
+  blackhole: deep('hole', '#ff7a1c', '#fff0c8', [0, 0, 0], { seed: 0 }),
+  cygx1: deep('hole', '#5c8cff', '#e8f0ff'),
+  m87hole: deep('hole', '#ff5a0c', '#ffd890'),
+  v404cyg: deep('hole', '#ffa04a', '#fff4dc'),
+  gaiabh1: deep('hole', '#e8b04c', '#fff8dc'),
+  gaiabh3: deep('hole', '#c46a3c', '#ffe4c4'),
+  a0620: deep('hole', '#e84c24', '#ffcfa0'),
+  grs1915: deep('hole', '#a070ff', '#f0e6ff'),
+};
+
+// How the planets of other stars look, and the nebulae, clusters and galaxies. What the settings mean is explained in kinds.js.
+
+// Nobody has seen planets around other stars up close, so their colours are a guess from what is known about them.
+const RED = { star: RED_SUN },
+  ORANGE = { star: ORANGE_SUN };
+const FAR_LOOKS = {
+  trappist1b: globe('eye', '#4a3832', '#8a7468', '#2a1e1a', RED),
+  trappist1c: globe('eye', '#6a5040', '#b49a80', '#3a2a20', RED),
+  trappist1d: globe('rust', '#5c3a30', '#c09478', '#8a6a5c', RED),
+  trappist1e: globe('seas', '#1f4a5c', '#8a6a4c', '#7aa8c8', RED),
+  trappist1f: globe('eye', '#2c6478', '#d8e4ea', '#6a9cb4', RED),
+  trappist1g: globe('ice', '#7ca4b8', '#e8f2f6', '#8cb8cc', RED),
+  trappist1h: globe('cracks', '#5c7c94', '#e4ecf2', '#4a6274', RED),
+  proximab: globe('eye', '#7a4a3a', '#c4d0d6', '#c46a5a', RED),
+  proximad: globe('rock', '#4a302a', '#a87a68', '#3a221c', RED),
+  barnardb: globe('rock', '#5c3024', '#c08064', '#3a1c14', RED),
+  ross128b: globe('rust', '#5a4434', '#c8a884', '#b08a70', RED),
+  teegardenb: globe('seas', '#2a4c54', '#7c5a44', '#8aa8ac', RED),
+  wolf1061c: globe('cloud', '#8c6a54', '#e0c4a4', '#c49a7c', RED),
+  luytenb: globe('seas', '#24485c', '#6c5c4c', '#7c9cb4', RED),
+  gj667cc: globe('eye', '#5c4a3c', '#a8b8b4', '#b48a74', RED),
+  aegir: globe('bands', '#8c6c4c', '#ecd8b8', '#e0b888', { ...ORANGE, ring: 0.4 }),
+  lhs1140b: globe('eye', '#24607c', '#eaf4fa', '#7cb0cc', RED),
+  peg51b: globe('bands', '#7a2f1a', '#f0a860', '#ff9a50'),
+  hd189733b: globe('ice', '#0a2a8c', '#3f7dff', '#4a8cff', ORANGE),
+  hd209458b: globe('bands', '#5c3a5c', '#e0a8a0', '#e8a0a8'),
+  wasp12b: globe('lava', '#2c100c', '#ff7a30', '#ff7c3c', { long: 0.9 }),
+  wasp121b: globe('bands', '#3c1450', '#ff7a4c', '#ff8a6a', { long: 0.4 }),
+  kelt9b: globe('star', '#c84a14', '#ffd890', '#ffb46c'),
+  tres2b: globe('bands', '#08060a', '#2c1414', '#8c2c1c'),
+  wasp76b: globe('eye', '#ff8c44', '#4a2a3c', '#ff9c5c'),
+  hatp7b: globe('eye', '#e86c34', '#3c3a6c', '#ffa074'),
+  wasp17b: globe('cloud', '#a87c84', '#f4dcd4', '#f0b8b0'),
+  cancri55e: globe('lava', '#1c100d', '#ff6a1c', '#ff6a2a'),
+  corot7b: globe('lava', '#24140f', '#ff8a34', '#ff7a30'),
+  kepler10b: globe('lava', '#201512', '#ff5a24', '#ff5c28'),
+  k2141b: globe('eye', '#ff7a24', '#3a2a28', '#ff8c44', ORANGE),
+  kepler78b: globe('lava', '#2a120e', '#ff9c3c', '#ff8a34', ORANGE),
+  toi561b: globe('lava', '#181218', '#ff7850', '#ff8464', ORANGE),
+  lhs3844b: globe('rock', '#1c1a1c', '#5c5658', '#1c1c22', RED),
+  gj367b: globe('rock', '#4c3a34', '#d49c78', '#3c241c', RED),
+  kepler186f: globe('seas', '#123f52', '#8c5030', '#5aa0a8', RED),
+  kepler452b: globe('seas', '#1c4a7c', '#6c7c3c', '#6c9ce8'),
+  kepler22b: globe('ice', '#1c5c8c', '#8cc8e4', '#6cb4e8'),
+  kepler442b: globe('seas', '#1c4c5c', '#7c6c34', '#84b0a8', ORANGE),
+  kepler62e: globe('ice', '#0c4c74', '#4c9cc0', '#5cacd8', ORANGE),
+  kepler62f: globe('seas', '#2c5c7c', '#c8d4d8', '#8cb8d0', ORANGE),
+  kepler1649c: globe('seas', '#1c3c4c', '#7c4430', '#7c98a4', RED),
+  toi700d: globe('seas', '#24506c', '#8c7454', '#84a8c0', RED),
+  k218b: globe('cloud', '#3c7c9c', '#b8dce8', '#7cc0dc', RED),
+  kepler16b: globe('bands', '#6f7f92', '#e2dccb', '#a8c0e0', { twin: 1 }),
+  kepler34b: globe('bands', '#8c7440', '#f4e4b0', '#e8cc84', { twin: 1 }),
+  kepler35b: globe('bands', '#a4704c', '#f8d8b0', '#f0b888', { twin: 1 }),
+  kepler38b: globe('ice', '#3c6c9c', '#a8d0ec', '#8cc0ec', { twin: 1 }),
+  kepler47b: globe('cloud', '#a88454', '#f4e0b4', '#e8c484', { twin: 1 }),
+  kepler47c: globe('ice', '#4c8ca4', '#d0ecf0', '#94d4e4', { twin: 1 }),
+  kepler47d: globe('bands', '#5c7c8c', '#d8e4dc', '#a4ccd4', { twin: 1 }),
+  kepler1647b: globe('bands', '#7c5444', '#ecd4c0', '#dcb09c', { twin: 1, ring: 0.5 }),
+  toi1338b: globe('bands', '#6c5c8c', '#e0d0e8', '#bca8dc', { twin: 1 }),
+  hr8799b: globe('bands', '#4c1c34', '#e07c6c', '#e87c74'),
+  hr8799c: globe('bands', '#6c2424', '#f49c6c', '#f88c64'),
+  hr8799d: globe('bands', '#7c2c1c', '#ffb06c', '#ff9c5c'),
+  hr8799e: globe('cloud', '#8c3414', '#ffa850', '#ff8c44'),
+  betapicb: globe('bands', '#8c3c1c', '#ffc07c', '#ffa464'),
+  pds70b: globe('lava', '#5c1c14', '#ffa45c', '#ff8450', { ...ORANGE, ring: 0.5 }),
+  pds70c: globe('bands', '#7c2c24', '#ffb884', '#ff9c70', { ...ORANGE, ring: 1 }),
+  eri51b: globe('bands', '#5c3c2c', '#d8a880', '#d09c74'),
+  aflepb: globe('bands', '#7c4c34', '#f0c49c', '#e8a878'),
+  gj1214b: globe('cloud', '#9c948c', '#ece8e0', '#d4ccc4', RED),
+  gj436b: globe('ice', '#3c5c9c', '#a4c4f0', '#84a8ff', RED),
+  hd80606b: globe('eye', '#e8582c', '#4c5c8c', '#e89c74'),
+  poltergeist: globe('cracks', '#7c4cc4', '#4c4c5c', '#8c6cf0', { star: '#c4d8ff' }),
+  wasp107b: globe('cloud', '#c48c9c', '#ffe4e0', '#ffb8c0', ORANGE),
+  wasp39b: globe('cloud', '#9c6c4c', '#f4d4a8', '#ecb880', ORANGE),
+  gj504b: globe('bands', '#7c1c4c', '#f084ac', '#f06c9c'),
+  kepler51b: globe('cloud', '#8c9cc8', '#f0ecff', '#c4ccff'),
+  hd106906b: globe('bands', '#4c241c', '#c07454', '#c8704c'),
+
+  orion: deep('nebula', '#e0508c', '#3aa8c8', [0, 0, 0], { seed: 0 }),
+  carina: deep('nebula', '#e8784c', '#4c7cd0'),
+  lagoon: deep('nebula', '#f05c7c', '#8c5cc8'),
+  eagle: deep('nebula', '#d89c44', '#2c9c8c', [0, 0, 0], { seed: 2.4 }),
+  trifid: deep('nebula', '#f0506c', '#4c8cf0'),
+  omega: deep('nebula', '#f08c5c', '#c84c6c'),
+  rosette: deep('nebula', '#f0445c', '#c03c7c', [1, 0, 0]),
+  horsehead: deep('nebula', '#e0405c', '#b03468', [0, 1, 0]),
+  northamerica: deep('nebula', '#e85440', '#c84c8c'),
+  tarantula: deep('nebula', '#f07c9c', '#4cb8e0'),
+  ring: deep('shell', '#f0643c', '#3cb8c8', [0, 0.5, 0], { tilt: 0.8 }),
+  helix: deep('shell', '#f0584c', '#4cc8d8', [0, 0.35, 1]),
+  dumbbell: deep('shell', '#e86c54', '#4cc4b0', [0.55, 0.9, 0]),
+  catseye: deep('shell', '#f07c4c', '#4ce0c8', [0, 0.8, 4], { tilt: 0.75 }),
+  butterfly: deep('shell', '#f06c44', '#8cc4f0', [1, 0, 0]),
+  southernring: deep('shell', '#f08c3c', '#4c9cf0', [0, 0.7, 2], { tilt: 0.85 }),
+  saturnneb: deep('shell', '#c4508c', '#4cd89c', [0, 1, 1], { tilt: 0.55 }),
+  snowball: deep('shell', '#4c9cf0', '#9ce8ff', [0, 0.9, 1]),
+  owl: deep('shell', '#d85c7c', '#5cc8d8', [0, 1, 0]),
+  crab: deep('remnant', '#f08440', '#5c9cf0', [1, 0, 0]),
+  veil: deep('remnant', '#f0544c', '#4cd0e0', [0, 0, 1]),
+  casa: deep('remnant', '#4cc87c', '#f0a04c', [0.3, 0, 0]),
+  tycho: deep('remnant', '#5c84f0', '#f05c54', [0.5, 0, 0]),
+  kepler: deep('remnant', '#f0c04c', '#4c94f0', [0.4, 0, 0]),
+  sn1987a: deep('remnant', '#ffa06c', '#f05c6c', [0, 1, 0]),
+  jellyfish: deep('remnant', '#f0446c', '#4cb0e0', [0.6, 0, 0.8]),
+  pleiades: deep('cluster', '#8cb8ff', '#d4e4ff', [0, 1, 0]),
+  hyades: deep('cluster', '#ffe0a8', '#ff9c4c'),
+  beehive: deep('cluster', '#dce8ff', '#ffb870'),
+  omegacen: deep('cluster', '#fff0d0', '#ff9c5c', [1, 0, 0]),
+  tuc47: deep('cluster', '#ffe4b0', '#ffc070', [1, 0, 0]),
+  hercules: deep('cluster', '#f4ecdc', '#ffac64', [0.9, 0, 0]),
+  doublecluster: deep('cluster', '#b8d0ff', '#ff8c5c', [0, 0, 1]),
+  jewelbox: deep('cluster', '#9cc0ff', '#ff7c44', [0.15, 0, 0]),
+  wildduck: deep('cluster', '#fff0cc', '#a8c8ff', [0.45, 0, 0]),
+  messier4: deep('cluster', '#ffdca4', '#ff9450', [0.75, 0, 0]),
+  andromeda: deep('galaxy', '#5a7cff', '#ffe0b0', [2, 5.4, 0], { tilt: 0.36, seed: 0 }),
+  lmc: deep('oval', '#9cb4ff', '#ffe8c8', [1, 0, 0], { tilt: 0.75 }),
+  smc: deep('oval', '#84a4ff', '#e0e8ff', [1, 0, 0], { tilt: 0.6 }),
+  triangulum: deep('galaxy', '#6c9cff', '#ffe8cc', [2, 3.8, 0], { tilt: 0.65 }),
+  messier32: deep('oval', '#ffcf9c', '#fff0d4', [0, 0, 0], { tilt: 0.85 }),
+  messier110: deep('oval', '#f0c8a0', '#fff0dc', [0.12, 0, 0], { tilt: 0.5 }),
+  barnardgal: deep('oval', '#7ca4ff', '#ffd8bc', [1, 0, 0], { tilt: 0.7 }),
+  ic1613: deep('oval', '#8cb0f0', '#e8e4f0', [0.85, 0, 0], { tilt: 0.9 }),
+  sagdwarf: deep('oval', '#e0b890', '#ffe4c0', [0.35, 0, 0], { tilt: 0.38 }),
+  whirlpool: deep('galaxy', '#6c94ff', '#ffe0b4', [2, 4.4, 0], { tilt: 0.85 }),
+  sombrero: deep('galaxy', '#e0b88c', '#fff0d0', [2, 7, 1], { tilt: 0.2 }),
+  pinwheel: deep('galaxy', '#74a0ff', '#fff0cc', [3, 3.6, 0], { tilt: 0.95 }),
+  bode: deep('galaxy', '#7c94f0', '#ffd8a0', [2, 6, 0], { tilt: 0.52 }),
+  cigar: deep('oval', '#f0705c', '#ffe0c0', [0.8, 0.5, 0.35], { tilt: 0.3 }),
+  blackeye: deep('oval', '#e8c8a0', '#fff0d8', [0.05, 0.8, 0], { tilt: 0.55 }),
+  sunflower: deep('galaxy', '#7c9ce8', '#ffe4b0', [5, 6.5, 0], { tilt: 0.55 }),
+  centaurusa: deep('oval', '#f0c494', '#fff0d8', [0, 1, 0.4], { tilt: 0.85 }),
+  sculptor: deep('galaxy', '#d0a08c', '#ffe8c8', [2, 5, 0], { tilt: 0.28 }),
+  southernpinwheel: deep('galaxy', '#f07c9c', '#ffe4b8', [2, 4, 0], { tilt: 0.9 }),
+  antennae: deep('pair', '#7c9cff', '#ffc890', [1, 0.95, 0]),
+  mice: deep('pair', '#94a8ff', '#ffdcac', [1.2, 0.8, 0]),
+  tadpole: deep('pair', '#6c9cff', '#ffe4bc', [1.6, 0.35, 0]),
+  cartwheel: deep('hoop', '#7cb0ff', '#ffc88c', [1, 0, 0], { tilt: 0.75 }),
+  hoag: deep('hoop', '#84b4ff', '#ffe09c', [0, 0, 0], { tilt: 0.95 }),
+  stephan: deep('pair', '#8ca4f0', '#ffd8a4', [0.8, 0.8, 1]),
+  arp273: deep('pair', '#74a0ff', '#ffc4b0', [0.9, 0.6, 0]),
+  q3c273: deep('oval', '#7ca8ff', '#eaf2ff', [0, 0, 1], { tilt: 0.8 }),
+  icarus: globe('star', '#4c80ff', '#ecf4ff', '#7cacff'),
+  ton618: deep('oval', '#ffa464', '#fff0dc', [0, 0, 1.2], { tilt: 0.7 }),
+  earendel: globe('star', '#6c9cff', '#f4f8ff', '#94bcff'),
+  j0313: deep('oval', '#ff6c4c', '#ffdcc4', [0, 0, 1], { tilt: 0.75 }),
+  gnz11: deep('oval', '#ff5c3c', '#ffc09c', [0.8, 0, 0], { tilt: 0.7 }),
+  jadesz14: deep('oval', '#f0442c', '#ffa884', [0.7, 0, 0], { tilt: 0.6 }),
+};
+const LOOKS = { ...NEAR_LOOKS, ...FAR_LOOKS };
+for (const k in LOOKS) LOOKS[k].seed ??= seedOf(k);
 
 // The focus timer's sky, as shader code for the graphics chip: the still stars behind everything, and the ones that rush past.
 
@@ -5593,14 +6498,18 @@ void main(){
 // Every layer keeps its see-through part in the fourth number: mixIn covers what is behind, dim darkens it, and adding to rgb glows.
 const GLSL_GLOBE = `
 uniform vec3 uC,uA,uB,uAir,uStar; uniform vec2 uSun;
-uniform float uG,uK,uAx,uAy,uW,uSunOn,uRing,uSpot,uCity,uTwin;
+uniform float uG,uK,uAx,uAy,uW,uSunOn,uRing,uSpot,uCity,uTwin,uLump,uLong,uTwo,uSeed;
 void mixIn(inout vec4 o,vec3 c,float m){o=o*(1.-m)+vec4(c,1.)*m;}
 void dim(inout vec4 o,float f){o.rgb*=f;o.a=1.-(1.-o.a)*f;}
 vec3 turn(vec3 n){n.yz=rot(n.yz,-uAx);n.xz=rot(n.xz,uAy);return n;}
 
 // The ground at a point on the globe. rgb is its colour; the fourth number is how much it glows by itself.
 vec4 ground(vec3 n){
- float f=fbm(n*2.6+5.),h=fbm(n*8.+1.),x=mix(.5,fbm(n*26.),uG);
+ float f=fbm(n*2.6+5.+uSeed),h=fbm(n*8.+1.+uSeed),x=mix(.5,fbm(n*26.),uG);
+ if(uK>9.5&&uK<10.5){ // eye: one side always faces its sun, so it is hot there and frozen on the other
+  float w=dot(n,normalize(vec3(.5,-.15,.8)))+(f-.5)*.5;
+  return vec4(mix(mix(uB,uA,smoothstep(-.1,.45,w)),uA*.45+vec3(.12,.04,0.),smoothstep(.62,.95,w))*(.6+.7*h),0.);}
+ if(uK>10.5)return vec4(mix(uA,uB,smoothstep(-.06,.1,n.x+(f-.5)*.7))*(.55+.8*h)*(1.-.35*smoothstep(.56,.66,ns(n*9.))),0.); // half: one dark side, one bright side
  if(uK<.5){ // rock: craters
   float cr=smoothstep(.56,.62,ns(n*6.))*.3+smoothstep(.62,.68,ns(n*14.))*.24+smoothstep(.62,.7,ns(n*40.))*.3*uG;
   return vec4(mix(uA,uB,clamp(smoothstep(.36,.62,f)*.7+h*.5-cr,0.,1.))*(.62+.5*h+.2*x),0.);}
@@ -5637,9 +6546,15 @@ void sun(inout vec4 o,vec2 px,vec2 s,float d,float size,float a){
  o.rgb+=(warm*(exp(-ds/20.)*.95+exp(-ds/78.)*.36)+mix(warm,vec3(1.),.4)*exp(-e.y/1.3)*exp(-e.x/(100.*size))*.55)*k*a;
  mixIn(o,max(min(o.rgb,1.),mix(uStar,vec3(1.,.98,.9),.5+.5*smoothstep(9.,3.,ds))),smoothstep(9.8,7.,ds)*a);}
 void main(){
- vec2 px=seen(),v=px-uC.xy;float R=uC.z,d=length(v)-R;vec4 o=vec4(0.);
+ vec2 px=seen(),v=px-uC.xy;float R=uC.z;vec4 o=vec4(0.);
+ // Small worlds are lumps, and some are long. Once you are in orbit, the ground below looks level.
+ float far=1.-uG;
+ if(uLump+uLong+uTwo>0.){vec2 w=rot(v,uAy*.6+uSeed);w*=1.+.62*uLong*far;w.x*=1.-.42*uLong*far;
+  if(uTwo>0.){vec4 b=w.x<.16*R?vec4(-.37,0.,.62,0.):vec4(.53,.03,.45,0.);w=mix(w,(w-b.xy*R)/b.z,far);} // two balls stuck together
+  float g=atan(w.y,w.x);w*=1.+far*uLump*((ns(vec3(cos(g),sin(g),uSeed)*1.4)-.5)*.75+(ns(vec3(cos(g),sin(g),uSeed+4.)*3.4)-.5)*.3);v=rot(w,-uAy*.6-uSeed);}
+ float d=length(v)-R;
  vec2 q=rot(v,.32*uRing*(1.-uG))/R;float r=length(q),rr=length(vec2(q.x,q.y/.3));
- bool self=uK>8.5;float glow=self?1.:0.;
+ bool self=uK>8.5&&uK<9.5;float glow=self?1.:0.;
  float ds=length(px-uSun),near=exp(-ds/(.24*uR.x))*uSunOn,hot=exp(-ds/(.09*uR.x))*uSunOn,up=max(d,0.),den=rings(rr)*uRing;
  vec3 rc=uB*(.5+.5*ns(vec3(rr*30.,1.,1.)))*mix(.9,.5,uG);
  float thin=clamp(max(uAir.r,max(uAir.g,uAir.b))*1.6-.2,0.,1.);
@@ -5664,11 +6579,11 @@ void main(){
  gl_FragColor=vec4(min(o.rgb,1.),o.a);}
 `;
 
-// The focus timer's deep-space places, as shader code: a black hole, a nebula and a galaxy.
+// The focus timer's deep-space places, as shader code: a black hole, a nebula and a spiral galaxy.
 
-// uC: centre and size. uG: 0 = far away, 1 = you have arrived. uShow fades it out as you leave.
+// uP, uSeed and uTilt make each one different: see kinds.js. uC: centre and size. uG: 0 = far away, 1 = you have arrived. uShow fades it out as you leave.
 const GLSL_DEEP_TOP = `
-uniform vec3 uC,uA,uB; uniform float uG,uW,uShow; uniform sampler2D uSky;
+uniform vec3 uC,uA,uB,uP; uniform float uG,uW,uShow,uSeed,uTilt; uniform sampler2D uSky;
 vec3 skyAt(vec2 q){return texture2D(uSky,vec2(q.x+${SKY_EDGE}.,uR.y+${SKY_EDGE}.-q.y)/(uR+${2 * SKY_EDGE}.)).rgb;}
 `;
 // The disc is seen almost edge-on. Gravity bends the light from its far side up and over the hole, and bends the stars behind it.
@@ -5697,7 +6612,7 @@ void main(){
 const GLSL_NEBULA = `
 void main(){
  vec2 px=seen(),v=px-uC.xy;float R=uC.z,r=length(v*vec2(.72,1.))/R;
- vec3 p=vec3(v/max(R,60.)*1.25+4.,uW*.01);
+ vec3 p=vec3(v/max(R,60.)*1.25+4.+uSeed,uW*.01);
  vec3 bend=vec3(fbm(p+1.7),fbm(p+vec3(5.2,1.3,0.)),0.);
  float n=fbm(p*1.5+bend*3.2),m=fbm(p*1.1-bend*2.+8.),fine=fbm(p*5.+bend*4.);
  float body=smoothstep(1.15,.15,r+(m-.5)*1.1),gas=smoothstep(.3,.72,n)*body;
@@ -5706,19 +6621,153 @@ void main(){
  c+=vec3(1.,.75,.6)*pow(1.-abs(2.*n-1.),14.)*body*.32; // glowing edges
  c*=1.-.8*smoothstep(.5,.66,fbm(p*2.2+bend*2.+20.))*body; // dark dust in front
  vec2 id=floor(px/23.);if(h2(id+5.)<.3*body){float d=length(fract(px/23.)-.5-(vec2(h2(id+1.),h2(id+2.))-.5)*.7)*23.;c+=vec3(.85,.92,1.)*(smoothstep(1.5,.2,d)+.25*exp(-d/2.6));}
+ if(uP.x>0.)c*=mix(1.,smoothstep(.12,.5,r+(n-.5)*.3),uP.x); // a hollow middle
+ if(uP.y>0.){vec2 h=rot(v/R-vec2(.06,.16),.2);float head=min(length(h*vec2(1.5,1.)-vec2(0.,.42))-.4+(fine-.5)*.2,min(length(h*vec2(1.,1.2)+vec2(.02,.12))-.2,length(h*vec2(.8,1.6)+vec2(.16,.15))-.17));c*=1.-.94*smoothstep(.05,-.03,head+(m-.5)*.14);} // a horse's head of dark dust
  c*=mix(1.,.46,uG)*uShow;
  gl_FragColor=vec4(min(c,1.),clamp(body*.75*uShow,0.,1.));}
 `;
 const GLSL_GALAXY = `
 void main(){
- vec2 px=seen(),v=rot(px-uC.xy,.42)/uC.z;vec2 k=vec2(v.x,v.y/.36);float r=length(k),a=atan(k.y,k.x);
- float w=fbm(vec3(k*3.2,2.)),arm=.5+.5*cos(2.*a-log(max(r,.02))*5.4+uW*.02+(w-.5)*2.2);
+ vec2 px=seen(),v=rot(px-uC.xy,.42)/uC.z;vec2 k=vec2(v.x,v.y/uTilt);float r=length(k),a=atan(k.y,k.x);
+ float w=fbm(vec3(k*3.2,2.+uSeed)),arm=.5+.5*cos(uP.x*a-log(max(r,.02))*uP.y+uW*.02+(w-.5)*2.2);
  float body=1.5*exp(-r*2.4)*smoothstep(1.08,.55,r),dust=smoothstep(.46,.7,fbm(vec3(k*7.,5.)));
  vec3 c=mix(uB,uA,smoothstep(.05,.5,r))*body*(.28+1.7*pow(arm,2.2))*(1.-.6*dust*smoothstep(.1,.3,r));
- float core=length(vec2(v.x,v.y/.62));c+=uB*(exp(-core*17.)*1.25+exp(-core*6.)*.4);
+ float core=length(vec2(v.x,v.y/mix(.45,1.,uTilt)));c+=uB*(exp(-core*17.)*1.25+exp(-core*6.)*.4);
+ if(uP.z>0.)c*=1.-uP.z*.93*smoothstep(.2,.06,abs(r-.72))*smoothstep(-.02,.05,v.y+.03)*smoothstep(1.,.7,abs(v.x)); // a belt of dust in front
  vec2 id=floor(px/5.);c+=vec3(.8,.88,1.)*step(h2(id+9.),.3*body*(.3+arm))*smoothstep(1.3,.2,length(fract(px/5.)-.5)*5.)*.7;
  c+=vec3(1.,.45,.6)*step(.86,ns(vec3(k*26.,1.)))*body*arm*.55; // pink clouds where stars form
  c*=mix(1.,.72,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+
+// More of the focus timer's deep-space places, as shader code: comets, pulsars and star clusters.
+
+// The settings are the same as in space-deep-shader.js.
+const GLSL_COMET_AT = `
+void main(){
+ vec2 px=seen(),v=px-uC.xy;float R=uC.z,near=uG;vec2 q=rot(v,.42)/R; // the tail points up and to the right
+ float x=q.x,r=length(q),st=fbm(vec3(q*vec2(1.5,9.)-vec2(uW*.05,0.),uSeed));
+ float w=.05+.3*max(x,0.),dust=exp(-pow((q.y+.16*x*x)/w,2.)*1.4)*exp(-max(x,0.)*1.5)*smoothstep(-.04,.05,x);
+ float w2=.02+.07*max(x,0.),ion=exp(-pow((q.y-.05*x)/w2,2.))*exp(-max(x,0.)*1.05)*smoothstep(-.02,.06,x);
+ vec3 c=uB*dust*(.35+.95*st)*1.05+uA*ion*(.3+1.2*st)*1.15;
+ c+=mix(uA,vec3(1.),.55)*(exp(-r*(26.-12.*near))*1.15+exp(-r*8.)*.42);
+ float g=atan(q.y,q.x)+uW*.05,n=.026+.075*near,edge=n*(1.+.55*(ns(vec3(cos(g),sin(g),uSeed)*1.5)-.5)+.3*(ns(vec3(cos(g),sin(g),uSeed)*4.)-.5));
+ float body=smoothstep(edge+1.2/R,edge-1.2/R,r),lit=.18+.8*smoothstep(-.6,.9,dot(q/max(edge,.001),vec2(-.75,-.5)));
+ c=mix(c,vec3(.34,.31,.29)*lit*(.55+.9*fbm(vec3(q/n*1.8,uSeed))),body*smoothstep(1.5,4.,n*R));
+ c*=mix(1.,.8,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(max(c.r,max(c.g,c.b)),body*uShow),0.,1.));}
+`;
+// The beams sweep round slowly. A real one can turn 700 times a second, but that would be a flashing light.
+const GLSL_PULSAR = `
+vec3 beam(vec2 q,float a,float tilt){vec2 d=vec2(cos(a),sin(a)*tilt);float len=length(d);d/=max(len,.001);
+ float al=dot(q,d),ac=abs(dot(q,vec2(-d.y,d.x))),t=abs(al);
+ return mix(uB,uA,smoothstep(0.,.9,t))*exp(-ac/(.012+.1*t))*exp(-t*(2.6-1.3*len))*(.4+.6*len);}
+void main(){
+ vec2 px=seen(),v=px-uC.xy;float R=uC.z;vec2 q=rot(v,.5+uSeed*.7)/R;float r=length(q),a=uW*.35;
+ vec3 c=beam(q,a,.42)*1.3;
+ float s2=max(q.x*q.x/max(r*r,.0001),.02),L=r/s2; // the lines of its magnetic field
+ for(int i=0;i<3;i++){float k=.3+.24*float(i);c+=uA*exp(-abs(L-k)*(26./k)*sqrt(s2))*.22*smoothstep(.03,.12,r);}
+ c+=uA*exp(-r*5.)*.35*(.6+.8*fbm(vec3(q*5.,uW*.03+uSeed)));
+ float core=.035+.02*uG;c+=mix(uA,vec3(1.),.8)*(smoothstep(core+1.5/R,core-1.5/R,r)+exp(-r/core*.75)*.8);
+ c*=mix(1.,.8,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+// uP.x: 0 = a loose cluster, 1 = a ball of old stars. uP.y: blue mist around it. uP.z: 1 = two clusters side by side.
+const GLSL_CLUSTER = `
+vec3 layer(vec2 q,float cells,float size,float R,float seed){
+ vec2 g=q*cells+seed*7.3,id=floor(g),f=fract(g)-.5;
+ vec2 o=(vec2(h2(id+3.1),h2(id+8.7))-.5)*.62,at=(id+.5+o-seed*7.3)/cells;
+ float r=uP.z>.5?min(length(at-vec2(-.42,.08)),length(at-vec2(.42,-.08)))*1.75:length(at);
+ float want=mix(.62*exp(-r*r*3.2),.97*exp(-r*r*5.)+.1*exp(-r*2.),uP.x)*smoothstep(1.1,.8,r);
+ float b=h2(id+21.3);if(h2(id+13.9)>want)return vec3(0.);
+ float d=length(f-o)/cells*R,s=size*(.55+.9*b*b),tw=.86+.14*sin(uW*(.7+b)+b*40.);
+ return mix(uA,uB,step(.72,h2(id+44.)))*(smoothstep(s,s*.2,d)*1.1+exp(-d/(s*1.5))*.34)*(.4+.8*b)*tw;}
+void main(){
+ vec2 px=seen(),q=rot(px-uC.xy,uSeed)/uC.z;float R=uC.z,r=length(q),k=clamp(R/90.,.45,1.7);
+ vec3 c=layer(q,mix(3.2,6.,uP.x),mix(3.4,1.5,uP.x)*k,R,1.)+layer(q,mix(5.4,11.,uP.x),mix(2.1,1.15,uP.x)*k,R,2.);
+ c+=layer(q,mix(9.,19.,uP.x),mix(1.2,.95,uP.x)*k,R,3.)*.8+uP.x*layer(q,33.,.8*k,R,4.)*.7;
+ c+=mix(uA,vec3(1.),.3)*uP.x*(exp(-r*r*16.)*.5+exp(-r*r*4.)*.14);
+ if(uP.y>0.)c+=uA*uP.y*exp(-r*r*3.)*pow(fbm(vec3(q*2.4,uSeed)+fbm(vec3(q*4.,2.))),2.)*1.5;
+ c*=mix(1.,.8,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+
+// More of the focus timer's deep-space places, as shader code: shells of gas, exploded stars, and galaxies that aren't neat spirals.
+
+// The settings are the same as in space-deep-shader.js.
+// uP.x: 0 = a ring, 1 = two wings. uP.y: how filled the middle is. uP.z: how many shells sit around it.
+const GLSL_SHELL = `
+void main(){
+ vec2 px=seen(),q=rot(px-uC.xy,uSeed*.9+.3)/uC.z;q.y/=uTilt;float r=length(q),a=atan(q.y,q.x);
+ float n=fbm(vec3(q*3.,uSeed+uW*.008)),fine=fbm(vec3(cos(a)*4.,sin(a)*4.,r*7.+uSeed)),e=r+(n-.5)*.16;
+ float ring=exp(-pow((e-.56)/.13,2.)),in_=smoothstep(.62,.2,e),halo=exp(-pow((e-.82)/.09,2.))*.24;
+ for(int i=0;i<4;i++)if(float(i)<uP.z)halo+=exp(-pow((r-.7-.09*float(i))/.014,2.))*.26;
+ vec3 c1=mix(uB,uA,smoothstep(.36,.66,e))*(ring*(.6+.9*fine)+in_*uP.y*(.45+.6*n)+halo);
+ float x=abs(q.x),w=.05+.5*pow(x,.8)*(1.-.35*x),y=abs(q.y)/w;
+ float wing=smoothstep(1.15,.75,y+(n-.5)*.7)*smoothstep(1.02,.55,x+(n-.5)*.3);
+ vec3 c2=mix(uB,uA,smoothstep(.12,.7,x+(n-.5)*.4))*wing*(.25+1.1*fine)*(.55+.75*smoothstep(.35,1.,y));
+ vec3 c=mix(c1,c2,uP.x)*1.15;
+ c+=vec3(.86,.93,1.)*(smoothstep(2.6,.6,r*uC.z)+exp(-r*uC.z/3.4)*.5);
+ c*=mix(1.,.66,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+// uP.x: 0 = an empty bubble, 1 = full of threads. uP.y: 1 = a ring of bright beads with two fainter rings. uP.z: 1 = only part of the bubble is left.
+const GLSL_REMNANT = `
+void main(){
+ vec2 px=seen(),q=rot(px-uC.xy,uSeed)/uC.z;float r=length(q*vec2(1.,1.12)),a=atan(q.y,q.x);
+ vec3 p=vec3(q*2.4+uSeed*3.,uW*.006),b=vec3(fbm(p+3.),fbm(p+vec3(1.,7.,2.)),0.);float n=fbm(p*1.3+b*1.6),m=fbm(p*2.6+b*2.+5.);
+ float e=r+(b.x-.5)*.34,t1=pow(1.-abs(2.*n-1.),16.),t2=pow(1.-abs(2.*m-1.),11.);
+ float edge=exp(-pow((e-.74)/.12,2.)),full=smoothstep(.92,.45,e);
+ float where=mix(edge+full*.16,full*(.75+.5*edge),uP.x);where*=mix(1.,smoothstep(-.35,.55,cos(a-.7)+(n-.5)),uP.z);
+ vec3 c=(mix(uA,uB,smoothstep(.4,.6,m))*(t1*1.25+t2*.75)+mix(uB,uA,.35)*(.1+.3*uP.x)*n)*where*1.5;
+ if(uP.y>.5){vec2 k=vec2(q.x,q.y/.62);float kr=length(k),ka=atan(k.y,k.x);
+  c=mix(uA,vec3(1.),.35)*exp(-pow((kr-.42)/.032,2.))*(.35+1.5*pow(ns(vec3(cos(ka)*5.,sin(ka)*5.,1.)),2.));
+  c+=uB*exp(-pow((length(k-vec2(.05,.62))-.62)/.018,2.))*.42+uB*exp(-pow((length(k+vec2(.05,.62))-.62)/.018,2.))*.42;
+  c+=uB*exp(-length(q*vec2(1.,.6))*17.)*.9;}
+ c*=mix(1.,.72,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+// uP.x: 0 = smooth, 1 = patchy. uP.y: a belt of dust across it. uP.z: jets from a very bright middle.
+const GLSL_OVAL = `
+void main(){
+ vec2 px=seen(),v=rot(px-uC.xy,uSeed)/uC.z,k=vec2(v.x,v.y/uTilt);float r=length(k),n=fbm(vec3(k*2.6+uSeed,1.)),m=fbm(vec3(k*7.,uSeed));
+ float e=r+uP.x*(n-.5)*1.1,body=exp(-e*mix(4.,2.9,uP.x))*smoothstep(1.1,.5,e);
+ vec3 c=mix(uB,uA,smoothstep(.04,.55,r))*body*mix(1.5,.45+1.7*n,uP.x);
+ c+=uB*(exp(-r*15.)*.95)*(1.-.75*uP.x);
+ c+=vec3(1.,.42,.6)*uP.x*smoothstep(.62,.76,m)*body*1.5; // pink clouds where stars form
+ vec2 id=floor(px/4.);c+=vec3(.85,.9,1.)*step(h2(id+7.),.5*body)*smoothstep(1.4,.2,length(fract(px/4.)-.5)*4.)*.5;
+ float lane=abs(v.y*1.+.12*v.x*v.x+(n-.5)*.16);c*=1.-uP.y*.92*smoothstep(.13,.05,lane)*smoothstep(.95,.5,r);
+ if(uP.z>0.){vec2 j=rot(v,-1.1);float x=abs(j.x);c+=(mix(uA,vec3(.7,.8,1.),.5)*exp(-pow(j.y/(.012+.07*x),2.))*exp(-x*2.1)*(.5+.9*fbm(vec3(j*vec2(6.,16.),uW*.05)))+vec3(1.)*exp(-length(v)*24.)*1.3+uB*exp(-length(v)*7.)*.5)*uP.z;}
+ c*=mix(1.,.78,uG)*uShow;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+// Two galaxies pulling each other apart. uP.x: how long the tails are. uP.y: the size of the second one. uP.z: 1 = three more galaxies nearby.
+const GLSL_PAIR = `
+vec3 spiral(vec2 k,float turn_,float seed){float r=length(k),a=atan(k.y,k.x),w=fbm(vec3(k*4.,seed));
+ float arm=.5+.5*cos(2.*a+turn_*log(max(r,.02))*4.2+(w-.5)*3.),body=exp(-r*3.1)*smoothstep(1.05,.5,r);
+ return mix(uB,uA,smoothstep(.04,.4,r))*body*(.4+1.5*arm*w*1.6)+uB*exp(-r*13.)*.9;}
+float tail(vec2 q,vec2 c,float R,float a0,float a1){vec2 e=q-c;float a=atan(e.y,e.x),t=clamp((a-a0)/(a1-a0),0.,1.);
+ float on=smoothstep(0.,.04,t)*smoothstep(1.,.55,t);return exp(-pow((length(e)-R)/(.035+.05*t),2.))*on;}
+void main(){
+ vec2 px=seen(),q=rot(px-uC.xy,uSeed*.8)/uC.z;float n=fbm(vec3(q*6.,uSeed));
+ vec3 c=spiral((q-vec2(-.2,.04))*1.75/vec2(1.,.75),-1.,1.)+spiral((q-vec2(.27,-.05))*1.75/uP.y/vec2(.8,1.),1.,4.);
+ float t=tail(q,vec2(-.2,-.58),.62,1.5,3.1)+tail(q,vec2(.3,.6),.64,-1.5,.1);
+ c+=mix(uA,uB,.35)*t*uP.x*(.25+.9*n);
+ if(uP.z>.5)c+=spiral((q-vec2(-.1,-.62))*3.2,1.,7.)+spiral((q-vec2(.6,.42))*3.6/vec2(1.,.6),-1.,9.)+spiral((q-vec2(-.66,.5))*3.,1.,11.);
+ vec2 id=floor(px/4.);c+=vec3(.85,.9,1.)*step(h2(id+2.),.35*max(c.r,c.b))*smoothstep(1.4,.2,length(fract(px/4.)-.5)*4.)*.5;
+ c*=mix(1.,.8,uG)*uShow*1.15;
+ gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
+`;
+// uP.x: 1 = spokes from the middle to the ring.
+const GLSL_HOOP = `
+void main(){
+ vec2 px=seen(),v=rot(px-uC.xy,.5+uSeed)/uC.z,k=vec2(v.x,v.y/uTilt);float r=length(k),a=atan(k.y,k.x),n=fbm(vec3(cos(a)*3.,sin(a)*3.,r*6.+uSeed));
+ float ring=exp(-pow((r-.76+(n-.5)*.07)/.075,2.)),knot=smoothstep(.45,.75,ns(vec3(cos(a)*7.,sin(a)*7.,r*3.)));
+ vec3 c=uA*ring*(.5+1.1*n+.7*knot)+vec3(1.,.5,.66)*ring*knot*.35;
+ c+=uB*(exp(-r*7.)*1.1+exp(-pow((r-.17)/.07,2.))*.25*uP.x);
+ c+=mix(uA,uB,.4)*uP.x*smoothstep(.18,.3,r)*smoothstep(.76,.5,r)*pow(.5+.5*sin(a*9.+r*5.+n*4.),3.)*.3;
+ vec2 id=floor(px/4.);c+=vec3(.8,.88,1.)*step(h2(id+5.),.4*ring)*smoothstep(1.4,.2,length(fract(px/4.)-.5)*4.)*.6;
+ c*=mix(1.,.76,uG)*uShow;
  gl_FragColor=vec4(min(c,1.),clamp(max(c.r,max(c.g,c.b)),0.,1.));}
 `;
 
@@ -5758,6 +6807,14 @@ const SPACE_CODE = {
   hole: () => GLSL_DEEP_TOP + GLSL_HOLE,
   nebula: () => GLSL_DEEP_TOP + GLSL_NEBULA,
   galaxy: () => GLSL_DEEP_TOP + GLSL_GALAXY,
+  comet: () => GLSL_DEEP_TOP + GLSL_COMET_AT,
+  pulsar: () => GLSL_DEEP_TOP + GLSL_PULSAR,
+  cluster: () => GLSL_DEEP_TOP + GLSL_CLUSTER,
+  shell: () => GLSL_DEEP_TOP + GLSL_SHELL,
+  remnant: () => GLSL_DEEP_TOP + GLSL_REMNANT,
+  oval: () => GLSL_DEEP_TOP + GLSL_OVAL,
+  pair: () => GLSL_DEEP_TOP + GLSL_PAIR,
+  hoop: () => GLSL_DEEP_TOP + GLSL_HOOP,
 };
 // Each drawing program is started the first time it is asked for. This says whether it is ready to use.
 function spaceReady(name) {
@@ -5832,13 +6889,13 @@ function drawStillSky(w, h, s) {
   gl.deleteFramebuffer(fb);
   Space.skyKey = key;
 }
-const placeProgram = id => (DEEP.includes(LOOKS[id].kind) ? LOOKS[id].kind : 'globe');
+const placeProgram = id => (DEEP[LOOKS[id].kind] ? LOOKS[id].kind : 'globe');
 // One place, as a layer over the sky. it: { id, c: [x, y, radius], g, sun, sunOn, show }.
 function drawPlace(it, base, spin) {
   const L = LOOKS[it.id],
     kind = GROUNDS.indexOf(L.kind);
-  const common = { ...base, uC: it.c, uG: it.g, uA: rgb(L.a), uB: rgb(L.b), uW: spin.clock };
-  if (kind < 0) return spacePass(L.kind, { ...common, uShow: it.show });
+  const common = { ...base, uC: it.c, uG: it.g, uA: rgb(L.a), uB: rgb(L.b), uW: spin.clock, uSeed: L.seed };
+  if (kind < 0) return spacePass(L.kind, { ...common, uShow: it.show, uP: L.p, uTilt: L.tilt || 1 });
   spacePass('globe', {
     ...common,
     uK: kind,
@@ -5850,6 +6907,9 @@ function drawPlace(it, base, spin) {
     uSpot: L.spot || 0,
     uCity: L.city || 0,
     uTwin: L.twin || 0,
+    uLump: L.lump || 0,
+    uLong: L.long || 0,
+    uTwo: L.two || 0,
     uAx: spin.roll + it.g * 0.8,
     uAy: spin.turn,
   });
@@ -5878,7 +6938,7 @@ function drawSpace(sc) {
 
 // The focus timer's moving space scene: works out where everything is, and keeps drawing it while its card is on the screen.
 
-const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null, touched: 0 };
+const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null, touched: 0, lag: 0 };
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const spaceStill = () => lessMotion.matches || document.documentElement.classList.contains('nomotion');
 
@@ -5888,10 +6948,18 @@ function viewMoment(w) {
   if (!spaceStill() || w.at !== 'flying') return f;
   return { ...STEADY, drop: +(w.t >= BLAST), near: +(w.left <= LANDING - CUTOFF), rush: 0 };
 }
-// How big each place in deep space is, compared with a planet: in the distance, and once you are there.
-// reach: how far it spreads sideways, with its rings or disc.
-const DEEP_SIZE = { hole: [0.62, 0.2], nebula: [1.7, 1.5], galaxy: [2.4, 1.3] };
-const reach = L => (L.ring ? 1.9 : { hole: 2.4, nebula: 1.9, galaxy: 2.1 }[L.kind] || 1.15);
+// Changing the timer's length moves the ship along its way. It glides there in about a second instead of jumping.
+function glide(T, w, secs) {
+  const V = SpaceView,
+    leg = `${T?.trip?.id}:${w.leg}`;
+  if (w.at !== 'flying' || V.leg !== leg) V.lag = 0;
+  else if (V.len !== T.len) V.lag += V.part - w.part;
+  V.lag *= Math.exp(-secs * 3);
+  Object.assign(V, { leg, len: T?.len, part: w.part });
+  return V.lag ? { ...w, part: clamp01(w.part + V.lag) } : w;
+}
+// How far a place spreads sideways, with its rings or disc.
+const reach = L => DEEP[L.kind]?.reach || (L.ring ? 1.9 : 1.15);
 
 // Where each place is on this card. box: { w, h, hero, top, D, mid, floor } in pixels: the card's size, whether it is Today's card,
 // the clock's circle (its top, its size and its middle), where Today's words and buttons end on the right, and where the horizon would be on a phone's Today card.
@@ -5901,7 +6969,8 @@ function spacePlaces(w, f, box) {
   const R = hero ? Math.max(W * 1.45, 620) : Math.max(W * 1.02, 430);
   const horizon = !hero ? top + D * 0.68 : wide ? H * 0.72 : box.floor;
   const onRim = (c, x) => [x, c[1] - Math.sqrt(Math.max(0, c[2] * c[2] - (x - c[0]) ** 2))];
-  const deepOf = id => DEEP_SIZE[LOOKS[id].kind];
+  const deepOf = id => DEEP[LOOKS[id].kind]?.size;
+  const soft = hero && !wide ? 0.6 : 1; // a bright nebula or galaxy is dimmer where Today's words lie on top of it
   const deepMid = [W / 2, hero ? H * 0.5 : top + D * 0.76];
   const out = [];
   // The place you are leaving: its horizon falls out of the picture.
@@ -5910,7 +6979,7 @@ function spacePlaces(w, f, box) {
       big = deepOf(w.from),
       r = R * (1 - 0.35 * f.drop);
     const c = big ? [deepMid[0], deepMid[1] + H * 0.9 * f.drop, D * big[1] * (1 - 0.3 * f.drop)] : [W / 2, horizon + fall + r, r];
-    out.push({ id: w.from, c, g: 1, sun: onRim(c, W * (w.leg ? 0.12 : 0.7)), sunOn: 1, show: 1 - f.drop });
+    out.push({ id: w.from, c, g: 1, sun: onRim(c, W * (w.leg ? 0.12 : 0.7)), sunOn: 1, show: (1 - f.drop) * (big ? soft : 1) });
   }
   // The place you are going to: a dot that grows below the clock, then becomes the horizon you orbit.
   if (w.to) {
@@ -5936,7 +7005,7 @@ function spacePlaces(w, f, box) {
     }
     const x = w.at === 'orbit' ? 0.12 + 0.58 * w.part : 0.12; // the sun crosses the horizon during the break
     // It goes behind the place you are leaving, so it only comes into view above that horizon.
-    if (!hidden || n > 0) out.unshift({ id: w.to, c, g, sun: onRim(c, W * x), sunOn: g, show: hidden && big ? n : 1 });
+    if (!hidden || n > 0) out.unshift({ id: w.to, c, g, sun: onRim(c, W * x), sunOn: g, show: big ? (hidden ? n : 1) * (1 + (soft - 1) * n) : 1 });
   }
   return out;
 }
@@ -5999,9 +7068,9 @@ function spaceFrame(now) {
   const late = Math.max(0, Math.min(gap, 250) - Math.max(V.wait, 29) - 11); // how much this picture was held up
   V.last = now;
   const T = S.logs.timer,
-    w = tripNow(T),
     still = spaceStill(),
-    s = still ? 0 : Math.min(gap, 250) / 1000;
+    s = still ? 0 : Math.min(gap, 250) / 1000,
+    w = glide(T, tripNow(T), still ? 9 : s);
   // A paused ship stands still, so there is nothing new to draw until something changes.
   const frozen = !!T?.paused;
   if (frozen && !V.again) return;
@@ -6017,7 +7086,7 @@ function spaceFrame(now) {
   V.wait = still ? 1000 : w.at === 'ready' ? 62 : 29;
   const t0 = performance.now();
   const drawn = spaceDraw(V.card, T, w);
-  if (!drawn) V.card = null;
+  if (drawn === false) V.card = null; // this device can't draw it
   V.again = drawn === 'soon';
   // On a slow device the scene is drawn a little softer, so it stays smooth.
   if (still || frozen || V.again) return;
@@ -6038,8 +7107,179 @@ function showSpace(card) {
   }
   Object.assign(V, { card, again: true, words: null });
   // The first picture is drawn right away, so the card never flashes empty when the page is redrawn.
-  spaceDraw(card, S.logs.timer, tripNow(S.logs.timer));
+  spaceDraw(card, S.logs.timer, glide(S.logs.timer, tripNow(S.logs.timer), 0));
   if (!V.raf && !Space.failed) V.raf = requestAnimationFrame(spaceFrame);
+}
+
+// Small pictures of the focus timer's places, drawn once by the graphics chip and then kept. Unexplored places are dark outlines.
+
+const PlacePics = { got: new Map(), jobs: new Set(), raf: 0 };
+const picKey = (id, size, dark) => `${id}|${size}|${dark ? 1 : 0}`;
+
+// An empty picture. drawPlacePics fills it in. size: its width in pixels on the screen.
+function placePic(id, size, explored) {
+  const L = LOOKS[id],
+    url = PlacePics.got.get(picKey(id, size, !explored));
+  // The colours behind it are what a device without WebGL shows.
+  const plain = explored ? `background-image:radial-gradient(circle at 38% 34%,${L.a},${L.b} 46%,transparent 47%)` : '';
+  return `<span class="ppic${explored ? '' : ' dark'}" style="--s:${size}px;${url || !Space.failed ? '' : plain}"><img alt="" data-pic="${id}" data-size="${size}"${explored ? '' : ' data-dark="1"'}${url ? ` src="${url}"` : ''}></span>`;
+}
+// Only the pictures near the screen are drawn, a few at a time, so a long list never holds up scrolling.
+const picWatch = new IntersectionObserver(
+  es => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      picWatch.unobserve(e.target);
+      PlacePics.jobs.add(e.target);
+    }
+    PlacePics.raf ||= requestAnimationFrame(drawSomePics);
+  },
+  { rootMargin: '300px' },
+);
+function drawPlacePics(box) {
+  if (!box || !spaceSetup()) return;
+  for (const im of box.querySelectorAll('img[data-pic]:not([src])')) picWatch.observe(im);
+}
+function drawSomePics() {
+  const P = PlacePics,
+    until = performance.now() + 8;
+  P.raf = 0;
+  const first = [...P.jobs].sort((a, b) => !!b.closest('#mbox') - !!a.closest('#mbox')); // an open dialog goes before the page behind it
+  for (const im of first) {
+    if (performance.now() > until) break;
+    const { pic, size, dark } = im.dataset;
+    if (im.isConnected) {
+      if (!Space.gl || !spaceReady(placeProgram(pic))) continue; // its drawing code is still being made ready
+      im.src = pictureOf(pic, +size, !!dark);
+    }
+    P.jobs.delete(im);
+  }
+  if (P.jobs.size && !Space.failed) P.raf = requestAnimationFrame(drawSomePics);
+}
+function pictureOf(id, size, dark) {
+  const key = picKey(id, size, dark);
+  if (!PlacePics.got.has(key)) PlacePics.got.set(key, paintPicture(id, size, dark));
+  return PlacePics.got.get(key);
+}
+// Draws the place on its own, away from the screen, and returns it as an image address.
+function paintPicture(id, size, dark) {
+  const { gl } = Space,
+    n = Math.round(size * Math.min(devicePixelRatio || 1, 2)),
+    L = LOOKS[id],
+    far = DEEP[L.kind]?.size[0];
+  const wide = L.kind === 'star' ? 1.4 : L.lump ? 1.35 : reach(L); // room for a star's glow, and for the bumps of an uneven rock
+  const r = far ? size * 0.47 * Math.min(1, far / reach(L)) : (size * 0.44) / Math.max(1, wide * 0.9);
+  const tex = gl.createTexture(),
+    fb = gl.createFramebuffer(),
+    px = new Uint8Array(n * n * 4);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.bindTexture(gl.TEXTURE_2D, null); // a black hole bends the sky behind it, and there is none here
+  gl.viewport(0, 0, n, n);
+  gl.disable(gl.BLEND);
+  const base = { uR: [size, size], uS: n / size, uV: [size / 2, size / 2], uZoom: 1, uRoll: 0, uShake: [0, 0] };
+  drawPlace({ id, c: [size / 2, size / 2, r], g: 0, sun: [0, 0], sunOn: 0, show: 1 }, base, { clock: 60, turn: 0.6, roll: 0.2 });
+  gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb);
+  gl.deleteTexture(tex);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  const c = cv.getContext('2d'),
+    out = c.createImageData(n, n);
+  if (dark) outline(L.kind === 'star' ? disc(n, (r * n) / size) : shapeOf(px, n), out.data, n);
+  else fullColour(px, out.data, n);
+  c.putImageData(out, 0, 0);
+  return cv.toDataURL();
+}
+const PIC_NIGHT = [6, 6, 16]; // the dark behind every picture
+// The graphics chip counts rows from the bottom, so both of these turn the picture over.
+function fullColour(px, out, n) {
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = ((n - 1 - y) * n + x) * 4,
+        o = (y * n + x) * 4,
+        rest = 1 - px[i + 3] / 255;
+      for (let k = 0; k < 3; k++) out[o + k] = Math.min(255, px[i + k] + PIC_NIGHT[k] * rest);
+      out[o + 3] = 255;
+    }
+}
+// How solid the place is at each point, 0 to 1. A star's glow has no edge, so a star is a plain disc.
+function shapeOf(px, n) {
+  const solid = new Float32Array(n * n);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = ((n - 1 - y) * n + x) * 4;
+      solid[y * n + x] = smooth(clamp01((Math.max(px[i], px[i + 1], px[i + 2], px[i + 3] * 0.7) - 40) / 50));
+    }
+  return solid;
+}
+const disc = (n, r) => Float32Array.from({ length: n * n }, (_, i) => clamp01(r - Math.hypot((i % n) + 0.5 - n / 2, Math.floor(i / n) + 0.5 - n / 2) + 0.5));
+// Fills that shape with one dark colour and draws a lighter line around it.
+function outline(solid, out, n) {
+  const w = Math.max(1, Math.round(n / 56)),
+    at = (x, y) => (x < 0 || y < 0 || x >= n || y >= n ? 0 : solid[y * n + x]);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const s = solid[y * n + x],
+        inner = Math.min(at(x - w, y), at(x + w, y), at(x, y - w), at(x, y + w)),
+        edge = s * (1 - inner),
+        o = (y * n + x) * 4;
+      for (let k = 0; k < 3; k++) out[o + k] = PIC_NIGHT[k] + s * ([36, 35, 58][k] - PIC_NIGHT[k]) + edge * [92, 90, 122][k];
+      out[o + 3] = 255;
+    }
+}
+
+// Pieces that show the focus timer's places: a tile, a set's heading, what you found on landing, and the details of one place.
+
+const exploredText = () => `${placesReached().size} of ${Object.keys(PLACES).length} places explored`;
+// size: the picture's width in pixels. name: also show the name and the date you first got there.
+function placeTile(id, first, size, name) {
+  const t = first[id],
+    say = `${placeName(id)}${t ? '' : ', not explored yet'}`;
+  return `<button class="ptile" data-act="placeOpen" data-k="${id}" ${name ? '' : `aria-label="${esc(say)}" title="${esc(say)}"`}>${placePic(id, size, !!t)}${name ? `<b>${esc(placeLabel(id))}</b><small>${t ? fD(ymd(new Date(t)), { day: 'numeric', month: 'short' }) : 'Not explored'}</small>` : ''}</button>`;
+}
+// When you first reached each place: { place: time }.
+function firstReached() {
+  const out = {};
+  for (const x of reachedLog()) out[x.k] ??= x.t;
+  return out;
+}
+const goldBadge = `<span class="gold" title="Every place in this set explored">${ico('check')}Complete</span>`;
+const setTally = (set, seen) => (setDone(set, seen) ? goldBadge : `<span class="small mute num">${setCount(set, seen)} of ${set.ks.length}</span>`);
+
+// The name and fact of the place you have just landed at. fresh: it has only now come into view.
+function foundPlace(T, id, fresh) {
+  const set = placeSet(id),
+    seen = placesReached().add(id);
+  return `<div class="found${fresh ? ' fresh' : ''}"><span class="small">You reached</span><b>${esc(placeTitle(id))}</b><span>${esc(PLACES[id].what)}</span><span class="small">${esc(set.n)} · ${setCount(set, seen)} of ${set.ks.length}</span></div>`;
+}
+// The same in the dialog that logs the session.
+function arrivedLine(id) {
+  const set = placeSet(id);
+  return `<div class="arrived">${placePic(id, 64, true)}<div><b>You reached ${esc(placeName(id))}</b><div class="small">${esc(PLACES[id].what)}</div><div class="small mute">${esc(set.n)} · ${setCount(set)} of ${set.ks.length}</div></div></div>`;
+}
+ACT.placeOpen = ds => {
+  const id = ds.k,
+    p = PLACES[id],
+    set = placeSet(id),
+    been = reachedLog().filter(x => x.k === id);
+  const row = (l, v) => `<div class="row"><span class="mute">${l}</span><span class="sp"></span><span class="num" style="text-align:right">${v}</span></div>`;
+  const day = t => fD(ymd(new Date(t)), { day: 'numeric', month: 'long', year: 'numeric' });
+  openModal(
+    `<h2>${esc(placeTitle(id))}</h2><div class="pbig">${placePic(id, 240, !!been.length)}</div><p>${been.length ? esc(p.what) : 'Not explored yet. You’ll find out more when you land here.'}</p><div class="list">${row('Kind', esc(p.a.replace(/^An? /, '').replace(/^./, c => c.toUpperCase())))}${row('Set', esc(set.n))}${id === 'earth' ? '' : row('Distance from Earth', gapText(placeGap('earth', id), 1))}${been.length ? row(been.length > 1 ? 'First reached' : 'Reached', day(been[0].t)) : ''}${been.length > 1 ? row('Visits', been.length) : ''}</div>`,
+  );
+  drawPlacePics($('#mbox'));
+};
+// On the timer page: the three sets the next surprise can come from.
+function placesCard() {
+  const seen = placesReached(),
+    first = firstReached(),
+    open = openSets(seen);
+  return `<div class="card"><div class="row"><h2 style="margin:0">Places</h2><span class="sp"></span><a class="small" href="#places">All places</a></div><p class="small mute" style="margin:4px 0 0">${exploredText()}. ${open.length ? 'Your next surprise comes from one of these sets.' : 'You have seen everything, so your ship goes back to the ones you visited least.'}</p>${open.map(x => `<div class="pset"><div class="row"><h3>${esc(x.n)}</h3><span class="sp"></span>${setTally(x, seen)}</div><div class="prow">${x.ks.map(k => placeTile(k, first, 40)).join('')}</div></div>`).join('')}</div>`;
 }
 
 // Makes the focus timer's sounds from scratch: the launch, the landing and the hum. There are no sound files.
@@ -7121,7 +8361,7 @@ ACT.tickNow = ds => {
 const focusState = T => {
   const brk = T.phase === 'break';
   if (focusClock(T).over) return brk ? 'Break over' : 'Time’s up';
-  return T.paused ? 'Paused' : brk ? 'On a break' : 'In focus';
+  return T.paused ? 'Paused' : brk ? 'On a break' : T.fin ? 'Landing' : inExtra(T) ? 'Extra time' : 'In focus';
 };
 // Was the timer started from this block of this day?
 const focusOn = (d, b) => !!S.logs.timer && S.logs.timer.day === d && S.logs.timer.block === b.id;
@@ -7135,39 +8375,42 @@ function focusCard(d, bl, cur, after) {
     : focusOn(d, cur)
       ? `${as ? esc(cur.title) + ' · ' : ''}${times}`
       : `Timetable now: ${esc(as ? as.label : cur.title)} · ${times}`;
-  const pause = c.over
-    ? ''
-    : T.paused
-      ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>`
-      : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`;
   return nightCard(
     d,
     bl,
     `<span class="live${T.paused || c.over ? '' : ' on'}"></span>${focusState(T)}`,
     esc(T.label),
     more,
-    `<button class="btn pri" data-act="tStop">${T.phase === 'break' ? 'End break' : 'Stop & log'}</button>${pause}<a class="btn" href="#focus">Open timer</a>${after}`,
-    [c.text, T.len || T.phase === 'break' ? 'left' : 'focused'],
+    `${timerButtons(T)}${endRow(T)}<a class="btn" href="#focus" aria-label="Open the timer">Timer</a>${after}`,
+    [c.text, c.extra ? 'extra' : T.len || T.phase === 'break' ? 'left' : 'focused'],
     Math.min(1, c.part),
   );
 }
-// Today only shows the timer. Finishing a block and moving on to a break stay on the Focus page,
-// so two devices left open on Today never both log the same sitting.
+// Moving on to a break stays on the Focus page, so two devices left open on Today never both log the same sitting.
+// An early landing is logged by the device it was started on.
 MOUNT.today = () => {
   const card = document.querySelector('#main .hero.night');
   showSpace(card);
   if (!S.logs.timer || (tView && tView !== today()) || !card) return stopTick();
   const el = card.querySelector('.dial .mid b');
-  const wasOver = focusClock(S.logs.timer).over;
+  const wasOver = drawnStage === 'over' || (drawnStage === 'break' && focusClock(S.logs.timer).over);
   everySecond(() => {
     const T = S.logs.timer;
     if (!T || !el.isConnected) return stopTick();
     const c = focusClock(T);
     el.textContent = c.text;
     el.classList.toggle('long', c.text.length > 5);
+    showTimerEnd(T);
+    if (c.over && T.fin && T.dev === thisDevice()) return endTimer();
     if (c.over && !wasOver) {
       stopTick();
       notify(T.phase === 'break' ? 'Break over — back to it' : 'Time’s up — log what you got through');
+      return softRender();
+    }
+    // The buttons change at 10 minutes, and when a study slot reaches its end.
+    if (timerStage(T) !== drawnStage) {
+      stopTick();
+      if (timerStage(T) === 'extra') sayExtra(T);
       softRender();
     }
   });
@@ -7258,6 +8501,7 @@ ACT.focusBlock = ds => {
   if (!b) return;
   // A timer that is already running is never replaced, or its time would be lost.
   if (S.logs.timer) {
+    if (inExtra(S.logs.timer) && !focusOn(d, b)) return ACT.tNext(ds); // its slot is over: log it and go on
     if (!focusOn(d, b)) toast('A timer is already running. Stop it before starting another.');
     location.hash = 'focus';
     return;
@@ -7575,7 +8819,7 @@ function openLog(p, fromT) {
   const s = subj(p.subj) || p.subj === '' ? p.subj : S.study.subjects[0]?.id || '';
   const k = p.kind || 'lec';
   const c = p.ch === undefined ? chap(s, 1) : chap(s, p.ch);
-  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}"><input type="hidden" name="hw" value="${esc(p.hw || '')}">
+  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${p.place ? arrivedLine(p.place) : ''}${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}"><input type="hidden" name="hw" value="${esc(p.hw || '')}">
  <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts([['', 'No subject']]), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch === undefined ? 1 : p.ch)}</select></label><label class="f"><span>Type</span>${sel(
    'kind',
    [
@@ -7594,6 +8838,7 @@ function openLog(p, fromT) {
  <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active ?? ''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs ? segBar(p) : '<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs ? JSON.stringify(p.segs) : '')}">
  <label class="row"><input type="checkbox" name="complete"> This ${p.hw ? 'homework' : 'part'} is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note || '')}">
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT ? 'Skip' : 'Cancel'}</button>${p.id ? `<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>` : ''}</div></form>`);
+  if (p.place) drawPlacePics($('#mbox'));
 }
 ACT.logDel = ds => {
   keepCopy('study', S.study, 'before deleting a sitting');
@@ -10205,99 +11450,8 @@ document.addEventListener(
 );
 window.addEventListener('hashchange', () => route() !== 'focus' && leaveTimerFull());
 
-// Focus page: the study timer with pauses and pause reasons.
+// A bar that shows one sitting: the focused stretches filled in, the pauses as gaps.
 
-// ---------- Focus timer ----------
-const PRESETS = [
-  ['p25', '25 / 5', 25, 5],
-  ['p50', '50 / 10', 50, 10],
-  ['p90', '90 / 15', 90, 15],
-  ['sw', 'Stopwatch', 0, 0],
-];
-VIEWS.focus = () => {
-  const T = S.logs.timer;
-  const d = today();
-  const ss = S.study.sessions.filter(x => x.date === d);
-  const q = queue();
-  // ?? not ||: '' means Free study, so it must not fall back to the first item.
-  const key = T ? T.key || '' : tabs.focusKey ?? (q[0] && q[0].key) ?? '';
-  const mode = T?.mode || tabs.focusMode || 'p50';
-  const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
-  return (
-    top('Focus timer', 'Runs on every device: start on your Mac, check it on your phone') +
-    `<div class="grid g2"><div class="night space timer${timerFull ? ' full' : ''}">
- <div class="dial"><div class="mid"><span id="tphase">${tripText(T)}</span><span class="clock" id="tclock">${T ? '' : pr[2] ? pr[2] + ':00' : '0:00'}</span></div></div>
- <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2><div id="troute">${routeLine(T)}</div>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
- ${
-   T
-     ? `<div class="row" style="justify-content:center">${T.paused ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>` : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`}<button class="btn pri" data-act="tStop">Stop & log</button><button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
-     : `<div class="set">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="seg">${PRESETS.map(p => `<button class="${p[0] === mode ? 'on' : ''}" aria-pressed="${p[0] === mode}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn pri" data-act="tStart">${ico('play', 1)} Start</button></div>`
- }${timerCorner()}</div>
- <div class="card" style="align-self:start"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
- <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div><div class="small mute" style="margin-top:12px">${reachedText()}</div></div></div>`
-  );
-};
-// From here to there: the two places and how far along the ship is. During a break, one line about the place you reached.
-function routeLine(T) {
-  const w = tripNow(T);
-  if (w.at === 'orbit') return `<div class="small">${PLACES[w.to].what}</div>`;
-  const to = w.to ? PLACES[w.to].s : '?';
-  return `<div class="route"><span>${PLACES[w.from].s}</span><i style="--p:${(w.part * 100).toFixed(1)}%"></i><span${w.to ? '' : ' role="img" aria-label="A surprise"'}>${to}</span></div>`;
-}
-MOUNT.focus = () => {
-  showSpace($('#main .timer'));
-  everySecond(() => {
-    const T = S.logs.timer,
-      el = document.getElementById('tclock');
-    if (!el) return stopTick();
-    if (!T) return;
-    const c = focusClock(T);
-    if (c.over && movesOn(T)) {
-      logArrivals(T);
-      if (T.phase === 'focus' && T.mode === 'block') {
-        notify('Block finished — log what you got through');
-        const p = fromTimer(T);
-        S.logs.timer = null;
-        save('logs');
-        openLog(p, true);
-        return;
-      }
-      if (T.phase === 'focus') {
-        notify('Focus block done — log it and take a break');
-        openLog(fromTimer(T), true);
-        T.phase = 'break';
-        T.at = sharedNow();
-        T.dev = thisDevice();
-        T.acc = 0;
-        T.fStart = null;
-        T.segs = [];
-        save('logs');
-      } else {
-        notify('Break over — back to it');
-        T.phase = 'focus';
-        T.trip = newTrip();
-        T.at = sharedNow();
-        T.dev = thisDevice();
-        T.acc = 0;
-        T.fStart = clockNow(sharedNow());
-        T.segs = [];
-        save('logs');
-      }
-      return;
-    }
-    const sg = document.getElementById('tsegs');
-    if (sg && T.phase === 'focus') {
-      const g = timerSegs(T);
-      if (T.paused && g.length) g.push([sharedNow(), sharedNow()]);
-      sg.innerHTML = g.length ? segBar({ segs: g }) : '';
-    }
-    document.getElementById('tphase').textContent = tripText(T);
-    document.getElementById('troute').innerHTML = routeLine(T);
-    el.textContent = c.text;
-    el.classList.toggle('long', c.text.length > 5);
-  });
-};
-// Timeline bar: focused stretches filled, pauses as gaps, between the sitting's start and end
 function segBar(x) {
   const segs = x.segs;
   if (!segs || !segs.length) return '';
@@ -10308,24 +11462,25 @@ function segBar(x) {
   const paused = Math.round((span - segs.reduce((t, g) => t + (g[1] - g[0]), 0)) / 60000);
   return `<div class="tbar" title="${n} pause${n === 1 ? '' : 's'}, ${fM(paused)} paused">${segs.map(g => `<i style="left:${((g[0] - a) / span) * 100}%;width:${Math.max(0.4, ((g[1] - g[0]) / span) * 100)}%"></i>`).join('')}</div><div class="small mute">${n ? `${n} pause${n === 1 ? '' : 's'} · ${fM(paused)} paused` : 'No pauses'}</div>`;
 }
-const timerSegs = T => {
-  const g = (T.segs || []).slice();
-  if (!T.paused && T.phase === 'focus') g.push([T.at, sharedNow()]);
-  return g.filter(z => z[1] - z[0] >= 1000);
-};
-function fromTimer(T) {
-  const mins = Math.max(1, Math.round((T.phase === 'focus' ? elapsed(T) : 0) / 60));
-  const end = clockNow(sharedNow());
-  const st = T.fStart || clockNow(sharedNow() - mins * 60000);
-  const segs = T.phase === 'focus' ? timerSegs(T) : [];
-  // No item picked means Free study: no subject, no chapter.
-  const r = { ...sitFor(T.key), start: st, end, to: '' };
-  if (segs.length) {
-    r.segs = segs;
-    r.active = mins;
-    r.start = clockNow(segs[0][0]);
-  }
-  return r;
+
+// The running timer's buttons and what they do: start, pause and why, finish early, stop, go on to the next slot, discard.
+
+// The main button says what will happen now: the trip can only be finished once you have focused for 10 minutes.
+// drawnStage: the stage the buttons on the screen were made for, so the page knows when to draw them again.
+let drawnStage = '';
+function timerButtons(T) {
+  const stage = (drawnStage = timerStage(T)),
+    next = stage === 'extra' && nextSlot(T);
+  const main = (act, l, more = '') => `<button class="btn pri" data-act="${act}"${more}>${l}</button>`;
+  const stop =
+    stage === 'break' ? main('tStop', 'End break') : stage === 'mid' ? main('tFinish', 'Finished early') : stage === 'landing' ? main('tStop', 'Log now') : next ? main('tNext', 'Log & start next', ` data-b="${next.id}"`) : main('tStop', 'Stop & log');
+  const pause = stage === 'landing' || focusClock(T).over ? '' : T.paused ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>` : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`;
+  return stop + (next ? '<button class="btn" data-act="tStop">Stop & log</button>' : '') + pause;
+}
+// The study slot that is on now, when the timer still runs from an earlier one.
+function nextSlot(T) {
+  const b = curBlock();
+  return b && b.kind === 'study' && !focusOn(today(), b) && T.mode === 'block' ? b : null;
 }
 ACT.tStart = () => {
   const q = queue();
@@ -10359,6 +11514,7 @@ ACT.tPause = () => {
   T.acc = elapsed(T);
   T.paused = true;
   save('logs');
+  if (T.phase === 'focus') askPause();
 };
 ACT.tResume = () => {
   const T = S.logs.timer;
@@ -10367,24 +11523,60 @@ ACT.tResume = () => {
   T.paused = false;
   save('logs');
 };
+// Lands now. The scene shows the landing first; without the scene there is nothing to wait for.
+ACT.tFinish = () => {
+  const T = S.logs.timer;
+  if (!T || timerStage(T) !== 'mid') return;
+  finishEarly(T);
+  if (spaceStill() || Space.failed) endTimer();
+  else save('logs');
+};
 ACT.tStop = () => {
   const T = S.logs.timer;
-  const p = fromTimer(T);
-  logArrivals(T);
+  if (!T) return;
+  if (extraSecs(T) > ASK_AFTER * 60) return askExtra(T);
+  if (timerStage(T) === 'early') toast(`Trips count from ${TRIP_MIN} minutes, so you’re still ${parked(hereNow())}`, 5000);
+  endTimer();
+};
+ACT.tNext = ds => {
+  const T = S.logs.timer;
+  if (T && extraSecs(T) > ASK_AFTER * 60) return askExtra(T, ds.b);
+  if (T) endTimer(undefined, ds.b);
+};
+// Ends the timer and logs it: the place it reached, then the sitting. secs: log only so many focused seconds.
+// next: a study slot to start right away, in which case the sitting is saved without asking for pages.
+function endTimer(secs, next) {
+  const T = S.logs.timer,
+    p = fromTimer(T, secs),
+    place = logArrivals(T);
   S.logs.timer = null;
   save('logs');
-  if (T.phase === 'focus') openLog(p, true);
+  if (T.phase !== 'focus') return;
+  if (!next) return openLog({ ...p, place }, true);
+  logQuietly(p);
+  ACT.focusBlock({ b: next });
+}
+// After a lot of extra time, the timer may simply have been forgotten.
+function askExtra(T, next = '') {
+  const plan = T.len * 60,
+    end = firstSecs(timerSegs(T), plan).at(-1)[1],
+    b = (k, secs, l, sub) => `<button class="btn choice" data-act="tExtra" data-k="${k}" data-b="${next}"><b>${l}</b><span>${sub} · ${fM(secs / 60)}</span></button>`;
+  openModal(
+    `<h2>How long did you study?</h2><p class="small mute" style="margin-top:0">The timer ran ${fM(extraSecs(T) / 60)} past its end.</p><div class="grid" style="gap:8px">${b('plan', plan, 'Until the planned end', fT(clockNow(end)))}${b('now', elapsed(T), 'Until now', fT(clockNow(sharedNow())))}</div>`,
+  );
+}
+ACT.tExtra = ds => {
+  const T = S.logs.timer;
+  closeModal();
+  if (T) endTimer(ds.k === 'plan' ? T.len * 60 : undefined, ds.b);
 };
+const sayExtra = T => T.dev === thisDevice() && notify('Your slot is over. The clock keeps counting until you stop it.');
 ACT.tCancel = () => {
   S.logs.timer = null;
   save('logs');
 };
-CHG.fset = el => {
-  tabs.focusKey = el.value;
-  render();
-};
 
-// ---------- 9. Pause reasons ----------
+// ---------- pause reasons ----------
 const PAUSE_R = [
   'Phone',
   'Tired',
@@ -10395,15 +11587,10 @@ const PAUSE_R = [
   'Planned break',
   'Other',
 ];
-const _tPause = ACT.tPause;
-ACT.tPause = ds => {
-  _tPause(ds);
-  const T = S.logs.timer;
-  if (!T || T.phase !== 'focus') return;
+const askPause = () =>
   openModal(
     `<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">Optional. It helps your weekly review show what interrupts you most.</p><div class="chips">${PAUSE_R.map(r => chip(false, `data-act="pauseWhy" data-r="${r}"`, r)).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`,
   );
-};
 ACT.pauseWhy = ds => {
   const T = S.logs.timer;
   if (T) {
@@ -10412,12 +11599,201 @@ ACT.pauseWhy = ds => {
   }
   closeModal();
 };
-const _fromTimer = fromTimer;
-fromTimer = T => {
-  const p = _fromTimer(T);
-  if (T.pr && T.pr.length) p.pr = T.pr.slice();
-  return p;
+
+// Changing when the running timer ends: the 5-minute buttons, the clock you can press, and the dialog for an exact time.
+
+const FIVE = 5; // minutes added or taken off by one press
+// The row under the trip. On Today's card it sits between the other buttons.
+function endRow(T) {
+  if (!canChange(T)) return '';
+  const b = (n, l, say) => `<button class="btn" data-act="tAdd" data-n="${n}" aria-label="${say}" title="${say}"${canAdd(T, n) ? '' : ' disabled'}>${l}</button>`;
+  return `<div class="stepper ends" role="group" aria-label="When the timer ends">${b(-FIVE, `−${FIVE}`, `${FIVE} minutes less`)}<button class="btn" data-act="tEnd" title="Choose the end time">Ends <span id="tends">${fT(timerEnds(T))}</span></button>${b(FIVE, `+${FIVE}`, `${FIVE} minutes more`)}</div>`;
+}
+const timerClock = (T, idle) => {
+  const text = T ? focusClock(T).text : idle,
+    cls = `clock${text.length > 5 ? ' long' : ''}`;
+  return T && canChange(T) ? `<button class="${cls}" id="tclock" data-act="tEnd" title="Choose the end time">${text}</button>` : `<span class="${cls}" id="tclock">${text}</span>`;
 };
+// Called every second: a pause moves the end, and near the end no more time can be taken off.
+function showTimerEnd(T) {
+  const el = document.getElementById('tends');
+  if (!el) return;
+  el.textContent = fT(timerEnds(T));
+  for (const b of el.closest('.ends').querySelectorAll('[data-act=tAdd]')) b.disabled = !canAdd(T, +b.dataset.n);
+}
+ACT.tAdd = ds => {
+  if (!S.logs.timer || !addTime(S.logs.timer, +ds.n)) return;
+  save('logs');
+  document.querySelector(`#main [data-act=tAdd][data-n="${ds.n}"]`)?.focus();
+};
+ACT.tEnd = () => {
+  const T = S.logs.timer;
+  if (!T || !canChange(T)) return;
+  openModal(
+    `<h2>When will you finish?</h2><form data-form="timerEnd" class="grid" style="gap:12px"><label class="f"><span>End time</span><input type="time" name="end" value="${timerEnds(T)}" required aria-describedby="endWrong"></label><p class="small mute" style="margin:0">Your trip stretches or shrinks to fit. Your timetable stays as it is.</p><p class="small badc b" id="endWrong" role="alert" style="margin:0" hidden></p><div class="row"><button class="btn pri">Set end time</button><button type="button" class="btn" data-act="modalClose">Cancel</button></div></form>`,
+  );
+};
+FORM.timerEnd = (o, f) => {
+  const T = S.logs.timer,
+    wrong = T ? endAt(T, o.end) : 'This timer has already ended.';
+  if (wrong) {
+    const p = f.querySelector('#endWrong');
+    p.hidden = false;
+    return void (p.textContent = wrong);
+  }
+  closeModal();
+  save('logs');
+};
+
+// Focus page: the study timer with pauses and pause reasons.
+
+// ---------- Focus timer ----------
+const PRESETS = [
+  ['p25', '25 / 5', 25, 5],
+  ['p50', '50 / 10', 50, 10],
+  ['p90', '90 / 15', 90, 15],
+  ['sw', 'Stopwatch', 0, 0],
+];
+VIEWS.focus = () => {
+  const T = S.logs.timer;
+  const d = today();
+  const ss = S.study.sessions.filter(x => x.date === d);
+  const q = queue();
+  // ?? not ||: '' means Free study, so it must not fall back to the first item.
+  const key = T ? T.key || '' : tabs.focusKey ?? (q[0] && q[0].key) ?? '';
+  const mode = T?.mode || tabs.focusMode || 'p50';
+  const pr = PRESETS.find(p => p[0] === mode) || PRESETS[1];
+  return (
+    top('Focus timer', 'Runs on every device: start on your Mac, check it on your phone') +
+    `<div class="grid g2"><div class="night space timer${timerFull ? ' full' : ''}">
+ <div class="dial"><div class="mid"><span id="tphase">${tripText(T)}</span>${timerClock(T, pr[2] ? pr[2] + ':00' : '0:00')}</div></div>
+ <h2 style="margin:0">${esc(T ? T.label : q.find(i => i.key === key)?.label || 'Free study')}</h2><div id="troute">${routeLine(T)}</div>${T && T.phase === 'focus' ? '<div id="tsegs" style="width:min(420px,100%)"></div>' : ''}
+ ${
+   T
+     ? `${endRow(T)}<div class="row" style="justify-content:center">${timerButtons(T)}<button class="btn ghost danger" data-act="tCancel">Discard</button></div>`
+     : `<div class="set">${sel('k', [['', 'Free study (no chapter)']].concat(q.map(i => [i.key, i.label])), key, 'data-ch="fset" data-f="focusKey"')}<div class="seg">${PRESETS.map(p => `<button class="${p[0] === mode ? 'on' : ''}" aria-pressed="${p[0] === mode}" data-act="tab" data-g="focusMode" data-k="${p[0]}">${p[1]}</button>`).join('')}</div><button class="btn pri" data-act="tStart">${ico('play', 1)} Start</button></div>`
+ }${timerCorner()}</div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Today</h2><div class="kpi">${fM(actualStudy(d))}</div><div class="small mute">studied of ${fM(plannedStudy(d))} planned</div>
+ <div class="list" style="margin-top:10px">${ss.map(x => `<div class="row"><span class="dot" style="background:${scol(x.subj)}"></span><span style="flex:1">${esc(sitWhat(x))}</span><span class="num small">${fT(x.start)} · ${fM(dur(x.start, x.end))}</span></div>`).join('') || '<div class="mute small">No sittings logged yet today.</div>'}</div></div>${placesCard()}</div></div>`
+  );
+};
+// From here to there: where you left, what kind of place is next, and how far along the ship is. Once you're there, what you found.
+function routeLine(T) {
+  const w = tripNow(T);
+  if (w.at === 'orbit') return foundPlace(T, w.to);
+  if (landed(w)) return foundPlace(T, w.to, true);
+  if (w.leg && w.t < 60) return foundPlace(T, w.from); // the stopwatch flies on, so its last stop stays up for a minute
+  return `<div class="route"><span>${PLACES[w.from].s}</span><i style="--p:${(w.part * 100).toFixed(1)}%"></i><span${w.to ? '' : ' role="img" aria-label="A surprise"'}>${w.to ? PLACES[w.to].a : '?'}</span></div>`;
+}
+MOUNT.focus = () => {
+  showSpace($('#main .timer'));
+  drawPlacePics($('#main'));
+  everySecond(() => {
+    const T = S.logs.timer,
+      el = document.getElementById('tclock');
+    if (!el) return stopTick();
+    if (!T) return;
+    const c = focusClock(T);
+    if (c.over && movesOn(T)) return timerRanOut(T);
+    // The buttons change at 10 minutes, and when a study slot reaches its end.
+    if (timerStage(T) !== drawnStage) {
+      stopTick();
+      if (timerStage(T) === 'extra') sayExtra(T);
+      return softRender();
+    }
+    const sg = document.getElementById('tsegs');
+    if (sg && T.phase === 'focus') {
+      const g = timerSegs(T);
+      if (T.paused && g.length) g.push([sharedNow(), sharedNow()]);
+      sg.innerHTML = g.length ? segBar({ segs: g }) : '';
+    }
+    document.getElementById('tphase').textContent = tripText(T);
+    const way = routeLine(T),
+      box = document.getElementById('troute');
+    if (box._shown !== way) box.innerHTML = box._shown = way; // unchanged words stay as they are, so they fade in only once
+    el.textContent = c.text;
+    el.classList.toggle('long', c.text.length > 5);
+    showTimerEnd(T);
+  });
+};
+// A timer with a break ran out, or an early landing is over.
+function timerRanOut(T) {
+  if (T.fin) return endTimer();
+  const brk = T.phase === 'break';
+  notify(brk ? 'Break over — back to it' : 'Focus block done — log it and take a break');
+  if (!brk) {
+    const place = logArrivals(T);
+    openLog({ ...fromTimer(T), place }, true);
+  }
+  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
+  if (brk) {
+    T.trip = newTrip();
+    delete T.pr;
+  }
+  save('logs');
+}
+CHG.fset = el => {
+  tabs.focusKey = el.value;
+  render();
+};
+
+// Places page: every place the focus timer can fly to, set by set, with the ones you haven't explored as dark outlines.
+
+let placesFind = ''; // what is typed in the search box
+const PLACES_SHOW = [['all', 'All'], ['new', 'Not explored yet'], ['seen', 'Explored']];
+VIEWS.places = () => {
+  const show = tabs.places || 'all',
+    seen = placesReached(),
+    full = PLACE_SETS.filter(x => setDone(x, seen)).length;
+  return (
+    top('Places', `${exploredText()} · ${full} of ${PLACE_SETS.length} sets complete`, `<a class="btn back" href="#focus">${ico('left')} Focus timer</a>`) +
+    `<div class="row pfilter"><div class="seg">${PLACES_SHOW.map(([k, l]) => `<button class="${show === k ? 'on' : ''}" aria-pressed="${show === k}" data-act="tab" data-g="places" data-k="${k}">${l}</button>`).join('')}</div><input type="search" id="pfind" placeholder="Find a place or a set" aria-label="Find a place or a set" value="${esc(placesFind)}"></div><div id="plist">${placesList()}</div>`
+  );
+};
+// Sets whose places can come up next are first, then the ones you've started, the rest, and the finished ones.
+function placesList() {
+  const show = tabs.places || 'all',
+    seen = placesReached(),
+    first = firstReached(),
+    open = openSets(seen),
+    find = placesFind.trim().toLowerCase();
+  const fits = (x, k) => (show === 'all' || seen.has(k) === (show === 'seen')) && (!find || [x.n, placeName(k), PLACES[k].s].some(l => l.toLowerCase().includes(find)));
+  const card = x => {
+    const ks = x.ks.filter(k => fits(x, k));
+    if (!ks.length) return '';
+    const wide = open.includes(x) || show !== 'all' || find || placesOpen.has(x.id);
+    return `<details class="card pcard" data-set="${x.id}"${wide ? ' open' : ''}><summary>${ico('right')}<h3>${esc(x.n)}</h3><span class="sp"></span>${setTally(x, seen)}</summary><div class="pgrid">${ks.map(k => placeTile(k, first, 64, true)).join('')}</div></details>`;
+  };
+  const part = (title, sub, xs) => {
+    const h = xs.map(card).join('');
+    return h && `<section><h2>${title}</h2><p class="small mute">${sub}</p><div class="psets">${h}</div></section>`;
+  };
+  const done = PLACE_SETS.filter(x => setDone(x, seen)),
+    later = PLACE_SETS.filter(x => !open.includes(x) && !done.includes(x));
+  return (
+    part('Open now', 'Your next surprise comes from one of these.', open) + part('Coming up', 'Each opens when you complete a set above.', later) + part('Complete', 'You have explored every place in these.', done) ||
+    `<div class="empty">${find ? 'No place matches that.' : show === 'seen' ? 'Nothing here yet. Focus for 10 minutes to reach your first place.' : 'You have explored every place.'}</div>`
+  );
+}
+// Sets you opened yourself stay open when the page is redrawn.
+const placesOpen = new Set();
+document.addEventListener(
+  'toggle',
+  e => {
+    const id = e.target.dataset?.set;
+    if (!id) return;
+    if (e.target.open) placesOpen.add(id);
+    else placesOpen.delete(id);
+  },
+  true,
+);
+document.addEventListener('input', e => {
+  if (e.target.id !== 'pfind') return;
+  placesFind = e.target.value;
+  $('#plist').innerHTML = placesList();
+  drawPlacePics($('#main'));
+});
+MOUNT.places = () => drawPlacePics($('#main'));
 
 // Weekly review page: charts and notes for the week.
 
@@ -12218,7 +13594,7 @@ CHG.aiCfg = el => {
 
 // Nothing else is watched, so importing, undoing, syncing and changes from another device never set anything off.
 const EARNS = { ACT: ['tick', 'tickNow', 'habit', 'todoDone', 'hwSet'], CHG: ['chStat', 'paper'], FORM: ['logSave', 'checkinSave'] };
-const BIG_FOR = { work: 'supernova', streak: 'launch', goal: 'aurora' };
+const BIG_FOR = { work: 'supernova', streak: 'launch', set: 'launch', goal: 'aurora' };
 const SIGHT_ODDS = 1 / 6; // for a session of 25 minutes or more, at most once a day
 const rewardLevel = () => ui().rewards || 'all'; // 'all', 'small' or 'none'
 let playing = false; // true inside an action, because one action can call another

@@ -240,6 +240,22 @@ Tiny effort, long memory.
 Automatic is the goal, and you're close.
 Same time tomorrow?`,
   },
+  // a set of places explored
+  set: {
+    name: 'A set of places',
+    lines: `Every last one. The map is brighter for it.
+You studied your way across all of that.
+That whole corner of space knows you now.
+Collected, one session at a time.
+Nobody gives you these. You flew there.
+A full set. Very satisfying.
+The ship's log has a gold page.
+All those hours went somewhere. Several places, in fact.
+Space is big. You just made it a bit smaller.
+Done here. The next set is waiting whenever you are.
+Every stop on that list was real work.
+That one took patience, and you had it.`,
+  },
   // subjects, used now and then in place of a general phrase
   chem: { name: 'Chemistry', lines: `Activation energy: overcome.
 Bonds formed. The strong kind.

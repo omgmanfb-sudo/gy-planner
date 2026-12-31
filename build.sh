@@ -22,7 +22,14 @@ FILES="
   logic/study.js
   logic/day-plan.js
   logic/focus-clock.js
-  logic/places.js
+  logic/timer-length.js
+  logic/timer-sitting.js
+  logic/places/solar.js
+  logic/places/stars.js
+  logic/places/worlds.js
+  logic/places/deep.js
+  logic/places/sets.js
+  logic/places/distances.js
   logic/trip.js
   logic/flight.js
   logic/alerts.js
@@ -60,12 +67,18 @@ FILES="
   components/sidebar.js
   components/edge-bar.js
   components/layout.js
-  components/space-looks.js
+  components/looks/kinds.js
+  components/looks/near.js
+  components/looks/distant.js
   components/space-sky-shader.js
-  components/space-globe-shader.js
-  components/space-deep-shader.js
+  components/looks/space-globe-shader.js
+  components/looks/space-deep-shader.js
+  components/looks/space-star-shader.js
+  components/looks/space-gas-shader.js
   components/space-canvas.js
   components/space-view.js
+  components/place-pics.js
+  components/place-parts.js
   components/space-sound-recipe.js
   components/space-sound.js
   components/reward-shaders.js
@@ -112,7 +125,11 @@ FILES="
   pages/study/papers.js
   pages/study/errors.js
   components/timer-corner.js
+  components/seg-bar.js
+  components/timer-buttons.js
+  components/timer-end.js
   pages/focus.js
+  pages/places.js
   pages/review.js
   pages/sky/shader.js
   pages/sky/picture.js
@@ -137,7 +154,7 @@ FILES="
 "
 
 # The look: these files are joined into one <style> in the page's head, in this order (later files can adjust earlier ones).
-STYLES="tokens base controls nav content sheet day space reward sky pages"
+STYLES="tokens base controls nav content sheet day space reward sky places pages"
 HEAD=$(mktemp)
 node -e 'const fs=require("fs"),css=process.argv.slice(1).map(f=>fs.readFileSync("src/styles/"+f+".css","utf8")).join("");process.stdout.write(fs.readFileSync("src/head.html","utf8").replace("/*STYLES*/\n",()=>css))' $STYLES > "$HEAD"
 

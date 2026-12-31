@@ -1,6 +1,6 @@
 // The focus timer's moving space scene: works out where everything is, and keeps drawing it while its card is on the screen.
 
-const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null, touched: 0 };
+const SpaceView = { card: null, raf: 0, last: 0, wait: 0, clock: 60, turn: 0, roll: 0.2, travel: 40, quality: 1, cost: 8, again: true, words: null, touched: 0, lag: 0 };
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const spaceStill = () => lessMotion.matches || document.documentElement.classList.contains('nomotion');
 
@@ -10,10 +10,18 @@ function viewMoment(w) {
   if (!spaceStill() || w.at !== 'flying') return f;
   return { ...STEADY, drop: +(w.t >= BLAST), near: +(w.left <= LANDING - CUTOFF), rush: 0 };
 }
-// How big each place in deep space is, compared with a planet: in the distance, and once you are there.
-// reach: how far it spreads sideways, with its rings or disc.
-const DEEP_SIZE = { hole: [0.62, 0.2], nebula: [1.7, 1.5], galaxy: [2.4, 1.3] };
-const reach = L => (L.ring ? 1.9 : { hole: 2.4, nebula: 1.9, galaxy: 2.1 }[L.kind] || 1.15);
+// Changing the timer's length moves the ship along its way. It glides there in about a second instead of jumping.
+function glide(T, w, secs) {
+  const V = SpaceView,
+    leg = `${T?.trip?.id}:${w.leg}`;
+  if (w.at !== 'flying' || V.leg !== leg) V.lag = 0;
+  else if (V.len !== T.len) V.lag += V.part - w.part;
+  V.lag *= Math.exp(-secs * 3);
+  Object.assign(V, { leg, len: T?.len, part: w.part });
+  return V.lag ? { ...w, part: clamp01(w.part + V.lag) } : w;
+}
+// How far a place spreads sideways, with its rings or disc.
+const reach = L => DEEP[L.kind]?.reach || (L.ring ? 1.9 : 1.15);
 
 // Where each place is on this card. box: { w, h, hero, top, D, mid, floor } in pixels: the card's size, whether it is Today's card,
 // the clock's circle (its top, its size and its middle), where Today's words and buttons end on the right, and where the horizon would be on a phone's Today card.
@@ -23,7 +31,8 @@ function spacePlaces(w, f, box) {
   const R = hero ? Math.max(W * 1.45, 620) : Math.max(W * 1.02, 430);
   const horizon = !hero ? top + D * 0.68 : wide ? H * 0.72 : box.floor;
   const onRim = (c, x) => [x, c[1] - Math.sqrt(Math.max(0, c[2] * c[2] - (x - c[0]) ** 2))];
-  const deepOf = id => DEEP_SIZE[LOOKS[id].kind];
+  const deepOf = id => DEEP[LOOKS[id].kind]?.size;
+  const soft = hero && !wide ? 0.6 : 1; // a bright nebula or galaxy is dimmer where Today's words lie on top of it
   const deepMid = [W / 2, hero ? H * 0.5 : top + D * 0.76];
   const out = [];
   // The place you are leaving: its horizon falls out of the picture.
@@ -32,7 +41,7 @@ function spacePlaces(w, f, box) {
       big = deepOf(w.from),
       r = R * (1 - 0.35 * f.drop);
     const c = big ? [deepMid[0], deepMid[1] + H * 0.9 * f.drop, D * big[1] * (1 - 0.3 * f.drop)] : [W / 2, horizon + fall + r, r];
-    out.push({ id: w.from, c, g: 1, sun: onRim(c, W * (w.leg ? 0.12 : 0.7)), sunOn: 1, show: 1 - f.drop });
+    out.push({ id: w.from, c, g: 1, sun: onRim(c, W * (w.leg ? 0.12 : 0.7)), sunOn: 1, show: (1 - f.drop) * (big ? soft : 1) });
   }
   // The place you are going to: a dot that grows below the clock, then becomes the horizon you orbit.
   if (w.to) {
@@ -58,7 +67,7 @@ function spacePlaces(w, f, box) {
     }
     const x = w.at === 'orbit' ? 0.12 + 0.58 * w.part : 0.12; // the sun crosses the horizon during the break
     // It goes behind the place you are leaving, so it only comes into view above that horizon.
-    if (!hidden || n > 0) out.unshift({ id: w.to, c, g, sun: onRim(c, W * x), sunOn: g, show: hidden && big ? n : 1 });
+    if (!hidden || n > 0) out.unshift({ id: w.to, c, g, sun: onRim(c, W * x), sunOn: g, show: big ? (hidden ? n : 1) * (1 + (soft - 1) * n) : 1 });
   }
   return out;
 }
@@ -121,9 +130,9 @@ function spaceFrame(now) {
   const late = Math.max(0, Math.min(gap, 250) - Math.max(V.wait, 29) - 11); // how much this picture was held up
   V.last = now;
   const T = S.logs.timer,
-    w = tripNow(T),
     still = spaceStill(),
-    s = still ? 0 : Math.min(gap, 250) / 1000;
+    s = still ? 0 : Math.min(gap, 250) / 1000,
+    w = glide(T, tripNow(T), still ? 9 : s);
   // A paused ship stands still, so there is nothing new to draw until something changes.
   const frozen = !!T?.paused;
   if (frozen && !V.again) return;
@@ -139,7 +148,7 @@ function spaceFrame(now) {
   V.wait = still ? 1000 : w.at === 'ready' ? 62 : 29;
   const t0 = performance.now();
   const drawn = spaceDraw(V.card, T, w);
-  if (!drawn) V.card = null;
+  if (drawn === false) V.card = null; // this device can't draw it
   V.again = drawn === 'soon';
   // On a slow device the scene is drawn a little softer, so it stays smooth.
   if (still || frozen || V.again) return;
@@ -160,6 +169,6 @@ function showSpace(card) {
   }
   Object.assign(V, { card, again: true, words: null });
   // The first picture is drawn right away, so the card never flashes empty when the page is redrawn.
-  spaceDraw(card, S.logs.timer, tripNow(S.logs.timer));
+  spaceDraw(card, S.logs.timer, glide(S.logs.timer, tripNow(S.logs.timer), 0));
   if (!V.raf && !Space.failed) V.raf = requestAnimationFrame(spaceFrame);
 }

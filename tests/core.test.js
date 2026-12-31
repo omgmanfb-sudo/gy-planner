@@ -153,7 +153,7 @@ test('focus: a Free study sitting logs as Free study with no subject or chapter'
   await a.page.selectOption('#main select[data-ch=fset]', ''); await a.page.waitForTimeout(80);
   await a.page.click('#main [data-act=tStart]');
   await a.page.clock.fastForward(20 * 60 * 1000);
-  await a.page.click('#main [data-act=tStop]'); await a.page.waitForTimeout(80);
+  await a.page.click('#main [data-act=tFinish]'); await a.page.waitForTimeout(80);
   const f = '#mbox form[data-form=logSave]';
   eq([await a.page.inputValue(f + ' [name=subj]'), await a.page.inputValue(f + ' [name=ch]'), await a.page.inputValue(f + ' [name=kind]')], ['', '', 'free']);
   await a.page.click(f + ' button.pri'); await a.page.waitForTimeout(80);

@@ -1,0 +1,21 @@
+/* The focus timer's places: their pictures, the sets on the timer page and the Places page. */
+.ppic{display:block;width:var(--s);height:var(--s);max-width:100%;border-radius:26%;overflow:hidden;background:var(--space);flex:none;box-shadow:inset 0 0 0 1px var(--spaceline)}
+.ppic img{display:block;width:100%;height:100%;opacity:0;transition:opacity .25s}.ppic img[src]{opacity:1}
+.ptile{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;position:relative;border-radius:14px;transition:transform .15s}.ptile:active{transform:scale(.95)}
+.pset{margin-top:14px}.pset h3{margin:0;font-size:var(--t-sub);font-weight:600}
+.prow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* the gold badge of a finished set */
+.gold{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-foot);font-weight:600;color:var(--gold);white-space:nowrap}.gold .ico{width:14px;height:14px}
+/* the page */
+.btn.back{background:var(--card)}
+.pfilter{gap:12px;margin-bottom:var(--gap)}.pfilter input{flex:1 1 200px;max-width:340px;width:auto;background:var(--card)}
+#plist section{margin-bottom:28px}#plist section>h2{margin:0}#plist section>p{margin:2px 0 12px}
+.psets{display:grid;gap:12px;align-items:start}
+.pcard>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:28px;cursor:pointer}.pcard>summary::-webkit-details-marker{display:none}
+.pcard>summary h3{margin:0;font-weight:600}.pcard>summary>.ico{width:14px;height:14px;color:var(--mute);transition:transform .2s;flex:none}.pcard[open]>summary>.ico{transform:rotate(90deg)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:16px 8px;margin-top:14px}
+.pgrid .ptile{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center}
+.pgrid b{font-size:var(--t-foot);font-weight:500;line-height:1.25;margin-top:4px;overflow-wrap:anywhere;text-wrap:balance}.pgrid small{font-size:var(--t-cap);color:var(--mute)}
+.pbig{display:grid;place-items:center;margin:4px 0 14px}.pbig .ppic{border-radius:28px}
+@media(min-width:1000px){.psets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:759px){.pfilter .seg{flex:1 0 100%}.pfilter input{max-width:none}}

@@ -19,7 +19,7 @@ ACT.tickNow = ds => {
 const focusState = T => {
   const brk = T.phase === 'break';
   if (focusClock(T).over) return brk ? 'Break over' : 'Time’s up';
-  return T.paused ? 'Paused' : brk ? 'On a break' : 'In focus';
+  return T.paused ? 'Paused' : brk ? 'On a break' : T.fin ? 'Landing' : inExtra(T) ? 'Extra time' : 'In focus';
 };
 // Was the timer started from this block of this day?
 const focusOn = (d, b) => !!S.logs.timer && S.logs.timer.day === d && S.logs.timer.block === b.id;
@@ -33,39 +33,42 @@ function focusCard(d, bl, cur, after) {
     : focusOn(d, cur)
       ? `${as ? esc(cur.title) + ' · ' : ''}${times}`
       : `Timetable now: ${esc(as ? as.label : cur.title)} · ${times}`;
-  const pause = c.over
-    ? ''
-    : T.paused
-      ? `<button class="btn" data-act="tResume">${ico('play', 1)} Resume</button>`
-      : `<button class="btn" data-act="tPause">${ico('pause', 1)} Pause</button>`;
   return nightCard(
     d,
     bl,
     `<span class="live${T.paused || c.over ? '' : ' on'}"></span>${focusState(T)}`,
     esc(T.label),
     more,
-    `<button class="btn pri" data-act="tStop">${T.phase === 'break' ? 'End break' : 'Stop & log'}</button>${pause}<a class="btn" href="#focus">Open timer</a>${after}`,
-    [c.text, T.len || T.phase === 'break' ? 'left' : 'focused'],
+    `${timerButtons(T)}${endRow(T)}<a class="btn" href="#focus" aria-label="Open the timer">Timer</a>${after}`,
+    [c.text, c.extra ? 'extra' : T.len || T.phase === 'break' ? 'left' : 'focused'],
     Math.min(1, c.part),
   );
 }
-// Today only shows the timer. Finishing a block and moving on to a break stay on the Focus page,
-// so two devices left open on Today never both log the same sitting.
+// Moving on to a break stays on the Focus page, so two devices left open on Today never both log the same sitting.
+// An early landing is logged by the device it was started on.
 MOUNT.today = () => {
   const card = document.querySelector('#main .hero.night');
   showSpace(card);
   if (!S.logs.timer || (tView && tView !== today()) || !card) return stopTick();
   const el = card.querySelector('.dial .mid b');
-  const wasOver = focusClock(S.logs.timer).over;
+  const wasOver = drawnStage === 'over' || (drawnStage === 'break' && focusClock(S.logs.timer).over);
   everySecond(() => {
     const T = S.logs.timer;
     if (!T || !el.isConnected) return stopTick();
     const c = focusClock(T);
     el.textContent = c.text;
     el.classList.toggle('long', c.text.length > 5);
+    showTimerEnd(T);
+    if (c.over && T.fin && T.dev === thisDevice()) return endTimer();
     if (c.over && !wasOver) {
       stopTick();
       notify(T.phase === 'break' ? 'Break over — back to it' : 'Time’s up — log what you got through');
+      return softRender();
+    }
+    // The buttons change at 10 minutes, and when a study slot reaches its end.
+    if (timerStage(T) !== drawnStage) {
+      stopTick();
+      if (timerStage(T) === 'extra') sayExtra(T);
       softRender();
     }
   });

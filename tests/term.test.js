@@ -123,7 +123,7 @@ const hw = a => a.ev(`[S.study.hw[0].spent,S.study.hw[0].status]`);
 test('homework: its timer logs under its own subject and adds to its own time, once', async () => {
   const a = await boot({ data: hwData() });
   await a.page.click('.hero [data-act=focusBlock]'); await a.page.clock.runFor(40 * 60000);
-  await a.page.click('[data-act=tStop]');
+  await a.page.click('[data-act=tFinish]');
   eq(await a.page.inputValue('#mbox [name=subj]'), 'math'); eq(await a.page.inputValue('#mbox [name=kind]'), 'hw'); eq(await a.page.inputValue('#mbox [name=ch]'), '2');
   await a.page.click('#mbox button.pri');
   eq(await hw(a), [40, 'doing']);

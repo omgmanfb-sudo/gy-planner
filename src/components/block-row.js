@@ -83,6 +83,7 @@ ACT.focusBlock = ds => {
   if (!b) return;
   // A timer that is already running is never replaced, or its time would be lost.
   if (S.logs.timer) {
+    if (inExtra(S.logs.timer) && !focusOn(d, b)) return ACT.tNext(ds); // its slot is over: log it and go on
     if (!focusOn(d, b)) toast('A timer is already running. Stop it before starting another.');
     location.hash = 'focus';
     return;

@@ -16,11 +16,13 @@ test('space: a finished session reaches a place, the break is spent there, and t
   const to = await a.ev('S.logs.timer.trip.route[0]');
   eq(await phase(a), 'Leaving Earth');
   await skip(a, 12 * 60e3); assert(/ to go$/.test(await phase(a)), await phase(a));
-  await skip(a, 12 * 60e3 + 50e3); assert(/^Slowing down for/.test(await phase(a)), await phase(a));
+  await skip(a, 12 * 60e3 + 50e3); eq(await phase(a), 'Slowing down', 'still a surprise');
+  eq(await a.page.textContent('.route'), 'Earth' + await a.ev(`PLACES['${to}'].a`), 'only the kind of place is shown');
   eq(await log(a), [], 'nothing reached yet');
-  await skip(a, 12e3);
-  eq(await log(a), [to]); assert(/^Break/.test(await phase(a)), 'break: ' + await phase(a));
-  assert((await a.page.textContent('#main')).includes('1 of 24 places reached'), 'the log line');
+  await skip(a, 5e3); eq(await phase(a), 'You’ve arrived'); assert((await a.page.textContent('.found')).includes(await a.ev(`PLACES['${to}'].what`)), 'the name and the fact are revealed');
+  await skip(a, 4e3);
+  eq(await log(a), [to]); assert((await a.page.textContent('#mbox .arrived')).includes(await a.ev(`placeName('${to}')`)), 'named in the log dialog'); assert(/^Break/.test(await phase(a)), 'break: ' + await phase(a));
+  assert((await a.page.textContent('#main')).includes('1 of 311 places explored'), 'the count');
   await a.page.click('#mbox [data-act=modalClose]');
   await skip(a, 5 * 60e3);
   const t = await a.ev('S.logs.timer.trip'); eq(t.from, to, 'carries on from there'); assert(t.route[0] !== to, 'somewhere new');
@@ -28,12 +30,12 @@ test('space: a finished session reaches a place, the break is spent there, and t
   eq(await a.ev('hereNow()'), to); eq(a.errors, [], 'errors'); await a.close();
 });
 
-test('space: stopping early reaches nothing; the stopwatch reaches a place every hour', async () => {
+test('space: stopping before 10 minutes reaches nothing; the stopwatch reaches a place every hour', async () => {
   const a = await open();
-  await start(a, 'p25'); await skip(a, 20 * 60e3); await a.page.click('[data-act=tStop]'); eq(await log(a), []);
+  await start(a, 'p25'); await skip(a, 9 * 60e3); await a.page.click('[data-act=tStop]'); eq(await log(a), []); assert(/Trips count from 10 minutes/.test(await a.page.textContent('#toast')), 'says why');
   await a.page.click('#mbox [data-act=modalClose]');
   await start(a, 'sw'); const r = await a.ev('S.logs.timer.trip.route');
-  await skip(a, HOUR - 5e3); assert(/^Slowing down for/.test(await phase(a)), await phase(a));
+  await skip(a, HOUR - 5e3); eq(await phase(a), 'Slowing down');
   await skip(a, 5e3); eq(await phase(a), 'Leaving ' + await a.ev(`placeName('${r[0]}')`), 'flies on');
   await skip(a, HOUR * 1.5); eq(await a.ev('tripNow(S.logs.timer).to'), r[2]);
   await a.page.click('[data-act=tStop]'); eq(await log(a), r.slice(0, 2), 'two whole hours, two places');
@@ -42,11 +44,11 @@ test('space: stopping early reaches nothing; the stopwatch reaches a place every
 
 test('space: every place comes up once before any repeats, and one arrival is never counted twice', async () => {
   const a = await open();
-  const seen = await a.ev(`(()=>{const out=[];for(let i=0;i<48;i++){const T={phase:'focus',len:25,acc:1500,paused:true,trip:newTrip()};logArrivals(T);logArrivals(T);out.push(hereNow())}return out})()`);
-  eq(await a.ev('S.logs.places.length'), 48);
-  eq(new Set(seen.slice(0, 24)).size, 24, 'first round'); eq(new Set(seen.slice(24)).size, 24, 'second round');
+  const seen = await a.ev(`(()=>{const out=[];for(let i=0;i<622;i++){const T={phase:'focus',len:25,acc:1500,paused:true,trip:newTrip()};logArrivals(T);logArrivals(T);out.push(hereNow())}return out})()`);
+  eq(await a.ev('S.logs.places.length'), 622);
+  eq(new Set(seen.slice(0, 311)).size, 311, 'first round'); eq(new Set(seen.slice(311)).size, 311, 'second round');
   assert(seen.every((k, i) => !i || k !== seen[i - 1]), 'never twice in a row');
-  eq(await a.ev('reachedText()'), 'All 24 places reached · 48 trips');
+  eq(await a.ev('exploredText()'), '311 of 311 places explored'); eq(await a.ev('openSets().length'), 0);
   eq(await a.ev(`Object.keys(PLACES).filter(k=>!LOOKS[k])`), [], 'every place has a look');
   // two devices that both saw the same arrival, and a different one each
   eq(await a.ev(`mergeSection({places:[{id:'a-0',k:'mars',t:1},{id:'b-0',k:'io',t:2}]},{places:[{id:'a-0',k:'mars',t:1},{id:'c-0',k:'moon',t:3}]},null).places.map(x=>x.k)`), ['mars', 'io', 'moon']);
@@ -56,7 +58,7 @@ test('space: every place comes up once before any repeats, and one arrival is ne
 test('space: a timer started before this update keeps running and logs nothing', async () => {
   const d = fixture(); d.logs.timer = { mode: 'p50', key: '', label: 'Old', len: 50, brk: 10, phase: 'focus', at: Date.parse(NOW + '+08:00') - 600e3, acc: 0, fStart: '12:50', paused: false, segs: [] };
   const a = await open({ data: d });
-  eq(await a.page.textContent('.route'), 'EarthMars'); await skip(a, 41 * 60e3); eq(await log(a), []); eq(await a.ev('S.logs.timer.phase'), 'break');
+  eq(await a.page.textContent('.route'), 'EarthA rocky planet'); await skip(a, 41 * 60e3); eq(await log(a), []); eq(await a.ev('S.logs.timer.phase'), 'break');
   eq(a.errors, [], 'errors'); await a.close();
 });
 
@@ -64,7 +66,7 @@ test('space: a trip to a place only a newer version knows still works, and is ke
   const d = fixture(); d.logs.timer = { mode: 'p25', key: '', label: 'New', len: 25, brk: 5, phase: 'focus', at: Date.parse(NOW + '+08:00') - 600e3, acc: 0, fStart: '12:50', paused: false, segs: [], trip: { id: 'n', from: 'planetx', route: ['constructor', 'moon'] } };
   d.logs.places = [{ id: 'z-0', k: 'planetx', t: 1 }, { id: 'y-0', k: 'io', t: 0 }];
   const a = await open({ data: d, gl: true });
-  eq(await a.page.textContent('.route'), 'EarthMars'); await go(a, 'today'); eq(await a.page.locator('.hero.space').count(), 1);
+  eq(await a.page.textContent('.route'), 'EarthA rocky planet'); await go(a, 'today'); eq(await a.page.locator('.hero.space').count(), 1);
   await go(a, 'focus'); await skip(a, 16 * 60e3); assert(/^Break/.test(await phase(a)), await phase(a));
   eq(await a.ev(`S.logs.places.at(-1).k`), 'constructor', 'the newer version can still read it'); eq(await a.ev('hereNow()'), 'io');
   await a.ev(`(()=>{S.logs.timer.trip={};render()})()`); eq(a.errors, [], 'errors'); await a.close();
@@ -75,7 +77,7 @@ test('space: on Today the planet never sits behind the words', async () => {
   const a = await boot({ data: d, now: NOW, gl: true });
   for (const width of [390, 820, 1280, 1440, 1920]) for (const size of ['m', 'l', 'xl']) for (const to of ['cancri55e', 'saturn', 'andromeda', 'blackhole']) {
     await a.page.setViewportSize({ width, height: 900 });
-    const r = await a.ev(`(()=>{setTextSize('${size}');S.logs.timer.trip.route[0]='${to}';render();const w=tripNow(S.logs.timer),b=measure($('.hero')),p=spacePlaces(w,viewMoment(w),b)[0];return p&&{left:p.c[0]-p.c[2]*reach(LOOKS['${to}'])/(DEEP_SIZE[LOOKS['${to}'].kind]?.[0]||1),words:b.words}})()`);
+    const r = await a.ev(`(()=>{setTextSize('${size}');S.logs.timer.trip.route[0]='${to}';render();const w=tripNow(S.logs.timer),b=measure($('.hero')),p=spacePlaces(w,viewMoment(w),b)[0];return p&&{left:p.c[0]-p.c[2]*reach(LOOKS['${to}'])/(DEEP[LOOKS['${to}'].kind]?.size[0]||1),words:b.words}})()`);
     assert(!r || r.left >= r.words, [width, size, to, JSON.stringify(r)].join(' '));
   }
   eq(a.errors, [], 'errors'); await a.close();

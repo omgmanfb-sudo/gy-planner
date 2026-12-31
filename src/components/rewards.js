@@ -2,7 +2,7 @@
 
 // Nothing else is watched, so importing, undoing, syncing and changes from another device never set anything off.
 const EARNS = { ACT: ['tick', 'tickNow', 'habit', 'todoDone', 'hwSet'], CHG: ['chStat', 'paper'], FORM: ['logSave', 'checkinSave'] };
-const BIG_FOR = { work: 'supernova', streak: 'launch', goal: 'aurora' };
+const BIG_FOR = { work: 'supernova', streak: 'launch', set: 'launch', goal: 'aurora' };
 const SIGHT_ODDS = 1 / 6; // for a session of 25 minutes or more, at most once a day
 const rewardLevel = () => ui().rewards || 'all'; // 'all', 'small' or 'none'
 let playing = false; // true inside an action, because one action can call another

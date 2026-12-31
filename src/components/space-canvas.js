@@ -34,6 +34,14 @@ const SPACE_CODE = {
   hole: () => GLSL_DEEP_TOP + GLSL_HOLE,
   nebula: () => GLSL_DEEP_TOP + GLSL_NEBULA,
   galaxy: () => GLSL_DEEP_TOP + GLSL_GALAXY,
+  comet: () => GLSL_DEEP_TOP + GLSL_COMET_AT,
+  pulsar: () => GLSL_DEEP_TOP + GLSL_PULSAR,
+  cluster: () => GLSL_DEEP_TOP + GLSL_CLUSTER,
+  shell: () => GLSL_DEEP_TOP + GLSL_SHELL,
+  remnant: () => GLSL_DEEP_TOP + GLSL_REMNANT,
+  oval: () => GLSL_DEEP_TOP + GLSL_OVAL,
+  pair: () => GLSL_DEEP_TOP + GLSL_PAIR,
+  hoop: () => GLSL_DEEP_TOP + GLSL_HOOP,
 };
 // Each drawing program is started the first time it is asked for. This says whether it is ready to use.
 function spaceReady(name) {
@@ -108,13 +116,13 @@ function drawStillSky(w, h, s) {
   gl.deleteFramebuffer(fb);
   Space.skyKey = key;
 }
-const placeProgram = id => (DEEP.includes(LOOKS[id].kind) ? LOOKS[id].kind : 'globe');
+const placeProgram = id => (DEEP[LOOKS[id].kind] ? LOOKS[id].kind : 'globe');
 // One place, as a layer over the sky. it: { id, c: [x, y, radius], g, sun, sunOn, show }.
 function drawPlace(it, base, spin) {
   const L = LOOKS[it.id],
     kind = GROUNDS.indexOf(L.kind);
-  const common = { ...base, uC: it.c, uG: it.g, uA: rgb(L.a), uB: rgb(L.b), uW: spin.clock };
-  if (kind < 0) return spacePass(L.kind, { ...common, uShow: it.show });
+  const common = { ...base, uC: it.c, uG: it.g, uA: rgb(L.a), uB: rgb(L.b), uW: spin.clock, uSeed: L.seed };
+  if (kind < 0) return spacePass(L.kind, { ...common, uShow: it.show, uP: L.p, uTilt: L.tilt || 1 });
   spacePass('globe', {
     ...common,
     uK: kind,
@@ -126,6 +134,9 @@ function drawPlace(it, base, spin) {
     uSpot: L.spot || 0,
     uCity: L.city || 0,
     uTwin: L.twin || 0,
+    uLump: L.lump || 0,
+    uLong: L.long || 0,
+    uTwo: L.two || 0,
     uAx: spin.roll + it.g * 0.8,
     uAy: spin.turn,
   });

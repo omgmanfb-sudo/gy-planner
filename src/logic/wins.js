@@ -75,6 +75,13 @@ function winsSince(was) {
       { mins } = minsIn(x => x.date >= from);
     add({ id: `streak:${now.run}:${from}`, type: 'streak', moment: 'streak', over: 'Study streak', title: `${now.run} days`, to: mins, say: m => fM(m) + ' studied along the way' });
   }
+  // The place is logged when the timer ends, so this waits for the session itself to be logged.
+  const sitting = S.study.sessions.find(x => !was.sits.has(x.id)) || null;
+  if (sitting)
+    for (const x of PLACE_SETS.filter(x => setDone(x))) {
+      const next = openSets().at(-1);
+      add({ id: 'set:' + x.id, type: 'set', moment: 'set', over: 'Set complete', title: x.n, note: next ? `Now open: ${next.n}` : '', to: x.ks.length, say: n => `${n} places explored` });
+    }
   if (now.goal && !was.goal) add({ id: 'goal:' + now.d, type: 'goal', moment: 'goal', over: 'Today’s hours reached', title: 'You’re done for today', to: now.mins, say: m => `${fM(m)} of ${fM(plannedStudy(now.d))} studied` });
   let habit = null;
   for (const h of S.misc.habits) {
@@ -85,7 +92,7 @@ function winsSince(was) {
   return {
     big,
     habit,
-    sitting: S.study.sessions.find(x => !was.sits.has(x.id)) || null,
+    sitting,
     ticks: [...now.ticks].filter(k => !was.ticks.has(k)),
     from: was.mins,
     to: now.mins,

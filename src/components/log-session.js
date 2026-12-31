@@ -19,7 +19,7 @@ function openLog(p, fromT) {
   const s = subj(p.subj) || p.subj === '' ? p.subj : S.study.subjects[0]?.id || '';
   const k = p.kind || 'lec';
   const c = p.ch === undefined ? chap(s, 1) : chap(s, p.ch);
-  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}"><input type="hidden" name="hw" value="${esc(p.hw || '')}">
+  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${p.place ? arrivedLine(p.place) : ''}${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}"><input type="hidden" name="hw" value="${esc(p.hw || '')}">
  <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts([['', 'No subject']]), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch === undefined ? 1 : p.ch)}</select></label><label class="f"><span>Type</span>${sel(
    'kind',
    [
@@ -38,6 +38,7 @@ function openLog(p, fromT) {
  <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active ?? ''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs ? segBar(p) : '<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs ? JSON.stringify(p.segs) : '')}">
  <label class="row"><input type="checkbox" name="complete"> This ${p.hw ? 'homework' : 'part'} is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note || '')}">
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT ? 'Skip' : 'Cancel'}</button>${p.id ? `<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>` : ''}</div></form>`);
+  if (p.place) drawPlacePics($('#mbox'));
 }
 ACT.logDel = ds => {
   keepCopy('study', S.study, 'before deleting a sitting');

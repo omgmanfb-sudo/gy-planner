@@ -8,7 +8,7 @@
 /* accent as a fill, text on that fill, and accent as text (theme.js replaces these with your chosen accent) */
 --hi:light-dark(#5a55d6,#a9b4ff);--hiink:light-dark(#ffffff,#1b1a12);--acc:light-dark(#5a55d6,#a9b4ff);
 --ok:light-dark(#0f7a53,#3ccf91);--bad:light-dark(#c8352f,#ff7a72);--warn:light-dark(#8f5400,#ffb547);
---now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
+--gold:light-dark(#8a6100,#f0c24b);--now:#ffe14a;--nowink:#1b1a12;--planet:#f3efe6;
 --night:linear-gradient(160deg,#2b2650 0%,#1a1733 55%,#110f22 100%);
 /* the space scene: its sky, words, buttons and lines */
 --space:#02020a;--spaceink:#e4e2f0;--spacemute:#cbc9dc;--spacebtn:rgba(46,45,62,.88);--spacebtn2:rgba(12,12,22,.55);--spaceline:rgba(255,255,255,.26);

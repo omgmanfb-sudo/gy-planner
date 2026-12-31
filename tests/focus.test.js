@@ -44,16 +44,17 @@ test('focus on Today: pause, resume, stop and log', async () => {
   eq(a.errors, [], 'errors'); await a.close();
 });
 
-test('focus on Today: when time runs out it says so and waits for you to log it', async () => {
-  const a = await started();
+test('focus on Today: a timer with a break that runs out says so and waits for you to log it', async () => {
+  const a = await boot({ data: fixture(), now: NOW });
+  await go(a, 'focus'); await a.page.click('[data-act=tab][data-k=p25]'); await a.page.click('[data-act=tStart]'); await go(a, 'today');
   const u = await a.ev('S.logs._u');
-  await a.page.clock.fastForward(90 * 60000 - 3000); await a.page.clock.runFor(6000);
+  await a.page.clock.fastForward(25 * 60000 - 3000); await a.page.clock.runFor(6000);
   assert(/Time’s up/.test(await hero(a)), 'Time’s up');
   eq(await clock(a), '0:00');
   eq(await a.page.locator('#toast', { hasText: 'Time’s up' }).count(), 1, 'one message');
   eq(await a.ev('S.logs._u'), u, 'nothing is saved, so two open devices cannot clash');
   await a.page.click('.hero [data-act=tStop]'); await a.page.waitForTimeout(80);
-  eq(await a.page.locator('#mbox form[data-form=logSave]').count(), 1, 'log dialog');
+  eq(await a.page.inputValue('#mbox [name=active]'), '25', 'only the time you set');
   eq(a.errors, [], 'errors'); await a.close();
 });
 
@@ -122,7 +123,7 @@ const LOG = '#modal.on form[data-form=logSave]';
 test('done on Today: a block whose timer you logged is not asked about or counted again', async () => {
   const a = await boot({ data: chemBlocks(), now: NOW });
   await a.page.click('.hero [data-act=focusBlock]'); await a.page.clock.runFor(30 * 60000);
-  await a.page.click('[data-act=tStop]'); await a.page.click('#mbox button.pri');
+  await a.page.click('[data-act=tFinish]'); await a.page.waitForTimeout(80); await a.page.click('#mbox button.pri');
   await go(a, 'today'); await a.page.click('.hero [data-act=tickNow]'); await a.page.waitForTimeout(80);
   eq([await a.page.locator(LOG).count(), await a.ev(`S.study.sessions.length`), await a.ev(`actualStudy(today())`)], [0, 1, 30]);
   eq(await a.ev(`isTicked(today(),'b2')`), true);
@@ -144,7 +145,7 @@ test('done on Today: ticking a block while its timer runs leaves the logging to 
   await a.page.locator('.blk.now input[type=checkbox]').check(); await a.page.waitForTimeout(80);
   eq(await a.page.locator(LOG).count(), 0, 'no form for the whole block');
   assert(/timer is still running/.test(await a.page.textContent('#toast')), 'says how to save the time');
-  await a.page.click('.hero [data-act=tStop]');
+  await a.page.click('.hero [data-act=tFinish]');
   eq(await a.page.inputValue('#mbox [name=active]'), '20');
   eq(a.errors, [], 'errors'); await a.close();
 });

@@ -20,12 +20,14 @@ const route = () => {
   const h = location.hash.slice(1);
   return VIEWS[h] ? h : 'today';
 };
+// The Places page belongs to the focus timer, so that is what the menus show there.
+const navRoute = () => (route() === 'places' ? 'focus' : route());
 // Marks the page you are on, for the eye and for screen readers.
 const here = on => (on ? 'class="on" aria-current="page"' : '');
 function navHtml() {
   let g = '',
     o = `<div class="brand"><img src="${ORBIT_ICON}" alt=""><span>Orbit${S.settings.name ? `<small>${esc(S.settings.name)}’s daily orbit</small>` : ''}</span></div>`;
-  const r = route();
+  const r = navRoute();
   for (const [k, l, gr] of navShown()) {
     if (gr !== g) {
       g = gr;
@@ -36,7 +38,7 @@ function navHtml() {
   return o;
 }
 function bottomHtml() {
-  const r = route();
+  const r = navRoute();
   const ok = new Set(navShown().map(n => n[0]));
   const main = [...new Set(ui().tabs)].filter(k => ok.has(k) && VIEWS[k]).slice(0, 4);
   return (

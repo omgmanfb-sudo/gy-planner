@@ -3,16 +3,19 @@
 // Seconds focused so far, without pauses. T.at is on the shared clock, so every device works out the same number.
 const elapsed = T => (T.acc || 0) + (T.paused ? 0 : Math.max(0, sharedNow() - T.at) / 1000);
 // text: what the clock shows. part: how far round the ring, 0 to 1. over: the time set has run out.
+// extra: a study slot that ran past its planned end, so the clock counts up.
 function focusClock(T) {
   const el = elapsed(T);
   const tgt = (T.phase === 'break' ? T.brk : T.len) * 60; // 0 is the stopwatch, which counts up
-  const s = Math.max(0, Math.round(tgt ? tgt - el : el));
+  const extra = inExtra(T);
+  const s = Math.max(0, Math.round(extra ? el - tgt : tgt ? tgt - el : el));
   const h = Math.floor(s / 3600),
     m = Math.floor((s % 3600) / 60);
   return {
-    text: (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60),
+    text: (extra ? '+' : '') + (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60),
+    extra,
     part: tgt ? el / tgt : (el % 3600) / 3600, // the stopwatch goes round once an hour
-    over: !!tgt && !T.paused && el >= tgt,
+    over: !!tgt && !extra && !T.paused && el >= tgt,
   };
 }
 // When a timer runs out, the device that last started it moves it on. Another device does that only if nothing has come
