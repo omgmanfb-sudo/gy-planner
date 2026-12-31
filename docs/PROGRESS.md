@@ -205,7 +205,7 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - `S.logs.places` is the log of places reached: `{ id, k, t }`. Only sessions that ran to the end count, or whole hours on the stopwatch. The id comes from the trip, so two devices never count one arrival twice. The timer keeps its trip in `S.logs.timer.trip`; a timer started before this update has none, flies from Earth to Mars and isn't logged.
 - `src/logic/flight.js` holds the launch and landing second by second. The picture (`space-view.js`, `space-canvas.js` and the shader files) and the sound (`space-sound-recipe.js`, `space-sound.js`) both follow it, so they stay together. There are no picture or sound files.
 - The sound starts off and is remembered on each device (`src/data/timer-sound.js`). A button fills the screen; Escape or another page leaves it.
-- It stands still while paused. With animations off in Appearance, or reduced motion on the device, nothing shakes, zooms or streaks. A device without WebGL shows a plain dark card.
+- It stands still while paused (since v2.11.1 only the stopwatch does). With animations off in Appearance, or reduced motion on the device, nothing shakes, zooms or streaks. A device without WebGL shows a plain dark card.
 - `tests/harness.js` turns the drawing off unless a test asks for it (`gl: true`).
 
 ## v2.8.1 (30 Dec 2026): the focus timer shows the same time on every device
@@ -253,3 +253,10 @@ All seven numbered findings of the v2.5 review, and its five small ones.
 - **Extra time.** A study slot no longer ends at zero. It lands, then counts up until you stop it, and all of it is logged. After more than 30 extra minutes it asks whether to log until the planned end or until now. If the next study slot has begun, one button logs the last one and starts it.
 - A 25, 50 or 90 minute timer still goes to its break by itself. Fixed: when Orbit was closed at that moment, the time until you opened it again was logged too.
 - 15 new tests, in `tests/places.test.js` and `tests/sync.test.js`.
+
+## v2.11.1 (31 Dec 2026): split a log between chapters, and pauses that don't stop the countdown
+- **Splitting a sitting.** "+ Another chapter" in the log dialog divides the sitting into parts (`src/components/split-log.js`), for a new one or an old one (Revision > Insights > Edit). Each part has its own subject, chapter, type, minutes, pages and note, and is saved as a sitting of its own, so pace, progress and the Sky need no changes. Changing one part's minutes takes them from the next, so the total stays right (`src/logic/split-sitting.js`). A timer sitting is cut where that much focus was reached; the first part keeps the pause reasons. A split session gets one reward, and splitting an old one gets none.
+- **Pausing a countdown.** A study slot or a 25, 50 or 90 minute timer now keeps counting down through a pause, so it ends when planned and the ship flies on. Only focused time is logged. In `src/logic/focus-clock.js`, `ran` is the time on the clock and `elapsed` the focused time. The stopwatch and a break still stop when paused.
+- A trip that ends on time counts only with 10 focused minutes in it (all of them for a shorter timer), so a timer left paused reaches nothing. The question about long extra time counts only focused extra time.
+- Fixed: picking another chapter in the log dialog kept the first chapter's total pages, and saving gave them to the new one.
+- 9 new tests, in `tests/split.test.js` and `tests/focus.test.js`.

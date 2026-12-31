@@ -280,10 +280,10 @@ test('timer: devices whose clocks differ show the same time, whichever one start
     eq([await shown(one), await shown(two)], ['49:45', '49:45'], 'running');
     await two.ev(`(ACT.tPause(),closeModal())`); await sync();
     time.ms += 60000; for (const d of both) await d.set();
-    eq([await shown(one), await shown(two)], ['49:45', '49:45'], 'paused');
+    eq([await shown(one), await shown(two)], ['48:45', '48:45'], 'paused');
     await one.ev(`ACT.tResume()`); await sync();
     time.ms += 10000; for (const d of both) await d.set();
-    eq([await shown(one), await shown(two)], ['49:35', '49:35'], 'resumed');
+    eq([await shown(one), await shown(two)], ['48:35', '48:35'], 'resumed');
     await two.ev(`ACT.tCancel()`); await sync();
   }
   eq([await A.ev('conflictSecs()'), await B.ev('conflictSecs()'), A.errors, B.errors], [[], [], [], []]);

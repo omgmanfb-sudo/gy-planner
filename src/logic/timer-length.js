@@ -7,7 +7,7 @@ const TRIP_MIN = 10, // minutes you need to focus for a trip to count, and the s
 // ---------- extra time ----------
 // A study slot from your timetable keeps counting after its planned end. The other timers go to their break.
 // T.fin is set when you finish early: the seconds you had really focused. The ship then only needs its last moments to land.
-const extraSecs = T => (T.mode === 'block' && T.phase === 'focus' && T.len && !T.fin ? Math.max(0, elapsed(T) - T.len * 60) : 0);
+const extraSecs = T => (T.mode === 'block' && T.phase === 'focus' && T.len && !T.fin ? Math.max(0, ran(T) - T.len * 60) : 0);
 const inExtra = T => extraSecs(T) > 0;
 
 // Which buttons the timer needs now. early: too soon to land. mid: you can finish early. landing: it is on its way down.
@@ -21,7 +21,7 @@ function timerStage(T) {
   return elapsed(T) >= TRIP_MIN * 60 ? 'mid' : 'early';
 }
 const canChange = T => ['early', 'mid'].includes(timerStage(T));
-const secsLeft = T => T.len * 60 - elapsed(T);
+const secsLeft = T => T.len * 60 - ran(T);
 
 // ---------- changing the end ----------
 const timerEnds = T => clockNow(sharedNow() + secsLeft(T) * 1000);
@@ -40,7 +40,7 @@ function endAt(T, time) {
   if (at == null) return 'Choose a time.';
   const now = new Date(sharedNow()),
     mins = (at - (now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60) + 2880) % 1440,
-    len = elapsed(T) / 60 + mins;
+    len = ran(T) / 60 + mins;
   if (mins > LEN_MAX) return 'That time has passed. To stop now, use the button under the clock.';
   if (len < TRIP_MIN) return `A trip needs at least ${TRIP_MIN} minutes. Choose a later time.`;
   if (len > LEN_MAX) return 'That is more than 12 hours. Choose an earlier time.';
@@ -51,12 +51,18 @@ function endAt(T, time) {
 // Ends the session now and lets the ship land. Only the time up to this moment is logged.
 function finishEarly(T) {
   T.fin = Math.max(1, elapsed(T));
-  T.len = (T.fin + Math.min(LANDING, secsLeft(T))) / 60;
+  T.len = (ran(T) + Math.min(LANDING, secsLeft(T))) / 60;
   if (T.paused) Object.assign(T, { paused: false, at: sharedNow() });
   T.dev = thisDevice();
 }
 
 // ---------- what to log ----------
+// Focused seconds up to the planned end, and after it.
+function focusedInTime(T) {
+  const end = (beganAt(T) ?? 0) + T.len * 60e3;
+  return timerSegs(T).reduce((s, [a, b]) => s + Math.max(0, Math.min(b, end) - a), 0) / 1000;
+}
+const focusedAfter = T => (inExtra(T) ? elapsed(T) - focusedInTime(T) : 0);
 // Keeps only the first so many seconds of focused time. segs: [start, end] pairs in milliseconds.
 function firstSecs(segs, secs) {
   const out = [];

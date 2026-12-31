@@ -69,13 +69,14 @@ ACT.tFinish = () => {
 ACT.tStop = () => {
   const T = S.logs.timer;
   if (!T) return;
-  if (extraSecs(T) > ASK_AFTER * 60) return askExtra(T);
-  if (timerStage(T) === 'early') toast(`Trips count from ${TRIP_MIN} minutes, so you’re still ${parked(hereNow())}`, 5000);
+  if (focusedAfter(T) > ASK_AFTER * 60) return askExtra(T);
+  if (timerStage(T) === 'early') sayTooShort();
   endTimer();
 };
+const sayTooShort = () => toast(`Trips count from ${TRIP_MIN} focused minutes, so you’re still ${parked(hereNow())}`, 5000);
 ACT.tNext = ds => {
   const T = S.logs.timer;
-  if (T && extraSecs(T) > ASK_AFTER * 60) return askExtra(T, ds.b);
+  if (T && focusedAfter(T) > ASK_AFTER * 60) return askExtra(T, ds.b);
   if (T) endTimer(undefined, ds.b);
 };
 // Ends the timer and logs it: the place it reached, then the sitting. secs: log only so many focused seconds.
@@ -93,7 +94,7 @@ function endTimer(secs, next) {
 }
 // After a lot of extra time, the timer may simply have been forgotten.
 function askExtra(T, next = '') {
-  const plan = T.len * 60,
+  const plan = focusedInTime(T),
     end = firstSecs(timerSegs(T), plan).at(-1)[1],
     b = (k, secs, l, sub) => `<button class="btn choice" data-act="tExtra" data-k="${k}" data-b="${next}"><b>${l}</b><span>${sub} · ${fM(secs / 60)}</span></button>`;
   openModal(
@@ -103,7 +104,7 @@ function askExtra(T, next = '') {
 ACT.tExtra = ds => {
   const T = S.logs.timer;
   closeModal();
-  if (T) endTimer(ds.k === 'plan' ? T.len * 60 : undefined, ds.b);
+  if (T) endTimer(ds.k === 'plan' ? focusedInTime(T) : undefined, ds.b);
 };
 const sayExtra = T => T.dev === thisDevice() && notify('Your slot is over. The clock keeps counting until you stop it.');
 ACT.tCancel = () => {
@@ -124,7 +125,7 @@ const PAUSE_R = [
 ];
 const askPause = () =>
   openModal(
-    `<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">Optional. It helps your weekly review show what interrupts you most.</p><div class="chips">${PAUSE_R.map(r => chip(false, `data-act="pauseWhy" data-r="${r}"`, r)).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`,
+    `<h2>Why the pause?</h2><p class="small mute" style="margin-top:0">${runsOn(S.logs.timer) ? 'The countdown keeps going, but only focused time is logged. ' : ''}Optional: a reason helps your weekly review show what interrupts you most.</p><div class="chips">${PAUSE_R.map(r => chip(false, `data-act="pauseWhy" data-r="${r}"`, r)).join('')}</div><div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="modalClose">Skip</button></div>`,
   );
 ACT.pauseWhy = ds => {
   const T = S.logs.timer;

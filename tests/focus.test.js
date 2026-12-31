@@ -31,9 +31,8 @@ test('focus on Today: pause, resume, stop and log', async () => {
   await a.page.clock.runFor(60000);
   await a.page.click('.hero [data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]');
   assert(/Paused/.test(await hero(a)), 'Paused');
-  const at = await clock(a);
   await a.page.clock.runFor(30000);
-  eq(await clock(a), at, 'a paused clock stands still');
+  assert(/^1:28:(29|30|2\d)$/.test(await clock(a)), 'the countdown keeps going: ' + await clock(a));
   await a.page.click('.hero [data-act=tResume]');
   assert(/In focus/.test(await hero(a)), 'In focus again');
   await a.page.clock.runFor(5 * 60000);
@@ -42,6 +41,37 @@ test('focus on Today: pause, resume, stop and log', async () => {
   eq(await a.ev('S.logs.timer'), null, 'timer cleared');
   assert(/Start focus/.test(await hero(a)), 'Start focus is back');
   eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('pausing: a countdown ends when you planned, and only focused time is logged', async () => {
+  const a = await boot({ data: fixture(), now: NOW }); const min = n => a.page.clock.fastForward(n * 60e3).then(() => a.page.clock.runFor(1100));
+  const pause = async () => { await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]'); };
+  await a.page.click('.hero [data-act=focusBlock]'); const to = await a.ev('S.logs.timer.trip.route[0]');
+  await min(20); await pause(); eq(await a.page.textContent('#tphase'), 'Paused · not counted as focus'); await min(15);
+  eq(await a.page.textContent('#tends'), '10:30am', 'the end stays'); assert(/^54:5\d$/.test(await a.page.textContent('#tclock')), await a.page.textContent('#tclock'));
+  const part = await a.ev('tripNow(S.logs.timer).part'); assert(Math.abs(part - 35 / 90) < 0.01, 'the ship flies on: ' + part);
+  await a.page.click('[data-act=tResume]'); await min(55); assert(/^\+0:0\d$/.test(await a.page.textContent('#tclock')), 'extra from the planned end');
+  await a.page.click('[data-act=tStop]'); eq(await a.ev(`['start','end','active'].map(n=>$('#mbox [name='+n+']').value)`), ['09:00', '10:30', '75']);
+  eq(await a.ev('reachedLog().map(x=>x.k)'), [to]); eq(a.errors, [], 'errors'); await a.close();
+});
+
+test('pausing: a timer left paused goes to its break, logs the focus, and needs 10 focused minutes for the trip to count', async () => {
+  for (const [focus, places] of [[6, 0], [12, 1]]) {
+    const a = await boot({ data: fixture(), now: NOW }); await go(a, 'focus'); await a.page.click('[data-act=tab][data-k=p25]'); await a.page.click('[data-act=tStart]');
+    await a.page.clock.fastForward(focus * 60e3); await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]');
+    await a.page.clock.fastForward((25 - focus) * 60e3 - 3000); await a.page.clock.runFor(1100); eq(await a.page.locator('.found', { hasText: 'Trips count from 10' }).count(), 1 - places, 'says why');
+    await a.page.clock.runFor(3000); eq(await a.ev('[S.logs.timer.phase,S.logs.timer.paused,reachedLog().length]'), ['break', false, places]);
+    eq(await a.page.inputValue('#mbox [name=active]'), String(focus)); eq(a.errors, [], 'errors'); await a.close();
+  }
+});
+
+test('pausing: the stopwatch and a break stop, and a slot left paused past its end asks nothing', async () => {
+  const a = await boot({ data: fixture(), now: NOW }); const text = () => a.ev('focusClock(S.logs.timer).text'); const pause = async () => { await a.page.click('[data-act=tPause]'); await a.page.click('#mbox [data-act=modalClose]').catch(() => {}); };
+  await go(a, 'focus'); await a.page.click('[data-act=tab][data-k=sw]'); await a.page.click('[data-act=tStart]'); await a.page.clock.fastForward(300e3); await pause();
+  const t = await text(); await a.page.clock.fastForward(300e3); eq(await text(), t, 'the stopwatch stands still'); eq(await a.page.textContent('#tphase'), 'Paused · engines off');
+  await a.page.click('[data-act=tCancel]'); await go(a, 'today'); await a.page.click('.hero [data-act=focusBlock]'); await a.page.clock.fastForward(30 * 60e3); await pause();
+  await a.page.clock.fastForward(180 * 60e3); await a.page.clock.runFor(1100); await a.page.locator('[data-act=tStop]').last().click();
+  eq(await a.ev(`['end','active'].map(n=>$('#mbox [name='+n+']')?.value)`), ['09:40', '30']); eq(a.errors, [], 'errors'); await a.close();
 });
 
 test('focus on Today: a timer with a break that runs out says so and waits for you to log it', async () => {

@@ -24,6 +24,7 @@ FILES="
   logic/focus-clock.js
   logic/timer-length.js
   logic/timer-sitting.js
+  logic/split-sitting.js
   logic/places/solar.js
   logic/places/stars.js
   logic/places/worlds.js
@@ -96,6 +97,7 @@ FILES="
   components/modal.js
   components/subject-form.js
   components/log-session.js
+  components/split-log.js
   components/checkin.js
   components/quick-add.js
   components/projection-card.js

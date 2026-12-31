@@ -133,8 +133,8 @@ function spaceFrame(now) {
     still = spaceStill(),
     s = still ? 0 : Math.min(gap, 250) / 1000,
     w = glide(T, tripNow(T), still ? 9 : s);
-  // A paused ship stands still, so there is nothing new to draw until something changes.
-  const frozen = !!T?.paused;
+  // A paused stopwatch stands still, so there is nothing new to draw until something changes.
+  const frozen = !!T && stopped(T);
   if (frozen && !V.again) return;
   // With no timer on, the scene rests after a minute without a touch, to save battery.
   if (w.at === 'ready' && now - V.touched > 60000 && !V.again) return;

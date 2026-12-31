@@ -70,7 +70,7 @@ function tripNow(T) {
   }
   const len = T.len ? T.len * 60 : LEG,
     leg = T.len ? 0 : Math.floor(el / LEG),
-    t = Math.min(len, el - leg * LEG);
+    t = Math.min(len, ran(T) - leg * LEG);
   return { at: 'flying', from: stopAt(trip, leg - 1), to: stopAt(trip, leg), leg, t, left: len - t, part: t / len };
 }
 // The place is a surprise until the engines stop and you are in orbit.
@@ -80,19 +80,24 @@ function tripText(T) {
   const w = tripNow(T);
   if (w.at === 'ready') return `Ready ${parked(w.from)}`;
   if (w.at === 'orbit') return `${T.phase === 'break' ? 'Break' : 'Extra time'}${T.paused ? ' · paused' : ''}`;
-  if (T.paused) return 'Paused · engines off';
+  if (T.paused) return runsOn(T) ? 'Paused · not counted as focus' : 'Paused · engines off';
   if (landed(w)) return 'You’ve arrived';
   if (w.left <= LANDING) return 'Slowing down';
   if (w.t < LAUNCH) return `Leaving ${placeName(w.from)}`;
   return `${gapText(placeGap(w.from, w.to), 1 - w.part)} to go`;
 }
 
+// A trip counts once you have focused for 10 minutes of it, or for all of a shorter one. Pauses don't count.
+function tripEarned(T) {
+  if (T.phase === 'break') return !T.trip || reachedLog().some(x => x.id === `${T.trip.id}-0`);
+  return !!T.fin || !T.len || elapsed(T) + 0.5 >= Math.min(TRIP_MIN, T.len) * 60;
+}
 // Call this when a focus timer ends, before it is cleared: adds the places it reached to the log. The caller saves.
 // Returns the last place it reached, if any. A session with an end counts only if it ran to the end, or was finished early (which makes that moment its end).
 function logArrivals(T) {
   if (T.phase !== 'focus' || !T.trip?.route?.length) return null;
-  const el = elapsed(T) + 0.5; // the clock shows 0:00 for the last half second
-  const n = T.len ? +(!!T.fin || el >= T.len * 60) : Math.floor(el / LEG);
+  const el = ran(T) + 0.5; // the clock shows 0:00 for the last half second
+  const n = T.len ? +(!!T.fin || (el >= T.len * 60 && tripEarned(T))) : Math.floor(el / LEG);
   const log = (S.logs.places = S.logs.places || []);
   for (let i = 0; i < n; i++) {
     const id = `${T.trip.id}-${i}`;

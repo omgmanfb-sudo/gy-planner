@@ -12,7 +12,7 @@ const timerClock = (T, idle) => {
     cls = `clock${text.length > 5 ? ' long' : ''}`;
   return T && canChange(T) ? `<button class="${cls}" id="tclock" data-act="tEnd" title="Choose the end time">${text}</button>` : `<span class="${cls}" id="tclock">${text}</span>`;
 };
-// Called every second: a pause moves the end, and near the end no more time can be taken off.
+// Called every second: near the end no more time can be taken off.
 function showTimerEnd(T) {
   const el = document.getElementById('tends');
   if (!el) return;

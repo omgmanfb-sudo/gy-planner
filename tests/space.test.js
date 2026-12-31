@@ -32,7 +32,7 @@ test('space: a finished session reaches a place, the break is spent there, and t
 
 test('space: stopping before 10 minutes reaches nothing; the stopwatch reaches a place every hour', async () => {
   const a = await open();
-  await start(a, 'p25'); await skip(a, 9 * 60e3); await a.page.click('[data-act=tStop]'); eq(await log(a), []); assert(/Trips count from 10 minutes/.test(await a.page.textContent('#toast')), 'says why');
+  await start(a, 'p25'); await skip(a, 9 * 60e3); await a.page.click('[data-act=tStop]'); eq(await log(a), []); assert(/Trips count from 10 focused minutes/.test(await a.page.textContent('#toast')), 'says why');
   await a.page.click('#mbox [data-act=modalClose]');
   await start(a, 'sw'); const r = await a.ev('S.logs.timer.trip.route');
   await skip(a, HOUR - 5e3); eq(await phase(a), 'Slowing down');
@@ -145,13 +145,13 @@ test('space: nothing shakes, zooms or streaks with animations off, and a clock r
   await a.close();
 });
 
-test('space: the scene is drawn behind the timer and Today, stands still when paused, and rests when nobody is there', async () => {
+test('space: the scene is drawn behind the timer and Today, stands still when the stopwatch is paused, and rests when nobody is there', async () => {
   const a = await open({ gl: true }); const skies = s => a.page.locator(s + '>.sky').count();
   const pic = () => a.ev(`(()=>{const d=new Uint8Array(4*90000);Space.gl.readPixels(0,0,300,300,Space.gl.RGBA,Space.gl.UNSIGNED_BYTE,d);return d.reduce((t,v,i)=>(t*31+v)%1000003,7)})()`);
   if (await a.ev('Space.failed')) { console.log('       (no WebGL here, skipped)'); return a.close(); }
   // the drawing programs are made in the background, so wait until they are ready
   const drawn = async s => { for (let i = 0; i < 100 && !(await skies(s) && await a.ev('!SpaceView.again')); i++) { await a.page.waitForTimeout(30); await a.page.clock.runFor(70); } eq(await skies(s), 1, 'drawn on ' + s); };
-  await drawn('.timer'); await start(a, 'p25'); await a.page.clock.runFor(300); await drawn('.timer');
+  await drawn('.timer'); await start(a, 'sw'); await a.page.clock.runFor(300); await drawn('.timer');
   const p1 = await pic(); await a.page.clock.runFor(300); assert(p1 !== await pic(), 'moves');
   await go(a, 'today'); await drawn('.hero.space'); eq(await a.page.locator('.sky').count(), 1); eq(await a.page.locator('.glance').count(), 1, 'what needs attention is still listed');
   await a.page.click('.hero [data-act=tPause]'); await a.page.clock.runFor(200);

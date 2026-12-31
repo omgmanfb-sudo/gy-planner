@@ -13,33 +13,42 @@ function sitFor(key) {
   const part = chap(s, n)?.[k];
   return { subj: own(s), ch: n ? +n : null, kind: k || 'free', from: part?.d ? part.d + 1 : '' };
 }
+const LOG_KINDS = [
+  ['lec', 'Lectures'],
+  ['ws', 'Tutorial worksheet'],
+  ['tys', 'TYS'],
+  ['recap', 'Recap / revision'],
+  ['paper', 'Promo paper'],
+  ['free', 'Free study'],
+  ['hw', 'Homework'],
+];
+// The fields about one chapter. i goes on the end of each name, for a sitting split between chapters.
+const whatFields = (p, i = '') =>
+  `<div class="fg"><label class="f"><span>Subject</span>${sel('subj' + i, subjOpts([['', 'No subject']]), p.subj, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch${i}" data-ch="logWhat">${chOpts(p.subj, p.ch)}</select></label><label class="f"><span>Type</span>${sel('kind' + i, LOG_KINDS, p.kind, 'data-ch="logWhat"')}</label></div>`;
+const pageFields = (p, i = '') =>
+  `<label class="f"><span>From page / question</span><input type="number" name="from${i}" value="${p.from ?? ''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to${i}" value="${p.to ?? ''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total${i}" value="${p.total ?? chapTotal(p)}" placeholder="pages or questions" inputmode="numeric"></label>`;
+const endFields = (p, i = '') =>
+  `<label class="row"><input type="checkbox" name="complete${i}"${p.complete ? ' checked' : ''}> This ${p.hw ? 'homework' : 'part'} is now finished</label><input name="note${i}" placeholder="Note (optional)" value="${esc(p.note || '')}">`;
+const chapTotal = p => chap(p.subj, p.ch)?.[p.kind]?.t || '';
+
+let logNow = null; // what the open dialog was given: { p, fromT }
 function openLog(p, fromT) {
-  p = p || {};
+  p = { ...p };
   // A free study sitting may have no subject and no chapter; a new log starts on the first subject.
-  const s = subj(p.subj) || p.subj === '' ? p.subj : S.study.subjects[0]?.id || '';
-  const k = p.kind || 'lec';
-  const c = p.ch === undefined ? chap(s, 1) : chap(s, p.ch);
-  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${p.place ? arrivedLine(p.place) : ''}${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}"><input type="hidden" name="hw" value="${esc(p.hw || '')}">
- <div class="fg"><label class="f"><span>Subject</span>${sel('subj', subjOpts([['', 'No subject']]), s, 'data-ch="logSubj"')}</label><label class="f"><span>Chapter</span><select name="ch" id="logCh">${chOpts(s, p.ch === undefined ? 1 : p.ch)}</select></label><label class="f"><span>Type</span>${sel(
-   'kind',
-   [
-     ['lec', 'Lectures'],
-     ['ws', 'Tutorial worksheet'],
-     ['tys', 'TYS'],
-     ['recap', 'Recap / revision'],
-     ['paper', 'Promo paper'],
-     ['free', 'Free study'],
-     ['hw', 'Homework'],
-   ],
-   k,
- )}</label></div>
+  if (!subj(p.subj) && p.subj !== '') p.subj = S.study.subjects[0]?.id || '';
+  if (p.ch === undefined) p.ch = 1;
+  p.kind ||= 'lec';
+  logNow = { p, fromT };
+  openModal(`<h2>${p.id ? 'Edit sitting' : 'Log a sitting'}</h2>${p.place ? arrivedLine(p.place) : ''}${fromT ? '<p class="small mute" style="margin-top:0">Add how far you got so your pace stays accurate.</p>' : ''}<form data-form="logSave" data-part class="grid" style="gap:10px"><input type="hidden" name="id" value="${esc(p.id || '')}"><input type="hidden" name="hw" value="${esc(p.hw || '')}">
+ ${whatFields(p)}<button type="button" class="btn sm hi" style="justify-self:start" data-act="logSplit">+ Another chapter</button>
  <div class="fg"><label class="f"><span>Date</span><input type="date" name="date" value="${p.date || today()}"></label><label class="f"><span>Start</span><input type="time" name="start" value="${p.start || ''}" required></label><label class="f"><span>End</span><input type="time" name="end" value="${p.end || clockNow()}" required></label></div>
- <div class="fg"><label class="f"><span>From page / question</span><input type="number" name="from" value="${p.from ?? ''}" inputmode="numeric"></label><label class="f"><span>To</span><input type="number" name="to" value="${p.to ?? ''}" inputmode="numeric"></label><label class="f"><span>Total in chapter</span><input type="number" name="total" value="${(c && c[k] && c[k].t) || ''}" placeholder="pages or questions" inputmode="numeric"></label></div>
- <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active ?? ''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs ? segBar(p) : '<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs ? JSON.stringify(p.segs) : '')}">
- <label class="row"><input type="checkbox" name="complete"> This ${p.hw ? 'homework' : 'part'} is now finished</label><input name="note" placeholder="Note (optional)" value="${esc(p.note || '')}">
+ <div class="fg">${pageFields(p)}</div>
+ <div class="fg"><label class="f"><span>Focused time (min)</span><input type="number" name="active" value="${p.active ?? ''}" placeholder="all of it" inputmode="numeric"></label><div class="f" style="align-self:end">${p.segs ? segBar(p) : '<span class="small mute">Leave blank if you didn’t take breaks. Timer sittings fill this in.</span>'}</div></div><input type="hidden" name="segs" value="${esc(p.segs ? JSON.stringify(p.segs) : '')}"><input type="hidden" name="pr" value="${esc(p.pr?.length ? JSON.stringify(p.pr) : '')}">
+ ${pausesLine(p)}${endFields(p)}
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn" data-act="modalClose">${fromT ? 'Skip' : 'Cancel'}</button>${p.id ? `<span class="sp"></span><button type="button" class="btn danger" data-act="logDel" data-id="${esc(p.id)}">Delete</button>` : ''}</div></form>`);
   if (p.place) drawPlacePics($('#mbox'));
 }
+const pausesLine = p => (p.pr?.length ? `<div class="small mute">Pauses: ${esc(p.pr.join(', '))}</div>` : '');
 ACT.logDel = ds => {
   keepCopy('study', S.study, 'before deleting a sitting');
   hwSitting(S.study.sessions.find(x => x.id === ds.id));
@@ -48,11 +57,34 @@ ACT.logDel = ds => {
   save('study');
 };
 CHG.logSubj = el => {
-  const c = $('#logCh');
-  if (c) c.innerHTML = chOpts(el.value, el.value ? 1 : null);
+  const c = el.closest('[data-part]').querySelector('[name^=ch]');
+  c.innerHTML = chOpts(el.value, el.value ? 1 : null);
+  CHG.logWhat(el);
 };
-FORM.logSave = o => {
+// Another chapter or type was picked, so its own page numbers replace the last one's. A page range you already typed stays.
+CHG.logWhat = el => {
+  const box = el.closest('[data-part]'),
+    f = n => box.querySelector(`[name^=${n}]`);
+  const p = { subj: f('subj').value, ch: f('ch').value, kind: f('kind').value };
+  f('total').value = chapTotal(p);
+  if (!f('to').value) f('from').value = sitFor([p.subj, p.ch, p.kind].join(':')).from;
+};
+const jsonList = t => {
+  try {
+    const v = JSON.parse(t);
+    return Array.isArray(v) && v.length ? v : null;
+  } catch (e) {
+    return null;
+  }
+};
+// Puts one sitting into your data, with all that follows from it: homework time, chapter progress and recap dates. The caller saves.
+function keepSitting(o) {
   const k = o.kind;
+  if (k === 'recap') {
+    startRecaps();
+    const r = S.study.recap[o.subj + ':' + o.ch];
+    if (r && !r.done.includes(o.date || today())) r.done.push(o.date || today());
+  }
   const x = {
     id: o.id || 's' + uid(),
     date: o.date,
@@ -65,11 +97,10 @@ FORM.logSave = o => {
     to: num(o.to),
     note: o.note || '',
   };
-  let sg = null;
-  try {
-    sg = o.segs ? JSON.parse(o.segs) : null;
-  } catch (e) {}
-  if (Array.isArray(sg) && sg.length) x.segs = sg;
+  const segs = jsonList(o.segs),
+    pr = jsonList(o.pr);
+  if (segs) x.segs = segs;
+  if (pr) x.pr = pr;
   const ac = num(o.active);
   if (ac != null && ac > 0) x.active = Math.round(ac);
   if (o.hw && k === 'hw') x.hw = o.hw;
@@ -79,9 +110,8 @@ FORM.logSave = o => {
   if (h) Object.assign(h, { status: 'done', done: today() });
   if (i >= 0) S.study.sessions[i] = x;
   else S.study.sessions.push(x);
-  const c = x.ch ? chap(x.subj, x.ch) : null;
-  if (c && c[k]) {
-    const p = c[k];
+  const p = x.ch ? chap(x.subj, x.ch)?.[k] : null;
+  if (p) {
     if (num(o.total)) p.t = num(o.total);
     if (x.to != null) p.d = Math.max(p.d || 0, x.to);
     if (o.complete) {
@@ -89,49 +119,15 @@ FORM.logSave = o => {
       if (p.t) p.d = p.t;
     } else if (p.s !== 'done') p.s = p.t && p.d >= p.t ? 'done' : 'prog';
   }
+  return x;
+}
+// Closes the dialog and saves. A new sitting gets its message from the reward (components/rewards.js), if those are on.
+function sittingsKept(xs, edited) {
   closeModal();
   save('study');
-  // A new sitting gets its message from the reward (components/rewards.js), if those are on.
-  if (i >= 0 || rewardLevel() !== 'all') toast('Logged ' + fM(sitMins(x)) + (sitMins(x) < dur(x.start, x.end) ? ' focused' : ''));
-};
-const _logSave = FORM.logSave;
-FORM.logSave = (o, f) => {
-  if (o.kind === 'recap') {
-    startRecaps();
-    const R = S.study.recap;
-    const k = o.subj + ':' + o.ch;
-    if (R[k] && !R[k].done.includes(o.date || today())) R[k].done.push(o.date || today());
-  }
-  const n = S.study.sessions.length;
-  const r = _logSave(o, f);
-  if (o.pr) {
-    let pr = null;
-    try {
-      pr = JSON.parse(o.pr);
-    } catch (e) {}
-    const x = o.id ? S.study.sessions.find(y => y.id === o.id) : S.study.sessions[n];
-    if (x && Array.isArray(pr)) {
-      x.pr = pr;
-      S.study._u = Date.now();
-      lsSet('study', S.study);
-      push('study');
-    }
-  }
-  return r;
-};
-const _openLog = openLog;
-openLog = (p, fromT) => {
-  _openLog(p, fromT);
-  const f = document.querySelector('#mbox form[data-form=logSave]');
-  if (f && p && p.pr && p.pr.length) {
-    const h = document.createElement('input');
-    h.type = 'hidden';
-    h.name = 'pr';
-    h.value = JSON.stringify(p.pr);
-    f.appendChild(h);
-    const n = document.createElement('div');
-    n.className = 'small mute';
-    n.textContent = 'Pauses: ' + p.pr.join(', ');
-    f.insertBefore(n, f.querySelector('label.row'));
-  }
-};
+  if (!edited && rewardLevel() === 'all') return;
+  const mins = xs.reduce((m, x) => m + sitMins(x), 0),
+    paused = xs.some(x => sitMins(x) < dur(x.start, x.end));
+  toast(`Logged ${fM(mins)}${paused ? ' focused' : ''}${xs.length > 1 ? ` in ${xs.length} parts` : ''}`);
+}
+FORM.logSave = o => sittingsKept([keepSitting(o)], S.study.sessions.some(x => x.id === o.id));

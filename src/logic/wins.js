@@ -35,6 +35,7 @@ function winSnapshot() {
     ticks,
     mins: actualStudy(d),
     sits: new Set(S.study.sessions.map(x => x.id)),
+    logged: minsIn(() => true).mins,
     work: finishedWork(),
     goal: goalReached(d),
     run: studyStreak().now,
@@ -63,6 +64,13 @@ function workWin(id, w) {
   const { mins, n } = minsIn(x => x.subj === w.subj && x.ch === w.c.n && x.kind === w.kind);
   return n && { id, type: 'work', moment: 'chapter', over: `${sname(w.subj)} ${w.kind === 'lec' ? 'lectures' : 'worksheet'} finished`, title: `Ch ${w.c.n} ${w.c.title}`, note: chDone(w.c) ? 'Its constellation is joined up in your Sky' : '', to: mins, say: m => fM(m) + overSits(n) };
 }
+// What was just logged, as one sitting even if it was split between chapters. Splitting an old one adds no time, so it isn't new.
+function newSitting(xs) {
+  if (!xs.length) return null;
+  const [x] = xs,
+    names = [...new Set(xs.map(x => sname(x.subj) || KL[x.kind] || ''))];
+  return { ...x, end: xs.at(-1).end, names: names.length > 2 ? `in ${names.length} subjects` : names.join(' + '), ...(xs.length > 1 && { active: xs.reduce((m, y) => m + sitMins(y), 0) }) };
+}
 // Returns { big: [...], sitting, habit, ticks } — whatever is new since the snapshot.
 function winsSince(was) {
   const now = winSnapshot(),
@@ -76,7 +84,7 @@ function winsSince(was) {
     add({ id: `streak:${now.run}:${from}`, type: 'streak', moment: 'streak', over: 'Study streak', title: `${now.run} days`, to: mins, say: m => fM(m) + ' studied along the way' });
   }
   // The place is logged when the timer ends, so this waits for the session itself to be logged.
-  const sitting = S.study.sessions.find(x => !was.sits.has(x.id)) || null;
+  const sitting = now.logged > was.logged ? newSitting(S.study.sessions.filter(x => !was.sits.has(x.id))) : null;
   if (sitting)
     for (const x of PLACE_SETS.filter(x => setDone(x))) {
       const next = openSets().at(-1);

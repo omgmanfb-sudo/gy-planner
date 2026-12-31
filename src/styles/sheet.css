@@ -19,3 +19,10 @@
 #toast div{background:light-dark(#26262c,#f2f1ee);color:light-dark(#fff,#16161a);padding:12px 18px;border-radius:24px;font-size:var(--t-sub);font-weight:500;box-shadow:var(--lift);animation:tin .3s var(--ease);pointer-events:auto}
 #toast .btn{background:transparent;color:light-dark(#c3c9ff,#4a45c0);margin:-6px -8px -6px 8px;font-weight:600}
 @keyframes tin{from{transform:translateY(12px);opacity:0}}
+/* a sitting split between chapters: one bar for all of it, and a card for each part */
+.splitbar{display:flex;gap:3px;height:10px}.splitbar i{border-radius:99px;min-width:6px;transition:flex .3s var(--ease)}
+.splitpart .row{flex-wrap:nowrap}
+.partgrid{display:grid;gap:10px}
+@media(min-width:760px){.fg.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:759px){.partgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.partgrid>.fg{display:contents}}
+#modal .box .splitpart{--bg2:light-dark(var(--bg),#44444c);background:light-dark(#fff,#2c2c31)}

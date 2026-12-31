@@ -33,6 +33,7 @@ VIEWS.focus = () => {
 // From here to there: where you left, what kind of place is next, and how far along the ship is. Once you're there, what you found.
 function routeLine(T) {
   const w = tripNow(T);
+  if ((w.at === 'orbit' || (T && landed(w))) && !tripEarned(T)) return `<div class="found"><span class="small">Trips count from ${TRIP_MIN} focused minutes, so this one hasn’t counted${T.phase === 'break' ? '' : ' yet'}.</span></div>`;
   if (w.at === 'orbit') return foundPlace(T, w.to);
   if (landed(w)) return foundPlace(T, w.to, true);
   if (w.leg && w.t < 60) return foundPlace(T, w.from); // the stopwatch flies on, so its last stop stays up for a minute
@@ -76,9 +77,10 @@ function timerRanOut(T) {
   notify(brk ? 'Break over — back to it' : 'Focus block done — log it and take a break');
   if (!brk) {
     const place = logArrivals(T);
+    if (!place && T.trip) sayTooShort();
     openLog({ ...fromTimer(T), place }, true);
   }
-  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
+  Object.assign(T, { phase: brk ? 'focus' : 'break', at: sharedNow(), dev: thisDevice(), paused: false, acc: 0, segs: [], fStart: brk ? clockNow(sharedNow()) : null });
   if (brk) {
     T.trip = newTrip();
     T.len = PRESETS.find(p => p[0] === T.mode)?.[2] ?? T.len; // a changed length was only for that session

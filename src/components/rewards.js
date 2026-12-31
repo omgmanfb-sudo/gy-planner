@@ -1,7 +1,7 @@
 // Plays the reward for what you just did: watches the actions that can earn one, and picks the right size.
 
 // Nothing else is watched, so importing, undoing, syncing and changes from another device never set anything off.
-const EARNS = { ACT: ['tick', 'tickNow', 'habit', 'todoDone', 'hwSet'], CHG: ['chStat', 'paper'], FORM: ['logSave', 'checkinSave'] };
+const EARNS = { ACT: ['tick', 'tickNow', 'habit', 'todoDone', 'hwSet'], CHG: ['chStat', 'paper'], FORM: ['logSave', 'splitSave', 'checkinSave'] };
 const BIG_FOR = { work: 'supernova', streak: 'launch', set: 'launch', goal: 'aurora' };
 const SIGHT_ODDS = 1 / 6; // for a session of 25 minutes or more, at most once a day
 const rewardLevel = () => ui().rewards || 'all'; // 'all', 'small' or 'none'
@@ -91,7 +91,7 @@ function playSitting(w, from, { still, late }) {
     mins = sitMins(x),
     small = mins < 10;
   const sight = small || late ? null : rollSight(mins);
-  const pill = rewardPill({ title: `${fM(mins)} ${sname(x.subj) || KL[x.kind] || ''}`.trim(), from: w.from, to: w.to, plan: plannedStudy(today()), praise: small ? 'Logged.' : praiseFor(sittingMoment(x)), extra: newPlace(x) }, still);
+  const pill = rewardPill({ title: `${fM(mins)} ${x.names}`.trim(), from: w.from, to: w.to, plan: plannedStudy(today()), praise: small ? 'Logged.' : praiseFor(sittingMoment(x)), extra: newPlace(x) }, still);
   if (small || still) pill.fill();
   else flyComet(pill, from, x.subj ? scol(x.subj) : '#f3efe6', late);
   if (!sight) return;
